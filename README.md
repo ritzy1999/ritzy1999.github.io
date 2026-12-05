@@ -21,4 +21,4 @@ A game-developer portfolio you play instead of scroll: walk a neon studio at nig
 A single HTML file: vanilla JavaScript, Canvas 2D and the Web Audio API. No frameworks, no build step. Hosted on GitHub Pages.
 
 ## Contact
-ritiksinha1999@gmail.com · [LinkedIn](https://www.linkedin.com/in/ritik-sinha-9b62a3176/) · [itch.io](https://protosys.itch.io/)
+ritiksinha1999@gmail.com · [LinkedIn](https://www.linkedin.com/in/ritik-sinha-9b62a3176/) · [itch.io](https://ritik-sinha.itch.io/) · [GitHub](https://github.com/ritzy1999)

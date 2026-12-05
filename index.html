@@ -557,8 +557,6 @@ const DATA = {
   ],
   personal: [
     { title: "Brovenger", image: "img/brovenger-play.jpg", links: [{ label: "Play on itch.io", url: "https://protosys.itch.io/brovenger" }], text: "BYOG 2019 jam game: goons took your brother, so clear every enemy and rescue him. Swap bodies with enemies and fire bullets made of your own life force." },
-    { title: "MONDANE DAY", image: "img/mondane.jpg", links: [{ label: "Download on itch.io", url: "https://protosys.itch.io/mondane-day" }], text: "BYOG 2018 jam game with Team Soulink, on the theme \"Mundane\": a narrative side-scroller about a dream job that turns into Mondays you hate." },
-    { title: "Plinko Prototype", image: "img/plinko.jpg", links: [{ label: "Play in browser", url: "https://protosys.itch.io/plinko-prototype" }], text: "A Unity prototype of a Plinko board driven by binomial pin probability." },
     { title: "Space Rivals", image: "", text: "3D mobile racing against a ghost AI that replays your personal best from save data, with saves that work on Android and iOS." },
     { title: "Awesome", egg: "awesome", image: "img/awesome.jpg", text: "Puzzle game with 7 levels where you type the word \"Awesome\" in different ways from a hint." },
     { title: "The Thunder Witch", image: "", text: "2D puzzle game: cast a ray and click to control objects caught in it, to reach the next door." }
@@ -596,7 +594,7 @@ const DATA = {
     { title: "Live on the Epic Games Store", detail: "Dollhouse, the studio's first Epic port; my auth script became the standard", year: "" },
     { title: "Promoted at Gameberry Labs", detail: "Game Developer → Game Developer 2", year: "2026" },
     { title: "Promoted twice at GodSpeed Games", detail: "Junior Game Developer → Game Developer → Associate Senior Game Developer", year: "2021–2023" },
-    { title: "Three game jam entries", detail: "MONDANE DAY at BYOG 2018, Brovenger at BYOG 2019, Vision at BYOG 2022", year: "" }
+    { title: "Two game jam entries", detail: "Brovenger at BYOG 2019, Vision at BYOG 2022", year: "" }
   ],
   contact: {
     email: "ritiksinha1999@gmail.com",
@@ -2170,7 +2168,7 @@ document.addEventListener("visibilitychange", () => {
 /* ---------- Player card (esports-style, opens from the name card) ---------- */
 const PC = {
   tag: "@protosys", title: "Save-System Whisperer", since: "2021",
-  stats: [["4+", "Years in studios"], ["2", "Studios"], [String(DATA.projects.length + DATA.library.length + DATA.personal.length), "Games"], ["6", "Platforms"], ["3", "Game jams"], ["5", "Editor tools"]],
+  stats: [["4+", "Years in studios"], ["2", "Studios"], [String(DATA.projects.length + DATA.library.length + DATA.personal.length), "Games"], ["6", "Platforms"], ["2", "Game jams"], ["5", "Editor tools"]],
   mains: ["Unity", "C#", "Editor tools"],
   abilities: [
     ["1", "Profiler Sight", "Finds the real bottleneck. Took Pizza Tycoon on Switch from 10 to 25–27 FPS."],
@@ -2326,11 +2324,11 @@ function drawBackroomHint(t) {
 }
 function openBackroom() {
   sfx("secret");
-  const jams = [["MONDANE DAY", "BYOG 2018 · Team Soulink", "img/mondane.jpg", "https://protosys.itch.io/mondane-day"], ["Brovenger", "BYOG 2019 · solo", "img/brovenger-play.jpg", "https://protosys.itch.io/brovenger"], ["Vision", "BYOG 2022 · solo", "img/vision.jpg", "https://protosys.itch.io/vision-sense"]];
+  const jams = [["Brovenger", "BYOG 2019 · solo", "img/brovenger-play.jpg", "https://protosys.itch.io/brovenger"], ["Vision", "BYOG 2022 · solo", "img/vision.jpg", "https://protosys.itch.io/vision-sense"]];
   panel("??? · The back room", "You found the back room", `
     <p class="lede">Behind every portfolio is a pile of prototypes. This is mine.</p>
     <div><h3 class="section-h">Jam wall</h3><div class="title-grid">${jams.map(([n, d, img, url]) => `<figure><a href="${url}" target="_blank" rel="noopener"><img src="${img}" alt="${esc(n)}" loading="lazy"></a><figcaption><b>${esc(n)}</b><br><span class="mini-stat">${esc(d)}</span></figcaption></figure>`).join("")}</div></div>
-    <div><h3 class="section-h">Prototype shelf</h3><ul>${DATA.alsoMade.map(n => `<li><b>${esc(n)}</b>: an early prototype from my first portfolio</li>`).join("")}<li><b>Plinko Prototype</b>: a binomial-probability Plinko board, <a href="https://protosys.itch.io/plinko-prototype" target="_blank" rel="noopener">playable on itch.io</a></li></ul></div>
+    <div><h3 class="section-h">Prototype shelf</h3><ul>${DATA.alsoMade.map(n => `<li><b>${esc(n)}</b>: an early prototype from my first portfolio</li>`).join("")}</ul></div>
     <p class="psst">Curious about one of these? Ask me about it.</p>`, { noNext: true });
   foundSecret("backroom", "The back room", "Prototypes and jam games live here. The dev build marks this spot with ???.");
   unlock("back_room");

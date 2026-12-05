@@ -334,6 +334,8 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 @media (pointer: coarse) { .for-keys { display: none; } }
 @media (prefers-reduced-motion: reduce) { .card, .intro h1 { animation: none; } }
 /* Secrets */
+#toast, #achToast { pointer-events: none; } /* pop-ups never block walking or buttons */
+.hint-btn { margin-top: 8px; width: 100%; justify-content: center; padding: 6px 10px; font-size: 13px; color: var(--yellow); border-color: rgba(255,225,77,0.6); box-shadow: 0 0 10px rgba(255,225,77,0.2); }
 .run-time { margin: 6px 0 0; font-size: 12px; color: var(--muted); font-variant-numeric: tabular-nums; }
 .run-result { color: var(--cyan); } .run-result b { color: #fff; font-size: 18px; }
 .mini-egg { padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; }
@@ -442,6 +444,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
       <ol id="objList"></ol>
       <p id="secrets" hidden></p>
       <p id="runTime" class="run-time"></p>
+      <button class="btn hint-btn" id="hintBtn" hidden>Show hint</button>
     </nav>
   </div>
 
@@ -892,7 +895,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt);
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt);
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1323,6 +1326,7 @@ function toast(title, text, ms = 6000) {
 }
 function foundSecret(id, title, text) {
   const isNew = !eggs.found.has(id); eggs.found.add(id); sfx(isNew ? "secret" : "blip");
+  if (isNew) { hints.t = 0; if (hints.lastId === id) { hints.last = null; $("hintBtn").hidden = true; } }
   $("secrets").hidden = false; $("secrets").textContent = `★ Secrets found ${eggs.found.size}/${SECRETS_TOTAL}`;
   toast((isNew ? "Secret found: " : "") + title, text, isNew ? 8000 : 4000);
 }
@@ -2344,6 +2348,34 @@ function openBackroom() {
   foundSecret("backroom", "The back room", "Prototypes and jam games live here. The dev build marks this spot with ???.");
   unlock("back_room");
 }
+
+
+/* ---------- Hints: after 5 minutes without finding a secret, nudge toward the next one ---------- */
+const HINTS = {
+  dev: ["Developers leave things in their builds. An old-school cheat code is pinned somewhere in this room.", "Type ↑ ↑ ↓ ↓ ← → ← → B A, or click the </> sign above the desk."],
+  swap: ["Not everyone wandering this room is a friend. Have you met the goon?", "Walk up to the purple goon and press E (or tap it) to swap bodies, like in Brovenger."],
+  awesome: ["The name of one of my puzzle games is also a word you can type.", "Type \"awesome\" anywhere in the room, or tap Awesome's picture in the Game library."],
+  backroom: ["Plants make good hiding spots. Check the corners of the room.", "Push up against the wall behind the right-hand plant for a moment."],
+  switch: ["Some arcade cabinets let you try more than they tell. Look for a button.", "Open cabinet #2 and press \"Try the Switch build\", or type \"switch\"."],
+  ghost: ["Speedrunners always come back for another run.", "Visit every landmark to set a time, then come back to the site: your ghost will race you."]
+};
+const HINT_ORDER = ["dev", "swap", "awesome", "backroom", "switch", "ghost"];
+const hints = { t: 0, after: 300, given: {}, last: null, lastId: null };
+function hintsUpdate(dt) {
+  if (!state.started || document.hidden || !$("classic").hidden || eggs.found.size >= SECRETS_TOTAL) return;
+  hints.t += dt;
+  if (hints.t < hints.after || state.paused) return;   // wait until no panel covers the hint
+  hints.t = 0;
+  const id = HINT_ORDER.find(k => !eggs.found.has(k) && (hints.given[k] || 0) < 2); if (!id) return;
+  const tier = hints.given[id] || 0; hints.given[id] = tier + 1;
+  hints.last = HINTS[id][tier]; hints.lastId = id;
+  $("hintBtn").hidden = false; showHint();
+}
+function showHint() {
+  if (!hints.last) return;
+  toast(`Hint · ${eggs.found.size}/${SECRETS_TOTAL} secrets found`, hints.last, 12000); sfx("near");
+}
+$("hintBtn").addEventListener("click", showHint);
 
 /* ---------- Virtual joystick ---------- */
 (() => {

@@ -1,0 +1,44 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Lost in the dying world · Ritik Kumar Sinha</title>
+<link rel="icon" type="image/png" href="/favicon.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Tilt+Neon&family=Atkinson+Hyperlegible:wght@400;700&display=swap">
+<style>
+  :root { color-scheme: dark; --night: #07081a; --pink: #ff3ea5; --cyan: #22e6ff; --muted: #a3a2d9; }
+  html, body { margin: 0; height: 100%; }
+  body { background: radial-gradient(90% 70% at 50% 40%, #1a0f3d, var(--night) 70%); color: #f1f0ff; font-family: "Atkinson Hyperlegible", system-ui, sans-serif;
+    display: grid; place-items: center; text-align: center; padding: 24px max(16px, env(safe-area-inset-right)) 24px max(16px, env(safe-area-inset-left)); box-sizing: border-box; overflow: hidden; }
+  main { display: flex; flex-direction: column; align-items: center; gap: 16px; max-width: 520px; position: relative; z-index: 1; }
+  .code { font-family: "Tilt Neon", system-ui, sans-serif; font-size: clamp(64px, 18vw, 120px); line-height: 1; color: #fff; text-shadow: 0 0 6px var(--pink), 0 0 24px var(--pink), 0 0 48px rgba(255,62,165,.5); }
+  h1 { font-family: "Tilt Neon", system-ui, sans-serif; font-weight: 400; font-size: clamp(22px, 5vw, 30px); margin: 0; }
+  p { margin: 0; color: var(--muted); line-height: 1.55; }
+  a.orb { margin-top: 12px; width: 64px; height: 64px; border-radius: 50%; background: radial-gradient(circle at 40% 40%, #fffbe8, #fff3b0 55%, #e8c95a); box-shadow: 0 0 24px #fff3b0, 0 0 70px rgba(255,225,77,.6);
+    display: grid; place-items: center; text-decoration: none; animation: bob 2.4s ease-in-out infinite; position: relative; }
+  a.orb::before, a.orb::after { content: ""; position: absolute; top: 28px; width: 6px; height: 6px; background: #3a2a00; }
+  a.orb::before { left: 21px; } a.orb::after { right: 21px; }
+  a.orb:focus-visible { outline: 3px solid var(--cyan); outline-offset: 6px; }
+  .back { color: var(--cyan); font-weight: 700; }
+  .motes span { position: fixed; width: 3px; height: 3px; background: var(--pink); opacity: .5; animation: fall linear infinite; }
+  @keyframes bob { 50% { transform: translateY(-10px); } }
+  @keyframes fall { from { transform: translateY(-10vh); } to { transform: translateY(110vh); } }
+  @media (prefers-reduced-motion: reduce) { a.orb, .motes span { animation: none; } }
+</style>
+</head>
+<body>
+<div class="motes" aria-hidden="true"></div>
+<main>
+  <div class="code" aria-hidden="true">404</div>
+  <h1>This part of the world has faded away</h1>
+  <p>The page you were looking for doesn't exist. One orby kid stayed behind to show you the way back.</p>
+  <a class="orb" href="/" aria-label="Follow the orb back to the portfolio"></a>
+  <a class="back" href="/">Follow the orb back to the workshop</a>
+</main>
+<script>
+  const m = document.querySelector('.motes');
+  for (let i = 0; i < 30; i++) { const s = document.createElement('span'); s.style.left = Math.random() * 100 + 'vw'; s.style.animationDuration = 6 + Math.random() * 8 + 's'; s.style.animationDelay = -Math.random() * 10 + 's'; if (i % 2) s.style.background = '#a46bff'; m.appendChild(s); }
+</script>
+</body>
+</html>

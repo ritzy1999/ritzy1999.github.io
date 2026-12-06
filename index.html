@@ -889,7 +889,8 @@ function update(dt) {
     for (const l of landmarks) { const d = distToRect(l, s.px, s.py); if (d < bd) { bd = d; best = l; } }
     if (best && best !== s.lastNear) sfx("near");
     s.lastNear = best; s.near = best;
-    if (s.pendingOpen && (best === s.pendingOpen || (!s.target && distToRect(s.pendingOpen, s.px, s.py) < 60))) {
+    // Clicked a landmark: open it only once the walk has finished (or stopped close by), never mid-walk
+    if (s.pendingOpen && !s.target && distToRect(s.pendingOpen, s.px, s.py) < 60) {
       const l = s.pendingOpen; s.pendingOpen = null; s.target = null; openLandmark(l);
     } else if (s.pendingOpen && !s.target) s.pendingOpen = null;
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
@@ -2247,7 +2248,7 @@ function runStart() {
 }
 function runUpdate(dt) {
   if (!state.started || run.done) return;
-  if ((run.recT += dt) >= 0.1) { run.recT = 0; if (run.path.length < 6000) run.path.push([Math.round(state.px), Math.round(state.py)]); }
+  if ((run.recT += dt) >= 0.1) { run.recT = 0; if (run.path.length < 6000) run.path.push([Math.round(state.px), Math.round(state.py), state.swapped ? 1 : 0]); }
 }
 function runFinish() {
   if (run.done || !run.t0) return null;
@@ -2266,12 +2267,12 @@ function ghostPos() {
   if (!run.ghost || !run.t0 || !state.started) return null;
   const f = (performance.now() - run.t0) / 100, i = Math.min(run.ghost.length - 1, Math.floor(f)), j = Math.min(run.ghost.length - 1, i + 1), k = f - Math.floor(f);
   const a = run.ghost[i], b = run.ghost[j]; if (!a) return null;
-  return { x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, moving: Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5, face: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 2 : 3) : (b[1] < a[1] ? 0 : 1) };
+  return { swapped: a[2] === 1, x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, moving: Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5, face: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 2 : 3) : (b[1] < a[1] ? 0 : 1) };
 }
 function drawGhost(t) {
   const g = ghostPos(); if (!g || lights.on) return;
   ctx.save(); ctx.globalAlpha = 0.38;
-  drawRitikAt(g.x, g.y, g.face, t * 10, g.moving);
+  if (g.swapped) drawGoonAt(g.x, g.y, g.face, t * 10, g.moving); else drawRitikAt(g.x, g.y, g.face, t * 10, g.moving); // the ghost replays the body you had then
   ctx.globalAlpha = 0.75; ctx.font = "700 10px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#9ff4ff"; ctx.fillText("GHOST", g.x, g.y - 46);
   ctx.restore();
 }

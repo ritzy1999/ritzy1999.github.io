@@ -243,7 +243,7 @@ html { overflow: hidden; }
 #toast strong { font-family: var(--font-neon); font-weight: 400; font-size: 19px; color: #fff; text-shadow: var(--glow-pink); }
 #toast span { color: var(--muted); font-size: 14px; }
 #secrets { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; color: var(--yellow); text-shadow: 0 0 6px rgba(255,225,77,0.6); }
-#devHud { left: max(12px, env(safe-area-inset-left, 0px)); top: calc(88px + env(safe-area-inset-top, 0px)); margin: 0; padding: 8px 12px; font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #7dff9a; box-shadow: 0 0 0 1px rgba(125,255,154,0.6), 0 0 12px rgba(125,255,154,0.25); pointer-events: none; }
+#devHud { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 8px 12px; font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #7dff9a; box-shadow: 0 0 0 1px rgba(125,255,154,0.6), 0 0 12px rgba(125,255,154,0.25); pointer-events: none; }
 #switchHud { left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 24px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--box-pink); }
 #switchHud p { margin: 0; font-size: 14px; line-height: 1.45; }
 #switchHud small { color: var(--muted); font-size: 12px; }
@@ -277,7 +277,7 @@ html { overflow: hidden; }
 .pbtn-d { background: #2a2560; border-radius: 6px; color: var(--cyan); }
 body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; box-shadow: 0 0 0 6px rgba(255,225,77,0.25), 0 0 22px rgba(255,225,77,0.6); }
 @media (max-width: 700px) { #demoHud { bottom: auto; top: calc(84px + env(safe-area-inset-top, 0px)); max-height: 55%; } }
-#achToast { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); z-index: 30; width: min(330px, calc(100vw - 24px)); display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, #1b1446, #0a0920); box-shadow: 0 0 0 1px rgba(255,225,77,0.7), 0 0 22px rgba(255,225,77,0.35); animation: achIn .3s ease-out; }
+#achToast { left: 0; right: 0; margin-inline: auto; top: calc(12px + env(safe-area-inset-top, 0px)); z-index: 30; width: min(330px, calc(100vw - 24px)); display: grid; grid-template-columns: 44px 1fr; gap: 12px; align-items: center; padding: 12px 14px; border-radius: 10px; background: linear-gradient(135deg, #1b1446, #0a0920); box-shadow: 0 0 0 1px rgba(255,225,77,0.7), 0 0 22px rgba(255,225,77,0.35); animation: achIn .3s ease-out; }
 #achToast.out { opacity: 0; transform: translateY(8px); transition: .3s; }
 @keyframes achIn { from { opacity: 0; transform: translateY(12px); } to { opacity: 1; transform: none; } }
 #achToast small { display: block; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--yellow); }
@@ -295,10 +295,11 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 .mini-pad { display: flex; gap: 6px; justify-content: center; }
 .mini-pad .btn { width: 52px; height: 44px; justify-content: center; font-size: 16px; touch-action: none; user-select: none; -webkit-user-select: none; }
 .snap-wrap { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; align-items: center; gap: 6px; }
-.snap { display: flex; gap: 12px; overflow-x: auto; scroll-snap-type: x mandatory; padding: 10px calc(50% - 60px); scrollbar-width: none; cursor: grab; }
+.snap { display: flex; gap: 12px; overflow-x: auto; padding: 10px 0; scrollbar-width: none; cursor: grab; overscroll-behavior-x: contain; }
+.snap-spacer { flex: 0 0 calc(50% - 72px); }
 .snap::-webkit-scrollbar { display: none; }
-.snap.nosnap, .snap.dragging { scroll-snap-type: none; } .snap.dragging { cursor: grabbing; }
-.snap-item { flex: 0 0 120px; height: 120px; scroll-snap-align: center; border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(164,107,255,0.06); transition: transform .15s, box-shadow .15s, border-color .15s; user-select: none; }
+.snap.dragging { cursor: grabbing; }
+.snap-item { flex: 0 0 120px; height: 120px; border: 1px solid var(--line); border-radius: 12px; display: grid; place-items: center; align-content: center; gap: 8px; background: rgba(164,107,255,0.06); transition: transform .15s, box-shadow .15s, border-color .15s; user-select: none; }
 .snap-item.sel { border-color: var(--c); box-shadow: 0 0 16px var(--c); transform: scale(1.06); }
 .snap-icon { width: 46px; height: 46px; border-radius: 50%; border: 3px solid var(--c); box-shadow: 0 0 12px var(--c); }
 .snap-nav { width: 36px; height: 44px; justify-content: center; font-size: 20px; padding: 0; }
@@ -319,7 +320,7 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 .goon.picked { background: rgba(255,255,255,0.08); box-shadow: 0 0 18px var(--c); }
 .goon:disabled:not(.picked) { opacity: 0.4; }
 .mini-back { border-top: 1px solid var(--line); padding-top: 12px; }
-@media (pointer: coarse) { #achToast { bottom: auto; top: calc(92px + env(safe-area-inset-top, 0px)); width: min(300px, calc(100vw - 24px)); } }
+@media (pointer: coarse) { #achToast { left: auto; margin-inline: 0; right: max(12px, env(safe-area-inset-right, 0px)); top: calc(92px + env(safe-area-inset-top, 0px)); width: min(300px, calc(100vw - 24px)); } }
 @media (pointer: coarse) and (max-height: 500px) { #achToast { top: calc(64px + env(safe-area-inset-top, 0px)); right: max(12px, env(safe-area-inset-right, 0px)); } }
 .demo-row { border: 1px dashed rgba(255,225,77,0.6); border-radius: 10px; padding: 10px 12px; display: flex; flex-wrap: wrap; gap: 10px; align-items: center; justify-content: space-between; }
 .demo-row span { color: var(--muted); font-size: 14px; }
@@ -420,7 +421,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   body #prompt, body #hint, body #toast { right: calc(150px + env(safe-area-inset-right, 0px)); max-width: calc(56vw - 170px); }
   body #hint { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
-  body #devHud { right: calc(150px + env(safe-area-inset-right, 0px)); bottom: auto; top: calc(64px + env(safe-area-inset-top, 0px)); }
+  body #devHud { left: max(12px, env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
 </style>
 
@@ -1910,27 +1911,40 @@ const MINI = {
     panel("Game library · CARscan", "Auto-snapping part picker", `
       <p>My first task as an intern: a scroll view that snaps the nearest car part to the centre, so picking works with a quick swipe. Swipe, drag or use the arrows.</p>
       <div class="snap-wrap"><button class="btn snap-nav" id="snapPrev" aria-label="Previous part">‹</button>
-        <div class="snap" id="snapList">${parts.map(([n, c], i) => `<div class="snap-item" data-i="${i}" style="--c:${c}"><div class="snap-icon"></div><b>${n}</b></div>`).join("")}</div>
+        <div class="snap" id="snapList"><div class="snap-spacer" aria-hidden="true"></div>${parts.map(([n, c], i) => `<div class="snap-item" data-i="${i}" style="--c:${c}"><div class="snap-icon"></div><b>${n}</b></div>`).join("")}<div class="snap-spacer" aria-hidden="true"></div></div>
         <button class="btn snap-nav" id="snapNext" aria-label="Next part">›</button></div>
       <p class="snap-sel" id="snapSel" role="status"></p>
       <div class="sw-actions"><button class="btn" id="snapToggle">Snapping: on</button></div>${BACK}`, { noNext: true });
-    const list = $("snapList"), items = [...list.children]; let picks = 0, last = -1, tmr = 0, drag = null;
-    const centerIdx = () => { const r = list.getBoundingClientRect(), cx = r.left + r.width / 2; let b = 0, bd = Infinity; items.forEach((it, i) => { const ir = it.getBoundingClientRect(), d = Math.abs(ir.left + ir.width / 2 - cx); if (d < bd) { bd = d; b = i; } }); return b; };
-    const go = i => { i = Math.max(0, Math.min(items.length - 1, i)); list.scrollTo({ left: items[i].offsetLeft - (list.clientWidth - items[i].offsetWidth) / 2, behavior: reduceMotion ? "auto" : "smooth" }); };
-    const settle = () => {
-      const i = centerIdx(); items.forEach((it, k) => it.classList.toggle("sel", k === i));
+    // Snapping is done in code (like the original Unity scroll view), so it behaves the same in every browser
+    const list = $("snapList"), items = [...list.querySelectorAll(".snap-item")]; let picks = 0, last = -1, tmr = 0, drag = null, touching = false, snapOn = true;
+    const offOf = i => { const l = list.getBoundingClientRect(), r = items[i].getBoundingClientRect(); return (r.left + r.width / 2) - (l.left + l.width / 2); };
+    const centerIdx = () => { let b = 0, bd = Infinity; items.forEach((_, i) => { const d = Math.abs(offOf(i)); if (d < bd) { bd = d; b = i; } }); return b; };
+    const select = i => {
+      items.forEach((it, k) => it.classList.toggle("sel", k === i));
       $("snapSel").textContent = `Selected: ${parts[i][0]}`;
       if (i !== last) { if (last !== -1) { picks++; sfx("blip"); } last = i; if (picks >= 2) unlock("snap"); }
     };
-    list.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(settle, 140); });
-    $("snapPrev").onclick = () => go(centerIdx() - 1); $("snapNext").onclick = () => go(centerIdx() + 1);
-    $("snapToggle").onclick = () => { const off = list.classList.toggle("nosnap"); $("snapToggle").textContent = `Snapping: ${off ? "off" : "on"}`; if (!off) go(centerIdx()); };
-    list.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; drag = { x: e.clientX, s: list.scrollLeft }; list.classList.add("dragging"); list.setPointerCapture(e.pointerId); });
+    let target = -1;
+    const go = i => { i = Math.max(0, Math.min(items.length - 1, i)); target = i; list.scrollTo({ left: list.scrollLeft + offOf(i), behavior: reduceMotion ? "auto" : "smooth" }); select(i); };
+    const settle = () => {
+      if (drag || touching) return;
+      const i = centerIdx();
+      if (snapOn && Math.abs(offOf(i)) > 1) { go(i); return; }
+      target = -1; select(i);
+    };
+    list.addEventListener("scroll", () => { clearTimeout(tmr); tmr = setTimeout(settle, 140); }, { passive: true });
+    list.addEventListener("touchstart", () => { touching = true; }, { passive: true });
+    list.addEventListener("touchend", () => { touching = false; clearTimeout(tmr); tmr = setTimeout(settle, 140); }, { passive: true });
+    const step = d => go((target >= 0 ? target : centerIdx()) + d);
+    $("snapPrev").onclick = () => step(-1); $("snapNext").onclick = () => step(1);
+    $("snapToggle").onclick = () => { snapOn = !snapOn; $("snapToggle").textContent = `Snapping: ${snapOn ? "on" : "off"}`; if (snapOn) settle(); };
+    list.addEventListener("pointerdown", e => { if (e.pointerType !== "mouse") return; drag = { x: e.clientX, s: list.scrollLeft }; target = -1; list.classList.add("dragging"); list.setPointerCapture(e.pointerId); });
     list.addEventListener("pointermove", e => { if (drag) list.scrollLeft = drag.s - (e.clientX - drag.x); });
-    const end = () => { if (!drag) return; drag = null; list.classList.remove("dragging"); if (!list.classList.contains("nosnap")) go(centerIdx()); };
+    const end = () => { if (!drag) return; drag = null; list.classList.remove("dragging"); settle(); };
     list.addEventListener("pointerup", end); list.addEventListener("pointercancel", end);
-    mini.keys = (k, down) => { if (!down) return false; if (k === "arrowleft") { go(centerIdx() - 1); return true; } if (k === "arrowright") { go(centerIdx() + 1); return true; } return false; };
-    requestAnimationFrame(() => { go(0); settle(); });
+    mini.keys = (k, down) => { if (!down) return false; if (k === "arrowleft") { step(-1); return true; } if (k === "arrowright") { step(1); return true; } return false; };
+    mini.cleanup = () => clearTimeout(tmr);
+    requestAnimationFrame(() => { list.scrollLeft += offOf(0); select(0); });
   },
 
   /* Encodya: add bounds after a mouse-to-controller port */
@@ -2322,18 +2336,18 @@ function drawGoonEntity() {
   else drawGoonAt(goon.x, goon.y, goon.face, goon.walk, goon.moving);
 }
 
-// The back room: push against the wall behind the right-hand plant
-const BACKROOM = { x: 858, y: 112, w: 86, h: 92 };
+// The back room: push against the wall behind the left-hand plant (a corner no HUD panel covers)
+const BACKROOM = { x: 16, y: 112, w: 94, h: 92 };
 let pushT = 0;
 function backroomCheck(dt, dy, moved) {
   const s = state;
-  if (dy < 0 && moved < 0.6 && s.px > BACKROOM.x && s.py < BACKROOM.y + BACKROOM.h) {
+  if (dy < 0 && moved < 0.6 && s.px < BACKROOM.x + BACKROOM.w && s.py < BACKROOM.y + BACKROOM.h) {
     if ((pushT += dt) > 0.45) { pushT = 0; s.target = null; s.path = []; openBackroom(); }
   } else pushT = Math.max(0, pushT - dt * 2);
 }
 function drawBackroomHint(t) {
   const a = Math.min(1, pushT / 0.45);
-  if (a > 0) glow("#ffe14d", 12 * a, () => { ctx.strokeStyle = `rgba(255,225,77,${0.3 + a * 0.6})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(912, 112); ctx.lineTo(906, 100); ctx.lineTo(914, 92); ctx.lineTo(908, 80); ctx.stroke(); });
+  if (a > 0) glow("#ffe14d", 12 * a, () => { ctx.strokeStyle = `rgba(255,225,77,${0.3 + a * 0.6})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(52, 112); ctx.lineTo(46, 100); ctx.lineTo(54, 92); ctx.lineTo(48, 80); ctx.stroke(); });
   if (eggs.dev) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#ffe14d"; ctx.strokeRect(BACKROOM.x + 0.5, BACKROOM.y - 30.5, BACKROOM.w - 1, 40); ctx.restore(); ctx.font = "11px ui-monospace, monospace"; ctx.fillStyle = "#ffe14d"; ctx.textAlign = "center"; ctx.fillText("???", BACKROOM.x + BACKROOM.w / 2, BACKROOM.y - 14); }
 }
 function openBackroom() {
@@ -2354,7 +2368,7 @@ const HINTS = {
   dev: ["Developers leave things in their builds. An old-school cheat code is pinned somewhere in this room.", "Type ↑ ↑ ↓ ↓ ← → ← → B A, or click the </> sign above the desk."],
   swap: ["Not everyone wandering this room is a friend. Have you met the goon?", "Walk up to the purple goon and press E (or tap it) to swap bodies, like in Brovenger."],
   awesome: ["The name of one of my puzzle games is also a word you can type.", "Type \"awesome\" anywhere in the room, or tap Awesome's picture in the Game library."],
-  backroom: ["Plants make good hiding spots. Check the corners of the room.", "Push up against the wall behind the right-hand plant for a moment."],
+  backroom: ["Plants make good hiding spots. Check the corners of the room.", "Push up against the wall behind the left-hand plant, top-left corner, for a moment."],
   switch: ["Some arcade cabinets let you try more than they tell. Look for a button.", "Open cabinet #2 and press \"Try the Switch build\", or type \"switch\"."],
   ghost: ["Speedrunners always come back for another run.", "Visit every landmark to set a time, then come back to the site: your ghost will race you."]
 };

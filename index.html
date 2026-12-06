@@ -563,7 +563,6 @@ const DATA = {
   ],
   personal: [
     { title: "Brovenger", image: "img/brovenger-play.jpg", links: [{ label: "Play on itch.io", url: "https://protosys.itch.io/brovenger" }], text: "BYOG 2019 jam game: goons took your brother, so clear every enemy and rescue him. Swap bodies with enemies and fire bullets made of your own life force." },
-    { title: "Space Rivals", image: "", text: "3D mobile racing against a ghost AI that replays your personal best from save data, with saves that work on Android and iOS." },
     { title: "Awesome", egg: "awesome", image: "img/awesome.jpg", links: [{ label: "Play on itch.io", url: "https://ritik-sinha.itch.io/awesome" }], text: "GMTK Game Jam 2019 entry, made with Raj Aryan: a minimal word puzzle where every level asks you to type \"Awesome\" in a different way." },
     { title: "The Thunder Witch", image: "img/thunder-witch.jpg", links: [{ label: "Play on itch.io", url: "https://ritik-sinha.itch.io/thunder-witch" }], text: "Nordic Game Jam 2020 entry: hold a ray on objects to possess and move them, and find the way to the next level's door." }
   ],
@@ -2220,16 +2219,16 @@ $("namecard").addEventListener("click", () => { if (state.started && !state.paus
 $("namecard").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && state.started && !state.paused) { e.preventDefault(); openPlayerCard(); } });
 
 
-/* ---------- More secrets: speedrun ghost (Space Rivals), "awesome" (Awesome), body swap (Brovenger), back room ---------- */
+/* ---------- More secrets: speedrun ghost, "awesome" (Awesome), body swap (Brovenger), back room ---------- */
 const fmtTime = ms => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 
-// Speedrun + ghost: your best full run is recorded and replayed next visit, like Space Rivals' ghost AI
+// Speedrun + ghost: your best full run is recorded and replayed on your next visit
 const RUN_KEY = "rks-run-v1";
 const run = { t0: 0, path: [], recT: 0, done: false, best: 0, ghost: null, ghostSeen: false, lastTime: 0 };
 try { const d = JSON.parse(localStorage.getItem(RUN_KEY) || "null"); if (d && d.best && Array.isArray(d.path)) { run.best = d.best; run.ghost = d.path; } } catch {}
 function runStart() {
   run.t0 = performance.now(); run.path = []; run.recT = 0; run.done = false;
-  if (run.ghost && !run.ghostSeen) { run.ghostSeen = true; setTimeout(() => foundSecret("ghost", "Ghost run", `Your ghost from last time (best ${fmtTime(run.best)}) is racing you. Space Rivals replays your personal best the same way. Visit every landmark to beat it.`), 1600); }
+  if (run.ghost && !run.ghostSeen) { run.ghostSeen = true; setTimeout(() => foundSecret("ghost", "Ghost run", `Your ghost from last time (best ${fmtTime(run.best)}) is racing you. Visit every landmark to beat it.`), 1600); }
   updateRunHud();
 }
 function runUpdate(dt) {

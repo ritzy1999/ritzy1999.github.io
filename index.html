@@ -252,6 +252,8 @@ html { overflow: hidden; }
 .secret.got .secret-star { color: #2a1d00; background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 12px rgba(255,225,77,0.5); }
 .secret strong { display: block; color: #fff; } .secret span { display: block; color: var(--muted); font-size: 14px; margin: 2px 0 6px; }
 .secret .secret-hint { color: var(--yellow); }
+.crown-hero { font-size: 64px; line-height: 1; text-align: center; color: var(--yellow); text-shadow: 0 0 12px rgba(255,225,77,0.9), 0 0 36px rgba(255,225,77,0.5); }
+.pc-badge { display: inline-block; margin: 6px 0 0 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; color: #2a1d00; background: var(--yellow); box-shadow: 0 0 12px rgba(255,225,77,0.6); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .secret .secret-star { display: grid; margin: 0; font-size: 16px; line-height: 1; }
 .secret .btn { padding: 5px 10px; font-size: 13px; }
 #devHud { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 8px 12px; font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #7dff9a; box-shadow: 0 0 0 1px rgba(125,255,154,0.6), 0 0 12px rgba(125,255,154,0.25); pointer-events: none; }
@@ -907,7 +909,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt);
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate();
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1105,6 +1107,7 @@ function drawRitik() {
     rect(x - 4 + ex, hy + 6, 2, 3, "#07081a"); rect(x + 2 + ex, hy + 6, 2, 3, "#07081a");
   } else rect(x - 8, hy, 16, 8, "#1a1230");
   glow("#ff3ea5", 10, () => { rect(x - 11, hy + 3, 3, 7, "#ff3ea5"); rect(x + 8, hy + 3, 3, 7, "#ff3ea5"); rect(x - 9, hy - 5, 18, 2, "#ff3ea5"); });
+  if (crowned) drawCrown(x, hy);
 }
 
 function render(t) {
@@ -1222,7 +1225,7 @@ $("panelWrap").addEventListener("click", e => {
   const sh = e.target.closest("[data-secret-hint]");
   if (sh) { const h = $("sh-" + sh.dataset.secretHint); if (h) { h.hidden = false; sh.remove(); sfx("near"); } return; }
   const sa = e.target.closest("[data-secret]");
-  if (sa) { const id = sa.dataset.secret; closePanel(); if (id === "dev") { if (!eggs.dev) toggleDev(); } else if (id === "awesome") runAwesome(); else if (id === "backroom") openBackroom(); else if (id === "switch") runDemo("switch"); return; }
+  if (sa) { const id = sa.dataset.secret; closePanel(); if (id === "celebrate") celebrateSecrets(); else if (id === "dev") { if (!eggs.dev) toggleDev(); } else if (id === "awesome") runAwesome(); else if (id === "backroom") openBackroom(); else if (id === "switch") runDemo("switch"); return; }
   const mn = e.target.closest("[data-mini]"); if (mn) { openMini(mn.dataset.mini); return; }
   if (e.target.closest("[data-egg]")) { closePanel(); runAwesome(); return; }
   if (e.target.closest("[data-mini-back]")) { miniStop(); landmarks.find(l => l.id === "shelf").open(); return; }
@@ -1284,7 +1287,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
-  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine();
+  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
 $("startBtn").addEventListener("click", start);
@@ -1343,7 +1346,7 @@ function toast(title, text, ms = 6000) {
 function foundSecret(id, title, text) {
   const isNew = !eggs.found.has(id); eggs.found.add(id); sfx(isNew ? "secret" : "blip");
   if (isNew) { hints.t = 0; if (hints.lastId === id) { hints.last = null; $("hintBtn").hidden = true; } }
-  if (isNew) saveSecrets(); renderSecretsLine();
+  if (isNew) { saveSecrets(); checkAllSecrets(); } renderSecretsLine();
   toast((isNew ? "Secret found: " : "") + title, text, isNew ? 8000 : 4000);
 }
 function eggKeys(k) {
@@ -1866,7 +1869,8 @@ const ACH = [
   ["ghost_racer", "Ghost racer", "Beat your own best time."],
   ["awesome", "You are awesome", "Type the name of my puzzle game in the room."],
   ["swapper", "Body swap", "Swap bodies with the goon."],
-  ["back_room", "Back room", "Find the secret room behind the plant."]
+  ["back_room", "Back room", "Find the secret room behind the plant."],
+  ["secret_hunter", "Secret hunter", "Find all 6 secrets."]
 ];
 const TROPHY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
 const achState = new Set();
@@ -2225,7 +2229,7 @@ function playerCardHTML() {
     <div class="pc-top"><span>Player card</span><span>#RKS·${PC.since}</span></div>
     <div class="pc-hero">
       <div class="pc-portrait"><img src="img/ritik.jpg" alt="Portrait of ${esc(DATA.name)}"><div class="pc-level" title="Years of experience"><b>4+</b><small>YRS</small></div></div>
-      <div class="pc-id"><div class="pc-name">${esc(DATA.name)}</div><div class="pc-tag">${esc(PC.tag)}</div><div class="pc-title">${esc(PC.title)}</div></div>
+      <div class="pc-id"><div class="pc-name">${esc(DATA.name)}</div><div class="pc-tag">${esc(PC.tag)}</div><div class="pc-title">${esc(PC.title)}</div>${crowned ? '<div class="pc-badge">★ Secret hunter</div>' : ""}</div>
     </div>
     <div class="pc-rank"><div class="pc-emblem"><span>GD2</span></div><div><small>Current rank</small><b>Game Developer 2</b><span>Gameberry Labs · Bengaluru</span></div></div>
     <div class="pc-stats">${PC.stats.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
@@ -2426,7 +2430,8 @@ function renderSecretsLine() {
 function saveSecrets() { try { localStorage.setItem(SECRETS_KEY, JSON.stringify([...eggs.found])); } catch {} }
 function openSecrets() {
   panel("Secrets journal", `Secrets found ${eggs.found.size}/${SECRETS_TOTAL}`, `
-    <p class="lede">${eggs.found.size === SECRETS_TOTAL ? "You found every secret in the workshop." : "Found secrets are saved in this browser. The rest are still hiding."}</p>
+    <p class="lede">${eggs.found.size === SECRETS_TOTAL ? "You found every secret in the workshop. Your golden crown is waiting in the room." : "Found secrets are saved in this browser. The rest are still hiding."}</p>
+    ${eggs.found.size === SECRETS_TOTAL ? '<div class="sw-actions"><button class="btn primary" data-secret="celebrate">Celebrate again</button></div>' : ""}
     <div class="secret-list">${HINT_ORDER.map(id => {
       const info = SECRET_INFO[id], got = eggs.found.has(id);
       return got
@@ -2435,6 +2440,44 @@ function openSecrets() {
     }).join("")}</div>`, { noNext: true });
 }
 $("secrets").addEventListener("click", openSecrets);
+
+
+/* ---------- All secrets found: celebration + golden crown reward ---------- */
+const CROWN_KEY = "rks-crown-v1";
+let crowned = false, crownCelebrationDue = false;
+try { crowned = localStorage.getItem(CROWN_KEY) === "1"; } catch {}
+function checkAllSecrets() {
+  if (eggs.found.size >= SECRETS_TOTAL && !crowned) crownCelebrationDue = true;
+}
+function crownUpdate() {
+  // wait until no panel is open (the back room opens one), then celebrate
+  if (crownCelebrationDue && state.started && !state.paused && $("classic").hidden) { crownCelebrationDue = false; setTimeout(celebrateSecrets, 1800); }
+}
+function celebrateSecrets() {
+  crowned = true; try { localStorage.setItem(CROWN_KEY, "1"); } catch {}
+  unlock("secret_hunter"); sfx("fanfare"); $("hintBtn").hidden = true;
+  if (!reduceMotion) {
+    const r = canvas.getBoundingClientRect(), cols = ["#ffe14d", "#ffd27a", "#fff6cf", "#ff3ea5", "#22e6ff"];
+    for (let i = 0; i < 180; i++) state.confetti.push({ x: r.width / 2, y: r.height * 0.3, vx: (Math.random() - 0.5) * 760, vy: -Math.random() * 560 - 120, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: cols[i % cols.length], life: 2.6 + Math.random() });
+  }
+  setTimeout(() => {
+    panel(`All ${SECRETS_TOTAL} secrets found`, "Secret hunter", `
+      <div class="crown-hero" aria-hidden="true">♛</div>
+      <p class="lede">You found every secret in the workshop: the dev build, the Switch build, the body swap, the "awesome" tiles, the back room and your own ghost.</p>
+      <p>Most visitors never see half of them. Hiding things for players to find is one of my favourite parts of making games, so thanks for looking this closely.</p>
+      <p><b>Your reward:</b> a golden crown for your character, and a Secret hunter badge on my player card. Both stay in this browser.</p>
+      <p>Anyone who digs this deep is someone I'd like to talk to:</p>
+      ${R.contact()}`, { noNext: true });
+  }, reduceMotion ? 0 : 900);
+}
+function drawCrown(x, hy) {
+  glow("#ffe14d", 12, () => {
+    ctx.fillStyle = "#ffe14d"; ctx.beginPath();
+    ctx.moveTo(x - 8, hy - 2); ctx.lineTo(x - 8, hy - 10); ctx.lineTo(x - 4, hy - 6); ctx.lineTo(x, hy - 12); ctx.lineTo(x + 4, hy - 6); ctx.lineTo(x + 8, hy - 10); ctx.lineTo(x + 8, hy - 2);
+    ctx.closePath(); ctx.fill();
+  });
+  rect(x - 1, hy - 7, 2, 2, "#ff3ea5");
+}
 
 /* ---------- Virtual joystick ---------- */
 (() => {

@@ -242,7 +242,18 @@ html { overflow: hidden; }
 #toast { left: 50%; transform: translateX(-50%); bottom: calc(76px + env(safe-area-inset-bottom, 0px)); width: max-content; max-width: min(460px, calc(100vw - 32px)); padding: 12px 16px; border-radius: 10px; background: rgba(13,12,38,0.95); box-shadow: var(--box-pink); display: flex; flex-direction: column; gap: 4px; text-align: center; }
 #toast strong { font-family: var(--font-neon); font-weight: 400; font-size: 19px; color: #fff; text-shadow: var(--glow-pink); }
 #toast span { color: var(--muted); font-size: 14px; }
-#secrets { margin: 8px 0 0; padding-top: 8px; border-top: 1px solid var(--line); font-size: 13px; color: var(--yellow); text-shadow: 0 0 6px rgba(255,225,77,0.6); }
+#secrets { display: block; width: 100%; text-align: left; margin: 8px 0 0; padding: 8px 6px 2px; border: 0; border-top: 1px solid var(--line); background: none; font-size: 13px; color: var(--yellow); text-shadow: 0 0 6px rgba(255,225,77,0.6); cursor: pointer; border-radius: 0 0 6px 6px; }
+#secrets:hover { background: rgba(255,225,77,0.08); }
+#secrets::after { content: " · view"; color: var(--muted); text-shadow: none; }
+.secret-list { display: flex; flex-direction: column; gap: 8px; }
+.secret { display: grid; grid-template-columns: 34px 1fr; gap: 10px; align-items: start; padding: 10px; border: 1px dashed var(--line); border-radius: 10px; }
+.secret.got { border-style: solid; border-color: rgba(255,225,77,0.5); background: rgba(255,225,77,0.05); }
+.secret-star { width: 34px; height: 34px; border-radius: 50%; display: grid; place-items: center; font: 700 16px var(--font-body); color: var(--muted); border: 1px solid var(--line); }
+.secret.got .secret-star { color: #2a1d00; background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 12px rgba(255,225,77,0.5); }
+.secret strong { display: block; color: #fff; } .secret span { display: block; color: var(--muted); font-size: 14px; margin: 2px 0 6px; }
+.secret .secret-hint { color: var(--yellow); }
+.secret .secret-star { display: grid; margin: 0; font-size: 16px; line-height: 1; }
+.secret .btn { padding: 5px 10px; font-size: 13px; }
 #devHud { right: max(12px, env(safe-area-inset-right, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); margin: 0; padding: 8px 12px; font: 12px/1.5 ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace; color: #7dff9a; box-shadow: 0 0 0 1px rgba(125,255,154,0.6), 0 0 12px rgba(125,255,154,0.25); pointer-events: none; }
 #switchHud { left: max(12px, env(safe-area-inset-left, 0px)); bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(340px, calc(100vw - 24px)); padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; box-shadow: var(--box-pink); }
 #switchHud p { margin: 0; font-size: 14px; line-height: 1.45; }
@@ -443,7 +454,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
     <nav class="glass" id="objectives" aria-label="Objectives" data-collapsed="true">
       <h2><span id="objHead">Objectives</span><span id="objCount"></span></h2>
       <ol id="objList"></ol>
-      <p id="secrets" hidden></p>
+      <button id="secrets" class="secrets-btn" hidden></button>
       <p id="runTime" class="run-time"></p>
       <button class="btn hint-btn" id="hintBtn" hidden>Show hint</button>
     </nav>
@@ -1208,6 +1219,10 @@ $("panelWrap").addEventListener("click", e => {
   if (e.target === $("panelWrap") || e.target.closest("[data-close]")) closePanel();
   const n = e.target.closest("[data-next]");
   if (n) { const o = OBJECTIVES.find(x => x.id === n.dataset.next); closePanel(); walkTo(landmarks.find(l => l.id === (o.lm.find(i => !state.visited.has(i)) || o.lm[0]))); }
+  const sh = e.target.closest("[data-secret-hint]");
+  if (sh) { const h = $("sh-" + sh.dataset.secretHint); if (h) { h.hidden = false; sh.remove(); sfx("near"); } return; }
+  const sa = e.target.closest("[data-secret]");
+  if (sa) { const id = sa.dataset.secret; closePanel(); if (id === "dev") { if (!eggs.dev) toggleDev(); } else if (id === "awesome") runAwesome(); else if (id === "backroom") openBackroom(); else if (id === "switch") runDemo("switch"); return; }
   const mn = e.target.closest("[data-mini]"); if (mn) { openMini(mn.dataset.mini); return; }
   if (e.target.closest("[data-egg]")) { closePanel(); runAwesome(); return; }
   if (e.target.closest("[data-mini-back]")) { miniStop(); landmarks.find(l => l.id === "shelf").open(); return; }
@@ -1269,7 +1284,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
-  audioInit(); unlock("first_steps"); runStart();
+  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
 $("startBtn").addEventListener("click", start);
@@ -1328,7 +1343,7 @@ function toast(title, text, ms = 6000) {
 function foundSecret(id, title, text) {
   const isNew = !eggs.found.has(id); eggs.found.add(id); sfx(isNew ? "secret" : "blip");
   if (isNew) { hints.t = 0; if (hints.lastId === id) { hints.last = null; $("hintBtn").hidden = true; } }
-  $("secrets").hidden = false; $("secrets").textContent = `★ Secrets found ${eggs.found.size}/${SECRETS_TOTAL}`;
+  if (isNew) saveSecrets(); renderSecretsLine();
   toast((isNew ? "Secret found: " : "") + title, text, isNew ? 8000 : 4000);
 }
 function eggKeys(k) {
@@ -2278,15 +2293,15 @@ function drawGhost(t) {
 }
 
 // "awesome": the 7-level typing puzzle
-let aweTimer = 0;
+let aweTimer = 0, aweHide = 0;
 function runAwesome() {
   const el = $("aweOverlay"), word = "AWESOME";
   el.innerHTML = `<small>YOU ARE</small><div class="awe-tiles">${[...word].map(() => '<span class="awe-tile"></span>').join("")}</div>`;
-  el.hidden = false; el.classList.remove("out"); clearTimeout(aweTimer);
+  el.hidden = false; el.classList.remove("out", "glow"); clearTimeout(aweTimer); clearTimeout(aweHide);
   const tiles = el.querySelectorAll(".awe-tile");
   [...word].forEach((ch, i) => setTimeout(() => { tiles[i].textContent = ch; tiles[i].classList.add("on"); sfx("blip"); }, 200 + i * 140));
   setTimeout(() => { sfx("harvest"); el.classList.add("glow"); }, 200 + word.length * 140);
-  aweTimer = setTimeout(() => { el.classList.add("out"); setTimeout(() => { el.hidden = true; el.classList.remove("glow"); }, 400); }, 3200);
+  aweTimer = setTimeout(() => { el.classList.add("out"); aweHide = setTimeout(() => { el.hidden = true; el.classList.remove("glow"); }, 400); }, 3200);
   setTimeout(() => foundSecret("awesome", "Awesome", "A nod to Awesome, my 7-level puzzle game where every level asks you to type the word in a different way."), 1400);
   unlock("awesome");
 }
@@ -2390,6 +2405,36 @@ function showHint() {
   toast(`Hint · ${eggs.found.size}/${SECRETS_TOTAL} secrets found`, hints.last, 12000); sfx("near");
 }
 $("hintBtn").addEventListener("click", showHint);
+
+
+/* ---------- Secrets journal: what you've found (saved in this browser), hints for the rest ---------- */
+const SECRETS_KEY = "rks-secrets-v1";
+try { JSON.parse(localStorage.getItem(SECRETS_KEY) || "[]").forEach(id => eggs.found.add(id)); } catch {}
+const SECRET_INFO = {
+  dev: { name: "Dev build", how: "The Konami code, the </> sign, or the About panel.", what: "The hitboxes, pathfinding grid and live debug stats this room really runs on.", again: "Open the dev build" },
+  swap: { name: "Body swap", how: "Press E next to the wandering goon, or tap it.", what: "Brovenger's soul exchange: swap bodies with an enemy.", again: null },
+  awesome: { name: "Awesome", how: "Type \"awesome\" anywhere in the room.", what: "My GMTK Game Jam 2019 word puzzle.", again: "Type it again" },
+  backroom: { name: "The back room", how: "Push the wall behind the left-hand plant.", what: "My jam games and prototypes.", again: "Go back in" },
+  switch: { name: "Switch build", how: "Pizza Tycoon's cabinet, or type \"switch\".", what: "The Nintendo Switch frame-rate problem I fixed in Pizza Tycoon.", again: "Load the Switch build" },
+  ghost: { name: "Ghost run", how: "Finish every objective, then come back.", what: "Your best run, replayed as a ghost for you to race.", again: null }
+};
+function renderSecretsLine() {
+  const el = $("secrets"); el.hidden = eggs.found.size === 0;
+  el.textContent = `★ Secrets found ${eggs.found.size}/${SECRETS_TOTAL}`;
+  el.setAttribute("aria-label", `Secrets found ${eggs.found.size} of ${SECRETS_TOTAL}: open the list`);
+}
+function saveSecrets() { try { localStorage.setItem(SECRETS_KEY, JSON.stringify([...eggs.found])); } catch {} }
+function openSecrets() {
+  panel("Secrets journal", `Secrets found ${eggs.found.size}/${SECRETS_TOTAL}`, `
+    <p class="lede">${eggs.found.size === SECRETS_TOTAL ? "You found every secret in the workshop." : "Found secrets are saved in this browser. The rest are still hiding."}</p>
+    <div class="secret-list">${HINT_ORDER.map(id => {
+      const info = SECRET_INFO[id], got = eggs.found.has(id);
+      return got
+        ? `<div class="secret got"><span class="secret-star">★</span><div><strong>${esc(info.name)}</strong><span>${esc(info.how)} ${esc(info.what)}</span>${info.again ? `<button class="btn" data-secret="${id}">${esc(info.again)}</button>` : ""}</div></div>`
+        : `<div class="secret"><span class="secret-star">?</span><div><strong>???</strong><span class="secret-hint" id="sh-${id}" hidden>${esc(HINTS[id][0])}</span><button class="btn" data-secret-hint="${id}">Need a hint?</button></div></div>`;
+    }).join("")}</div>`, { noNext: true });
+}
+$("secrets").addEventListener("click", openSecrets);
 
 /* ---------- Virtual joystick ---------- */
 (() => {

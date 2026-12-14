@@ -252,6 +252,7 @@ html { overflow: hidden; }
 .secret.got .secret-star { color: #2a1d00; background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 12px rgba(255,225,77,0.5); }
 .secret strong { display: block; color: #fff; } .secret span { display: block; color: var(--muted); font-size: 14px; margin: 2px 0 6px; }
 .secret .secret-hint { color: var(--yellow); }
+.legal { font-size: 12px !important; line-height: 1.45; color: var(--muted); border-top: 1px solid var(--line); padding-top: 8px; margin: 0; }
 .crown-hero { font-size: 64px; line-height: 1; text-align: center; color: var(--yellow); text-shadow: 0 0 12px rgba(255,225,77,0.9), 0 0 36px rgba(255,225,77,0.5); }
 .pc-badge { display: inline-block; margin: 6px 0 0 6px; padding: 3px 8px; font-size: 12px; font-weight: 700; color: #2a1d00; background: var(--yellow); box-shadow: 0 0 12px rgba(255,225,77,0.6); clip-path: polygon(6px 0, 100% 0, calc(100% - 6px) 100%, 0 100%); }
 .secret .secret-star { display: grid; margin: 0; font-size: 16px; line-height: 1; }
@@ -522,10 +523,23 @@ const DATA = {
   role: "Game Developer",
   location: "Bengaluru, India",
   tagline: "Hello creators!",
-  bio: "I'm a game developer who loves to do magic by giving life to design, with 4+ years in studios. At GodSpeed Games I ported PC games to consoles, rebuilt an RPG Maker game in Unity and squeezed frame rate out of the Nintendo Switch. Since 2024 I've been a game developer at Gameberry Labs in Bengaluru, where I'm now Game Developer 2. I like the parts of a game players never notice until they break: save systems, controller UI, localization, ports and performance.",
-  facts: [["Now", "Game Developer 2 · Gameberry Labs"], ["Experience", "4+ years at GodSpeed Games and Gameberry Labs"], ["Platforms", "Switch · PlayStation · Xbox · PC · Mobile"]],
+  bio: "I'm a game developer who loves to do magic by giving life to design, with 4+ years in studios. At Gameberry Labs in Bengaluru I helped take Sorry! World, the officially licensed mobile game of Hasbro's classic, from pre-production to its October 2025 global launch, and into live ops, from multiplayer networking to Android performance. Before that, at GodSpeed Games, I ported PC games to consoles, rebuilt an RPG Maker game in Unity and squeezed frame rate out of the Nintendo Switch. I like the parts of a game players never notice until they break: save systems, controller UI, localization, ports and performance.",
+  facts: [["Now", "Game Developer 2 · Gameberry Labs"], ["Shipped at Gameberry", "Sorry! World (Hasbro-licensed)"], ["Platforms", "Switch · PlayStation · Xbox · PC · Mobile"]],
   lookingFor: "",
   projects: [
+    { title: "Sorry! World", genre: "Real-time multiplayer board game", year: "Gameberry Labs · global launch Oct 2025", role: "Core client engineer (#2 of ~25 contributors)", engine: "Unity 6 · C# · UniTask · Addressables", platform: "iOS · Android", color: "#ff8a3d", image: "",
+      artNote: "No game art shown: Sorry! is a Hasbro trademark",
+      legal: "Sorry! World is developed by Gameberry Labs. SORRY! is a trademark of Hasbro, Inc., used under licence. Game names, art and code belong to their owners and are referenced here only to describe my work; no proprietary code or assets are shown.",
+      summary: "Gameberry Labs' officially licensed mobile adaptation of Hasbro's classic board game. I was on the client from pre-production in Sep 2024 through the 6 Oct 2025 global launch and into live ops: gameplay, multiplayer networking, live-ops events, monetisation, performance and build tooling.",
+      highlights: [
+        "Rebuilt the real-time multiplayer layer: state-machine login and matchmaking, typed messages, an ordered event queue that waits for animations, and reconnect/resync that restores every game phase. #1 contributor to the gameplay and networking code",
+        "Cut Android cold start from 9.8 s to 6.4 s on a flagship phone (31.6 s to 28.7 s on a 2 GB device), measured with my reboot-controlled A/B harness, which also caught a change that regressed",
+        "Built the Perf Spike Monitor, an on-device hitch detector, and used it to halve the boot frame from 412 ms to 212 ms",
+        "Removed ~8.5 MB from the base build by moving live-ops art to remote Addressables, wrote the team's build-size playbook and added CI build-size reports",
+        "Shipped private friend matches (invites, deep links, rematch), a co-op event, a season pass, a puzzle event and a cosmetics loot box with odds disclosure, from design doc to release",
+        "Fixed an IL2CPP-only startup crash by replacing a recursive JSON skip with an iterative one across 1,582 generated call sites"
+      ],
+      links: [{ label: "App Store", url: "https://apps.apple.com/us/app/sorry-world-board-game/id6749000283" }, { label: "Google Play", url: "https://play.google.com/store/apps/details?id=com.gameberry.sorry.card.board.game" }, { label: "Launch news (GamesBeat)", url: "https://gamesbeat.com/gameberry-launches-sorry-mobile-game-in-partnership-with-hasbro/" }] },
     { title: "Fantasy Farming: Orange Season", genre: "Farming sim", year: "Studio · released Oct 2024", role: "Gameplay & tools developer", engine: "Unity · C# · XNode", platform: "PC, Switch, PS5, Xbox Series X|S", color: "#ff3ea5", image: "img/orange.jpg",
       summary: "The original was made in RPG Maker, which can't ship to consoles, so the team rebuilt it from scratch in Unity. A farming sim in the spirit of Stardew Valley.",
       highlights: [
@@ -582,16 +596,30 @@ const DATA = {
   ],
   alsoMade: ["Mom's Errand", "Last Drop Escape", "Endless Roller"],
   skills: [
-    { group: "Core", chips: ["Unity", "C#", "Editor scripting", "Rewired", "Photon", "Epic Online Services", "I2 Localization", "XNode", "Cinemachine", "UnityWebRequest / REST", "Process automation", "Claude Skills"] },
+    { group: "Core", chips: ["Unity", "C#", "Editor scripting", "Rewired", "Photon", "Epic Online Services", "I2 Localization", "XNode", "Cinemachine", "UnityWebRequest / REST", "Go", "UniTask", "Addressables", "MongoDB", "WebSockets", "Android Java plugins", "Perfetto / adb", "Claude Code skills & agents"] },
     { group: "Platforms I've built for", chips: ["Nintendo Switch", "PlayStation", "Xbox", "Epic Games Store", "Steam / PC", "Android", "iOS"] },
     { group: "Hands-on experience", items: [
+      ["Multiplayer", "Real-time WebSocket protocols, login and matchmaking state machines, ordered event queues, reconnect and resync, and a server-authoritative economy."],
+      ["Backend (Go)", "Game services in Go with MongoDB conditional writes, an outbox for exactly-once rewards, and integration tests under concurrency."],
       ["Porting", "PC to console: controller UI and navigation, input state machines, platform macros, single-file saves and platform SDKs."],
-      ["Optimization", "Profiling to find the real bottleneck, custom NPC culling, LODs and mesh combining, and per-platform audio, video and texture import settings."],
+      ["Optimization", "Profiling to find the real bottleneck: Android cold start and memory with adb and Perfetto, Unity ProfilerRecorder, Chrome tracing for WebView games, plus NPC culling, LODs, Addressables and per-platform import settings."],
       ["Localization", "I2 Localization databases and language switching, Japanese and Chinese text handling, and missing glyphs added to font assets."],
       ["UI systems", "Scalable UI for any screen size, with controller navigation through every element driven by a state machine."],
       ["Save / load", "Tile-by-tile world saves for a farming sim, console single-file saves, and cross-platform mobile saves."]
     ] },
-    { group: "Editor tools I built", items: [
+    { group: "Tools and AI skills I built at Gameberry Labs", items: [
+      ["android-perf-doctor", "An AI skill published company-wide: diagnoses cold, warm and hot start and memory on a real Android phone with adb and Perfetto, and ranks every issue against a stored baseline. Behind the Sorry! World cold-start win."],
+      ["foreman", "An AI feature-delivery workflow published company-wide: specs to tech design, dev costing calibrated on real shipped hours, a phased build and a self-audit before review."],
+      ["Perf Spike Monitor", "An on-device hitch detector with an adaptive rolling-median threshold, ProfilerRecorder counters and a CPU/GPU split. Halved the boot frame."],
+      ["html-optimiser", "Lag diagnosis and fixes for HTML5 games in a WebView, as a CLI, web UI and desktop app, calibrated on 9 games."],
+      ["port-game-to-unity", "An AI skill for porting HTML/JS games to native Unity with logic, visual, animation and wire parity."],
+      ["Web Game Release suite", "10+ editor tools: store-listing audits, release preflight checks that each encode a past incident, and automated Play Store uploads."],
+      ["liveops-sheet", "An Excel⇄JSON live-ops tool that round-trips ~250 server configs byte for byte."],
+      ["Headless e2e tester", "A WebSocket test client running 13 end-to-end scenarios in CI, with a scoring oracle and golden recordings."],
+      ["CI build-size report", "Compares every build with the last release and posts the summary to Slack."],
+      ["feature-audit", "An AI skill for cross-repo feature audits that reads client, server and contracts before judging."]
+    ] },
+    { group: "Editor tools I built at GodSpeed Games", items: [
       ["RPG Maker importer", "Parsed 600+ objects from YAML into categorized ScriptableObjects with their sprites assigned, and converted JS functions to C#."],
       ["NPC schedule editor", "Draggable schedule points on a tilemap in the scene view that write straight back to the schedule data."],
       ["Auto Slicer", "Slices many sprite sheets at once by rows and columns, pixel size, or RPG Maker sprite index."],
@@ -600,14 +628,17 @@ const DATA = {
     ] }
   ],
   experience: [
-    { role: "Game Developer 2", org: "Gameberry Labs", dates: "Apr 2026 – Present", status: "Current quest", points: ["Bengaluru · hybrid"] },
-    { role: "Game Developer", org: "Gameberry Labs", dates: "Aug 2024 – Mar 2026", status: "New studio", points: ["Bengaluru · on-site", "Skills: process automation, Claude Skills"] },
+    { role: "Game Developer 2", org: "Gameberry Labs", dates: "Apr 2026 – Present", status: "Current quest", points: ["Bengaluru · hybrid", "Cut Sorry! World's Android cold start from 9.8 s to 6.4 s and halved its boot frame", "Removed ~8.5 MB from the Sorry! World base build and wrote the team's build-size playbook", "Designed a plug-in multi-game architecture across a Unity client and a Go backend, with assembly-isolation, AST ratchet and cross-language parity tests", "Published two AI skills to the company's developer marketplace: android-perf-doctor and foreman"] },
+    { role: "Game Developer", org: "Gameberry Labs", dates: "Aug 2024 – Mar 2026", status: "New studio", points: ["Bengaluru · on-site", "Core client engineer on Sorry! World from pre-production through the 6 Oct 2025 global launch and into live ops: #2 of ~25 contributors and #1 in gameplay and networking code", "Rebuilt the real-time multiplayer layer: state machines, an ordered event queue, and reconnect/resync across every game phase", "Shipped private friend matches, a co-op event, a season pass, a puzzle event and a cosmetics loot box"] },
     { role: "Associate Senior Game Developer", org: "GodSpeed Games", dates: "Apr 2023 – Jun 2023", status: "Promoted", points: ["Pune · remote"] },
     { role: "Game Developer", org: "GodSpeed Games", dates: "Apr 2022 – Mar 2023", status: "Promoted", points: [] },
     { role: "Junior Game Developer", org: "GodSpeed Games", dates: "Mar 2021 – Mar 2022", status: "First quest", points: ["Started as an intern on CARscan"] },
     { role: "BCA in Games and Software Development", org: "Seamedu College", dates: "", status: "Education", points: [] }
   ],
   awards: [
+    { title: "Shipped Sorry! World worldwide", detail: "Hasbro-licensed real-time multiplayer board game, global launch on iOS and Android", year: "Oct 2025" },
+    { title: "Android cold start cut by a third", detail: "Sorry! World: 9.8 s to 6.4 s on a flagship phone, boot frame 412 ms to 212 ms", year: "2026" },
+    { title: "Two AI skills published company-wide", detail: "android-perf-doctor and foreman, on Gameberry's internal developer marketplace", year: "2026" },
     { title: "Passed Nintendo Switch certification", detail: "Pizza Tycoon went from about 10 to 25–27 FPS on Switch after profiling-led NPC culling", year: "" },
     { title: "2 weeks of work done in 3 days", detail: "Migrated 600+ RPG Maker objects into Unity with custom editor tools", year: "" },
     { title: "Live on the Epic Games Store", detail: "Dollhouse, the studio's first Epic port; my auth script became the standard", year: "" },
@@ -649,7 +680,7 @@ const R = {
     <p class="psst">Gamers: there's a cheat code pinned somewhere in this room.</p>`,
   project: (p, i) => `
     ${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} key art" style="box-shadow:0 0 0 1px ${esc(p.color)}, 0 0 22px ${esc(p.color)}66">`
-      : `<div class="shot" style="background:linear-gradient(135deg, ${esc(p.color)}, #1a1240 70%, #07081a);text-shadow:0 0 8px ${esc(p.color)}, 0 0 22px ${esc(p.color)}">${esc(p.title)}<small>Screenshot coming soon</small></div>`}
+      : `<div class="shot" style="background:linear-gradient(135deg, ${esc(p.color)}, #1a1240 70%, #07081a);text-shadow:0 0 8px ${esc(p.color)}, 0 0 22px ${esc(p.color)}">${esc(p.title)}<small>${esc(p.artNote || "Screenshot coming soon")}</small></div>`}
     <p class="lede">${esc(p.summary)}</p>
     <dl class="meta">
       <div><dt>My role</dt><dd>${esc(p.role)}</dd></div>
@@ -659,7 +690,8 @@ const R = {
     </dl>
     <div><h3 class="section-h">Highlights</h3><ul>${p.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
     ${p.demo ? `<div class="demo-row"><span>${esc(DEMO_ROWS[p.demo][0])}</span><button class="btn primary" data-demo="${esc(p.demo)}">${esc(DEMO_ROWS[p.demo][1])}</button></div>` : ""}
-    <div class="links">${p.links.map(linkHTML).join("")}</div>`,
+    <div class="links">${p.links.map(linkHTML).join("")}</div>
+    ${p.legal ? `<p class="legal">${esc(p.legal)}</p>` : ""}`,
   skills: () => DATA.skills.map(g => `
     <div class="skill-group"><h3>${esc(g.group)}</h3>
       ${g.chips ? `<div class="chips">${g.chips.map(c => `<span class="chip">${esc(c)}</span>`).join("")}</div>` : ""}
@@ -1267,6 +1299,7 @@ function buildClassic() {
     <section><h2>Achievements</h2>${R.awards()}</section>
     <section><h2>More games</h2>${R.library()}</section>
     <section><h2>Contact</h2>${R.contact()}</section>
+    <p class="legal">${esc(DATA.projects.find(p => p.legal)?.legal || "")}</p>
   </div>`;
 }
 function showClassic() {
@@ -2216,12 +2249,12 @@ document.addEventListener("visibilitychange", () => {
 /* ---------- Player card (esports-style, opens from the name card) ---------- */
 const PC = {
   tag: "@ritzy1999", title: "Save-System Whisperer", since: "2021",
-  stats: [["4+", "Years in studios"], ["2", "Studios"], [String(DATA.projects.length + DATA.library.length + DATA.personal.length), "Games"], ["6", "Platforms"], ["4", "Game jams"], ["5", "Editor tools"]],
-  mains: ["Unity", "C#", "Editor tools"],
+  stats: [["4+", "Years in studios"], ["2", "Studios"], [String(DATA.projects.length + DATA.library.length + DATA.personal.length), "Games"], ["6", "Platforms"], ["4", "Game jams"], ["15", "Tools built"]],
+  mains: ["Unity", "C#", "Go", "Editor tools"],
   abilities: [
-    ["1", "Profiler Sight", "Finds the real bottleneck. Took Pizza Tycoon on Switch from 10 to 25–27 FPS."],
+    ["1", "Profiler Sight", "Finds the real bottleneck. Cut Sorry! World's Android cold start from 9.8 s to 6.4 s."],
     ["2", "Port Anything", "PC to Switch, PlayStation and Xbox: controller UI, saves, platform SDKs."],
-    ["ULT", "Tool Barrage", "Editor tools that turned two weeks of manual work into three days."]
+    ["ULT", "Tool Barrage", "Ships tools whole teams use: android-perf-doctor and foreman are published company-wide."]
   ]
 };
 function playerCardHTML() {
@@ -2389,7 +2422,7 @@ const HINTS = {
   swap: ["Not everyone wandering this room is a friend. Have you met the goon?", "Walk up to the purple goon and press E (or tap it) to swap bodies, like in Brovenger."],
   awesome: ["The name of one of my puzzle games is also a word you can type.", "Type \"awesome\" anywhere in the room, or tap Awesome's picture in the Game library."],
   backroom: ["Plants make good hiding spots. Check the corners of the room.", "Push up against the wall behind the left-hand plant, top-left corner, for a moment."],
-  switch: ["Some arcade cabinets let you try more than they tell. Look for a button.", "Open cabinet #2 and press \"Try the Switch build\", or type \"switch\"."],
+  switch: ["Some arcade cabinets let you try more than they tell. Look for a button.", "Open the Pizza Tycoon cabinet and press \"Try the Switch build\", or type \"switch\"."],
   ghost: ["Speedrunners always come back for another run.", "Visit every landmark to set a time, then come back to the site: your ghost will race you."]
 };
 const HINT_ORDER = ["dev", "swap", "awesome", "backroom", "switch", "ghost"];

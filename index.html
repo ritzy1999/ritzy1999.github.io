@@ -567,8 +567,8 @@ const DATA = {
   lookingFor: "",
   projects: [
     { title: "Sorry! World", genre: "Real-time multiplayer board game", year: "Gameberry Labs · global launch Oct 2025", role: "Core client engineer (#2 of ~25 contributors)", engine: "Unity 6 · C# · UniTask · Addressables", platform: "iOS · Android", color: "#ff8a3d",
-      image: "img/sorry-world.jpg", imageCredit: "Official launch key art © Gameberry Labs and Hasbro, via GamesBeat",
-      legal: "Sorry! World is developed by Gameberry Labs. SORRY! is a trademark of Hasbro, Inc., used under licence. Game names, art and code belong to their owners and are referenced here only to describe my work; no proprietary code is shown. The image is official launch art from GamesBeat's coverage.",
+      image: "img/sorry-world.jpg", imageCredit: "App Store screenshots © Gameberry Labs and Hasbro",
+      legal: "Sorry! World is developed by Gameberry Labs. SORRY! is a trademark of Hasbro, Inc., used under licence. Game names, art and code belong to their owners and are referenced here only to describe my work; no proprietary code is shown. The images are official screenshots from the game's App Store listing.",
       summary: "Gameberry Labs' officially licensed mobile adaptation of Hasbro's classic board game. I was on the client from pre-production in Sep 2024 through the 6 Oct 2025 global launch and into live ops: gameplay, multiplayer networking, live-ops events, monetisation, performance and build tooling.",
       highlights: [
         "Rebuilt the real-time multiplayer layer: state-machine login and matchmaking, typed messages, an ordered event queue that waits for animations, and reconnect/resync that restores every game phase. #1 contributor to the gameplay and networking code",
@@ -719,7 +719,7 @@ const R = {
     <div class="demo-row"><span>Curious how this room works? See its hitboxes, pathfinding grid and live debug stats.</span><button class="btn primary" data-demo="dev">Open the dev build</button></div>
     <p class="psst">Gamers: there's a cheat code pinned somewhere in this room.</p>`,
   project: (p, i) => `
-    ${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} key art" style="box-shadow:0 0 0 1px ${esc(p.color)}, 0 0 22px ${esc(p.color)}66">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}`
+    ${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" style="box-shadow:0 0 0 1px ${esc(p.color)}, 0 0 22px ${esc(p.color)}66">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}`
       : `<div class="shot" style="background:linear-gradient(135deg, ${esc(p.color)}, #1a1240 70%, #07081a);text-shadow:0 0 8px ${esc(p.color)}, 0 0 22px ${esc(p.color)}">${esc(p.title)}<small>${esc(p.artNote || "Screenshot coming soon")}</small></div>`}
     <p class="lede">${esc(p.summary)}</p>
     <dl class="meta">
@@ -1333,7 +1333,7 @@ function buildClassic() {
     <div class="classic-top"><div><div class="kicker">${esc([DATA.role, DATA.location].filter(Boolean).join(" · "))}</div><h1>${esc(DATA.name)}</h1></div>
       <button class="btn primary" id="backToGame">Back to the game</button></div>
     <section><h2>About</h2>${R.about()}</section>
-    <section><h2>Projects</h2>${DATA.projects.map((p, i) => `<div class="classic-proj">${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} key art" loading="lazy">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}` : ""}<div class="kicker">${esc(p.genre)} · ${esc(p.year)}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
+    <section><h2>Projects</h2>${DATA.projects.map((p, i) => `<div class="classic-proj">${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" loading="lazy">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}` : ""}<div class="kicker">${esc(p.genre)} · ${esc(p.year)}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
       <dl class="meta"><div><dt>My role</dt><dd>${esc(p.role)}</dd></div><div><dt>Engine & tech</dt><dd>${esc(p.engine)}</dd></div><div><dt>Platform</dt><dd>${esc(p.platform)}</dd></div></dl>
       <ul>${p.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul><div class="links">${p.links.map(linkHTML).join("")}</div></div>`).join("")}</section>
     <section><h2>Skills</h2>${R.skills()}</section>

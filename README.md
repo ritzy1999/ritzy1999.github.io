@@ -1,13 +1,13 @@
 # Ritik Kumar Sinha · Playable Portfolio
 
-A game-developer portfolio you play instead of scroll: walk a neon studio at night, open each landmark to read about my work, and try small playable demos of real problems I solved.
+A game-developer portfolio you can read or play. It opens as a normal page; press **Play the portfolio** to walk a neon studio one room at a time, guided by Orbi: Lobby, About me, Skills, then an Arcade where every game is a cassette you slot into one machine, many with small playable demos of real problems I solved.
 
 **[Play it →](https://ritzy1999.github.io/)**
 
 ![Preview](og.jpg)
 
 ## What's inside
-- **About, projects, skills, experience, achievements, contact** — each one is a landmark in the room, with an objectives list and a one-click *classic view* for a normal scrolling page.
+- **One thing per room** — doors open once you've seen it, a tour list tracks progress, and the *classic view* is always one click away.
 - **Playable demos of real work**
   - *Pizza Tycoon* — the Nintendo Switch frame-rate problem and the NPC culling fix (10 → 25–27 FPS)
   - *Fantasy Farming: Orange Season* — tile tools with instant tile save/load

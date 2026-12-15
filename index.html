@@ -466,6 +466,64 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   body #devHud { left: max(12px, env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
 }
+
+/* Rooms, guide, cassettes, landing page */
+#fade { position: absolute; inset: 0; background: #05030f; opacity: 0; pointer-events: none; transition: opacity .28s; z-index: 15; }
+#fade.on { opacity: 1; }
+#roomCard { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; z-index: 16; }
+#roomCard small { display: block; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
+#roomCard b { display: block; font-family: var(--font-neon); font-weight: 400; font-size: clamp(34px, 7vw, 56px); color: #fff; white-space: nowrap; text-shadow: 0 0 10px var(--c), 0 0 28px var(--c), 0 0 60px var(--c); }
+#roomCard.show { animation: roomcard 1.9s ease forwards; }
+@keyframes roomcard { 0% { opacity: 0; transform: translate(-50%, -38%); } 16% { opacity: 1; transform: translate(-50%, -50%); } 72% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -54%); } }
+#guide { pointer-events: none; left: max(16px, env(safe-area-inset-left, 0px)); bottom: calc(16px + env(safe-area-inset-bottom, 0px)); width: min(400px, calc(100vw - 32px)); display: flex; gap: 12px; align-items: flex-start; padding: 12px 42px 12px 14px; border-radius: 14px; border: 1px solid rgba(34,230,255,0.7); box-shadow: 0 0 18px rgba(34,230,255,0.3); }
+#guide.pop { animation: pop 0.22s ease-out; }
+.guide-orb { flex: none; width: 30px; height: 30px; border-radius: 50%; background: radial-gradient(circle at 35% 35%, #e9fdff, #22e6ff 60%, #0e7f96); box-shadow: 0 0 14px #22e6ff; display: flex; gap: 5px; justify-content: center; align-items: center; margin-top: 2px; }
+.guide-orb i { display: block; width: 3px; height: 6px; background: #07081a; border-radius: 1px; }
+#guide small { color: var(--cyan); font-size: 11px; letter-spacing: 1.2px; text-transform: uppercase; }
+#guide p { margin: 2px 0 0; color: #fff; font-size: 15px; line-height: 1.45; }
+#guide .guide-x { pointer-events: auto; position: absolute; top: 6px; right: 6px; width: 28px; height: 28px; font-size: 13px; }
+#toast { bottom: calc(176px + env(safe-area-inset-bottom, 0px)); }
+.obj-label small { display: block; color: var(--muted); font-size: 11px; letter-spacing: .3px; }
+#objectives li.locked button { opacity: .55; }
+#objectives li.locked .obj-go { color: var(--muted); }
+.tour-list { margin: 0; padding-left: 22px; display: flex; flex-direction: column; gap: 6px; }
+.tour-list b { color: #fff; margin-right: 6px; } .tour-list span { color: var(--muted); }
+.about-tabs { position: sticky; top: -2px; z-index: 2; display: flex; gap: 8px; flex-wrap: wrap; padding: 8px 0; background: rgba(22,16,54,0.97); }
+.about-tabs button { cursor: pointer; font: inherit; font-size: 13px; color: #fff; }
+.ab-sec { scroll-margin-top: 52px; display: flex; flex-direction: column; gap: 12px; }
+.ab-sec + .ab-sec { padding-top: 6px; border-top: 1px solid var(--line); }
+.trophies { display: flex; flex-direction: column; gap: 8px; }
+.cas-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 10px; }
+.cas { position: relative; text-align: left; cursor: pointer; border-radius: 10px; padding: 8px 8px 10px; min-height: 96px; display: flex; flex-direction: column; justify-content: space-between; gap: 8px; color: #fff; font: inherit;
+  background: linear-gradient(180deg, #1d1650, #0f0b26); border: 1px solid var(--c); box-shadow: 0 0 10px color-mix(in srgb, var(--c) 40%, transparent); transition: transform .12s, box-shadow .12s; }
+.cas:hover, .cas:focus-visible { transform: translateY(-2px); box-shadow: 0 0 20px var(--c); outline: none; }
+.cas-label { background: var(--c); color: #0a0818; border-radius: 5px; padding: 5px 7px; display: flex; flex-direction: column; gap: 1px; }
+.cas-label b { font-size: 13px; line-height: 1.2; } .cas-label small { font-size: 10px; text-transform: uppercase; letter-spacing: .8px; opacity: .75; }
+.cas-reels { display: flex; justify-content: center; gap: 26px; padding: 4px 0; margin: 0 12px; background: rgba(0,0,0,.4); border-radius: 12px; }
+.cas-reels i { display: block; width: 16px; height: 16px; border-radius: 50%; border: 3px solid rgba(255,255,255,.55); box-shadow: inset 0 0 0 3px #0a0818; }
+.cas.played { opacity: .82; }
+.cas-tick { position: absolute; top: -7px; right: -7px; width: 20px; height: 20px; border-radius: 50%; background: var(--cyan); color: #07081a; font-weight: 700; font-size: 12px; display: grid; place-items: center; box-shadow: 0 0 8px var(--cyan); }
+.hero { display: flex; gap: 22px; align-items: center; }
+.hero-photo { flex: none; width: 124px; height: 124px; border-radius: 50%; object-fit: cover; border: 2px solid var(--cyan); box-shadow: 0 0 24px rgba(34,230,255,.5); }
+.hero-tag { margin: 8px 0 0; color: var(--muted); font-size: 17px; }
+.play-cta { display: flex; gap: 16px; align-items: center; justify-content: space-between; flex-wrap: wrap; padding: 16px 18px; border-radius: 14px; border: 1px solid rgba(255,62,165,.75); background: linear-gradient(135deg, rgba(255,62,165,.15), rgba(34,230,255,.07)); box-shadow: 0 0 24px rgba(255,62,165,.22); }
+.play-cta strong { display: block; color: #fff; font-family: var(--font-neon); font-weight: 400; font-size: 22px; }
+.play-cta span { display: block; color: var(--muted); max-width: 440px; margin-top: 2px; }
+.btn.big { font-size: 17px; padding: 12px 20px; }
+.classic-nav { display: flex; flex-wrap: wrap; gap: 8px; }
+.classic-nav a { color: var(--cyan); text-decoration: none; border: 1px solid var(--line); border-radius: 999px; padding: 5px 12px; font-size: 14px; }
+.classic-nav a:hover { border-color: var(--cyan); box-shadow: 0 0 10px rgba(34,230,255,.4); }
+.classic-wrap section { scroll-margin-top: 16px; }
+@media (max-width: 560px) { .hero { flex-direction: column; align-items: flex-start; gap: 14px; } .hero-photo { width: 96px; height: 96px; } .play-cta .btn.big { width: 100%; } }
+@media (pointer: coarse) {
+  body #guide { left: 50%; transform: translateX(-50%); width: calc(100vw - 24px); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
+  body #toast { bottom: calc(250px + env(safe-area-inset-bottom, 0px)); }
+}
+@media (pointer: coarse) and (max-height: 500px) {
+  body #guide { left: max(12px, env(safe-area-inset-left, 0px)); transform: none; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 340px)); padding: 8px 36px 8px 10px; }
+  body #guide p { font-size: 13px; }
+  body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+}
 </style>
 
 
@@ -481,7 +539,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
       <button class="btn" id="langBtn" hidden></button>
       <button class="btn icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound (M)"></button>
       <button class="btn" id="objToggle" aria-controls="objectives" aria-label="Objectives"><span aria-hidden="true">☰</span> <span id="objCountSmall"></span></button>
-      <button class="btn" id="classicBtn"><span class="lg">Skip game · classic view</span><span class="sm">Classic</span></button>
+      <button class="btn" id="classicBtn"><span class="lg">Classic view</span><span class="sm">Classic</span></button>
     </div>
     <nav class="glass" id="objectives" aria-label="Objectives" data-collapsed="true">
       <h2><span id="objHead">Objectives</span><span id="objCount"></span></h2>
@@ -530,7 +588,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
     </div>
   </div>
 
-  <div class="overlay" id="introWrap">
+  <div class="overlay" id="introWrap" hidden>
     <div class="card intro" role="dialog" aria-modal="true" aria-labelledby="introTitle">
       <div class="card-head"><div><div class="kicker">Interactive portfolio</div><h1 id="introTitle"></h1></div></div>
       <div class="card-body">
@@ -549,6 +607,9 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
     </div>
   </div>
 
+  <div id="fade" aria-hidden="true"></div>
+  <div id="roomCard" aria-live="polite"></div>
+  <div class="hud glass" id="guide" hidden><span class="guide-orb" aria-hidden="true"><i></i><i></i></span><div><small id="guideWho">Orbi · your guide</small><p id="guideText"></p></div><button class="close guide-x" id="guideX" aria-label="Hide guide">✕</button></div>
   <div id="classic" hidden></div>
 </div>
 
@@ -717,7 +778,26 @@ const R = {
     <dl class="meta">${DATA.facts.map(([k, v]) => `<div><dt>${esc(k)}</dt><dd>${esc(v)}</dd></div>`).join("")}</dl>
     ${DATA.lookingFor ? `<p>${esc(DATA.lookingFor)}</p>` : ""}
     <div class="demo-row"><span>Curious how this room works? See its hitboxes, pathfinding grid and live debug stats.</span><button class="btn primary" data-demo="dev">Open the dev build</button></div>
-    <p class="psst">Gamers: there's a cheat code pinned somewhere in this room.</p>`,
+    <p class="psst">Gamers: there's a cheat code pinned somewhere on this desk.</p>`,
+  aboutAll: () => `
+    <nav class="about-tabs" aria-label="Sections"><button class="chip" data-jump="ab-about">About</button><button class="chip" data-jump="ab-xp">Experience</button><button class="chip" data-jump="ab-awards">Achievements</button></nav>
+    <section class="ab-sec" id="ab-about">${R.about()}</section>
+    <section class="ab-sec" id="ab-xp"><h3 class="section-h">Experience · quest log</h3>${R.xp()}</section>
+    <section class="ab-sec" id="ab-awards"><h3 class="section-h">Achievements · trophy case</h3><div class="trophies">${R.awards()}</div></section>`,
+  libItem: g => `
+    ${g.image ? `<img class="shot-img" src="${esc(g.image)}" alt="${esc(g.title)} screenshot">` : ""}
+    <p class="lede">${esc(g.text)}</p>
+    ${g.mini ? `<div class="demo-row"><span>A small playable demo of what I built for it.</span><button class="btn primary" data-mini="${esc(g.mini)}">Try it</button></div>` : ""}
+    ${g.egg ? `<div class="demo-row"><span>Every level asks you to type one word a different way. Want to see it?</span><button class="btn primary" data-egg="${esc(g.egg)}">Type it</button></div>` : ""}
+    <div class="links">${(g.links || []).map(linkHTML).join("")}</div>`,
+  rack: () => {
+    const grp = (kind, h) => `<div><h3 class="section-h">${h}</h3><div class="cas-grid">${CASSETTES.filter(c => c.kind === kind).map(c => `
+      <button class="cas ${state.visited.has(c.id) ? "played" : ""}" data-cassette="${c.id}" style="--c:${esc(c.color)}" aria-label="${esc(c.title)}${state.visited.has(c.id) ? ", played" : ""}">
+        <span class="cas-label"><b>${esc(c.title)}</b><small>${esc(c.sub)}</small></span><span class="cas-reels" aria-hidden="true"><i></i><i></i></span>${state.visited.has(c.id) ? '<span class="cas-tick" aria-hidden="true">✓</span>' : ""}</button>`).join("")}</div></div>`;
+    return `<p class="lede">Every game I've worked on is a cassette. Pick one and it goes into the arcade machine.</p>
+      ${grp("featured", "Featured · studio projects")}${grp("library", "Studio library")}${grp("jam", "Jam games")}
+      ${DATA.alsoMade.length ? `<p class="sample">Also made: ${DATA.alsoMade.map(esc).join(", ")}.</p>` : ""}`;
+  },
   project: (p, i) => `
     ${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" style="box-shadow:0 0 0 1px ${esc(p.color)}, 0 0 22px ${esc(p.color)}66">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}`
       : `<div class="shot" style="background:linear-gradient(135deg, ${esc(p.color)}, #1a1240 70%, #07081a);text-shadow:0 0 8px ${esc(p.color)}, 0 0 22px ${esc(p.color)}">${esc(p.title)}<small>${esc(p.artNote || "Screenshot coming soon")}</small></div>`}
@@ -764,46 +844,56 @@ const canvas = document.getElementById("game");
 const ctx = canvas.getContext("2d");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-const landmarks = [
-  { id: "desk", obj: "about", kind: "desk", label: "About me", x: 120, y: 150, w: 130, h: 56,
-    open: () => panel("Your desk · About", DATA.name, R.about()) },
-  ...DATA.projects.map((p, i) => ({ id: "cab" + i, obj: "projects", kind: "cabinet", color: p.color, label: "#" + (i + 1),
-    x: Math.round(526 - (DATA.projects.length * 52 + (DATA.projects.length - 1) * 26) / 2 + i * 78), y: 118, w: 52, h: 86,
-    open: () => panel(`Arcade cabinet · Project ${i + 1} of ${DATA.projects.length} · ${p.genre}`, p.title, R.project(p, i)) })),
-  { id: "shrine", obj: "skills", kind: "shrine", label: "Skills", x: 790, y: 340, w: 70, h: 60,
-    open: () => panel("Skill shrine · Skills", "What I work with", R.skills()) },
-  { id: "board", obj: "xp", kind: "board", label: "Experience", x: 60, y: 320, w: 110, h: 76,
-    open: () => panel("Quest board · Experience", "Quest log", R.xp()) },
-  { id: "trophy", obj: "awards", kind: "trophy", label: "Achievements", x: 120, y: 500, w: 120, h: 72,
-    open: () => panel("Trophy case · Achievements", "Achievements unlocked", R.awards()) },
-  { id: "shelf", obj: "library", kind: "shelf", label: "Game library", x: 440, y: 528, w: 140, h: 60,
-    open: () => panel("Game shelf · More games", "Everything else I've worked on", R.library()) },
-  { id: "mail", obj: "contact", kind: "mail", label: "Contact", x: 790, y: 500, w: 40, h: 62,
-    open: () => panel("Mailbox · Contact", "Say hello", R.contact()) }
+// Rooms: the tour is a row of rooms, one thing in each, joined by doors that open once you've seen it
+const ROOMS = [
+  { id: "lobby", name: "Lobby", sign: "WELCOME", color: "#22e6ff", key: "welcome" },
+  { id: "about", name: "About me", sign: "ABOUT ME", color: "#ff3ea5", key: "desk" },
+  { id: "skills", name: "Skills & tools", sign: "SKILLS", color: "#7dff9a", key: "shrine" },
+  { id: "arcade", name: "Arcade", sign: "ARCADE", color: "#ffe14d", key: null }
 ];
+const ARCADE = ROOMS.length - 1;
+const DOOR = { y: 326, h: 88 };
+const CAS_COLS = ["#22e6ff", "#a46bff", "#ff8a3d", "#7dff9a", "#ff3ea5", "#ffe14d"];
+// Every game is a cassette; one arcade machine plays them
+const CASSETTES = [
+  ...DATA.projects.map((p, i) => ({ id: "cas-p" + i, kind: "featured", title: p.title, color: p.color, sub: p.genre,
+    open: () => panel(`Arcade · Featured cassette ${i + 1} of ${DATA.projects.length}`, p.title, R.project(p, i)) })),
+  ...DATA.library.map((g, i) => ({ id: "cas-l" + i, kind: "library", title: g.title, color: CAS_COLS[i % CAS_COLS.length], sub: "Studio title",
+    open: () => panel("Arcade · Studio library cassette", g.title, R.libItem(g)) })),
+  ...DATA.personal.map((g, i) => ({ id: "cas-x" + i, kind: "jam", title: g.title, color: CAS_COLS[(i + 3) % CAS_COLS.length], sub: "Jam game",
+    open: () => panel("Arcade · Jam game cassette", g.title, R.libItem(g)) }))
+];
+const ALL_LM = [
+  { id: "welcome", room: "lobby", kind: "sign", label: "Welcome sign", x: 420, y: 196, w: 120, h: 64, open: () => openWelcome() },
+  { id: "desk", room: "about", kind: "desk", label: "About me", x: 415, y: 250, w: 130, h: 56,
+    open: () => panel("Your desk · About me", DATA.name, R.aboutAll()) },
+  { id: "shrine", room: "skills", kind: "shrine", label: "Skills", x: 445, y: 250, w: 70, h: 60,
+    open: () => panel("Skill shrine · Skills & tools", "What I work with", R.skills()) },
+  { id: "machine", room: "arcade", kind: "machine", label: "Arcade machine", x: 440, y: 128, w: 80, h: 112, open: () => machineUse() },
+  { id: "rack", room: "arcade", kind: "rack", label: "Cassette rack", x: 330, y: 500, w: 300, h: 56, open: () => openRack() }
+];
+const landmarks = []; // the current room's landmarks
 
 const OBJECTIVES = [
-  { id: "about", label: "Meet the developer", lm: ["desk"] },
-  { id: "projects", label: "Play the arcade cabinets", lm: DATA.projects.map((_, i) => "cab" + i) },
-  { id: "skills", label: "Visit the skill shrine", lm: ["shrine"] },
-  { id: "xp", label: "Read the quest board", lm: ["board"] },
-  { id: "awards", label: "Inspect the trophy case", lm: ["trophy"] },
-  { id: "library", label: "Browse the game library", lm: ["shelf"] },
-  { id: "contact", label: "Check the mailbox", lm: ["mail"] }
+  { id: "about", label: "Meet the developer", room: 1, lm: ["desk"] },
+  { id: "skills", label: "Check the skills", room: 2, lm: ["shrine"] },
+  { id: "projects", label: "Play the featured cassettes", room: ARCADE, lm: CASSETTES.filter(c => c.kind === "featured").map(c => c.id) },
+  { id: "library", label: "Play a library cassette", room: ARCADE, lm: CASSETTES.filter(c => c.kind !== "featured").map(c => c.id), any: true }
 ];
 
-const solids = [
-  { x: 0, y: 0, w: W, h: WALL }, { x: 0, y: 0, w: 16, h: H }, { x: W - 16, y: 0, w: 16, h: H }, { x: 0, y: H - 16, w: W, h: 16 },
-  { x: 890, y: 130, w: 40, h: 40 }, { x: 30, y: 130, w: 40, h: 40 }, // plants
-  ...landmarks
-];
+const solids = [];
+function buildSolids() {
+  solids.length = 0;
+  solids.push({ x: 0, y: 0, w: W, h: WALL }, { x: 0, y: 0, w: 16, h: H }, { x: W - 16, y: 0, w: 16, h: H }, { x: 0, y: H - 16, w: W, h: 16 },
+    { x: 890, y: 130, w: 40, h: 40 }, { x: 30, y: 130, w: 40, h: 40 }, ...landmarks);
+}
 
 const hot = window.claude?.hot;
 const state = {
   px: 290, py: 270, face: 1, walk: 0, moving: false,
   started: false, paused: true,
   target: null, path: [], pendingOpen: null, stuck: 0,
-  near: null, visited: new Set(), celebrated: false,
+  near: null, visited: new Set(), celebrated: false, room: 0, transit: false, carry: null, seenRooms: new Set(),
   keys: new Set(), particles: [], confetti: [],
   scale: 1, cam: { x: 0, y: 0 }, vw: W, vh: H, dpr: 1
 };
@@ -820,8 +910,10 @@ function resize() {
 }
 // Keep the player in the part of the screen a demo panel doesn't cover (phones only)
 function occlusion() {
-  const o = { top: 0, left: 0 };
+  const o = { top: 0, left: 0, bottom: 0 };
   if (typeof COMPACT === "undefined" || !COMPACT.matches) return o;
+  const gd = document.getElementById("guide"), cr0 = canvas.getBoundingClientRect();
+  if (gd && !gd.hidden) { const r = gd.getBoundingClientRect(); if (r.width > cr0.width * 0.6) o.bottom = Math.max(0, cr0.bottom - r.top + 8) / state.scale; } // Orbi's bubble spans the screen in portrait
   const hud = ["demoHud", "switchHud"].map(id => document.getElementById(id)).find(el => el && !el.hidden);
   if (!hud) return o;
   const r = hud.getBoundingClientRect(), cr = canvas.getBoundingClientRect();
@@ -829,15 +921,15 @@ function occlusion() {
   else o.left = Math.max(0, r.right - cr.left + 8) / state.scale;
   return o;
 }
-function axisCam(view, world, inset, p) {
-  const free = view - inset;
+function axisCam(view, world, inset, p, end = 0) {
+  const free = view - inset - end;
   if (free >= world) return -(inset + (free - world) / 2);
-  return Math.max(-inset, Math.min(world - view, p - inset - free / 2));
+  return Math.max(-inset, Math.min(world - view + end, p - inset - free / 2));
 }
 function updateCamera() {
   const c = state.cam, o = occlusion();
   c.x = axisCam(state.vw, W, o.left, state.px);
-  c.y = axisCam(state.vh, H, o.top, state.py - 20);
+  c.y = axisCam(state.vh, H, o.top, state.py - 20, o.bottom);
 }
 addEventListener("resize", resize);
 
@@ -935,7 +1027,7 @@ function setDestination(p, l) {
 function update(dt) {
   const s = state;
   s.moving = false;
-  if (s.started && !s.paused) {
+  if (s.started && !s.paused && !s.transit) {
     let dx = 0, dy = 0, stepCap = Infinity;
     const k = s.keys;
     if (k.has("arrowleft") || k.has("a")) dx--;
@@ -969,6 +1061,8 @@ function update(dt) {
       if (s.target) { s.stuck = moved < Math.min(sp, 190 * dt) * 0.3 ? s.stuck + dt : 0; if (s.stuck > 0.5) { s.target = null; s.path = []; } }
       backroomCheck(dt, dy, moved);
     }
+    doorCheck(dt);
+    ftueUpdate();
     // proximity
     let best = null, bd = 36;
     for (const l of landmarks) { const d = distToRect(l, s.px, s.py); if (d < bd) { bd = d; best = l; } }
@@ -981,7 +1075,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate();
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt);
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1016,12 +1110,14 @@ function drawRoom(t) {
   ctx.strokeStyle = "rgba(164,107,255,0.13)"; ctx.lineWidth = 1;
   for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x + 0.5, WALL); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
   for (let y = WALL; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
-  // neon floor ring (rug)
-  underglow(510, 388, 200, GLOW.violet, 0.22);
-  ctx.fillStyle = "rgba(20,10,50,0.7)"; ctx.fillRect(380, 308, 260, 160);
-  neonRect(380, 308, 260, 160, "#a46bff", 2, 14);
-  neonRect(394, 322, 232, 132, "#22e6ff", 1.5, 10);
-  for (let i = 0; i < 6; i++) glow(i % 2 ? "#ff3ea5" : "#22e6ff", 10, () => rect(402 + i * 38, 384, 18, 6, i % 2 ? "#ff3ea5" : "#22e6ff"));
+  const room = ROOMS[state.room];
+  if (room.id === "arcade") { // neon floor ring (rug); the Vision level turns it into a pit
+    underglow(510, 388, 200, GLOW.violet, 0.22);
+    ctx.fillStyle = "rgba(20,10,50,0.7)"; ctx.fillRect(380, 308, 260, 160);
+    neonRect(380, 308, 260, 160, "#a46bff", 2, 14);
+    neonRect(394, 322, 232, 132, "#22e6ff", 1.5, 10);
+    for (let i = 0; i < 6; i++) glow(i % 2 ? "#ff3ea5" : "#22e6ff", 10, () => rect(402 + i * 38, 384, 18, 6, i % 2 ? "#ff3ea5" : "#22e6ff"));
+  } else drawRoomFloor(room, t);
   // back wall
   const wg = ctx.createLinearGradient(0, 0, 0, WALL); wg.addColorStop(0, "#0b0820"); wg.addColorStop(1, "#1a1240");
   ctx.fillStyle = wg; ctx.fillRect(0, 0, W, WALL);
@@ -1047,14 +1143,18 @@ function drawRoom(t) {
   }
   glow("#ffe9b0", 16, () => { ctx.fillStyle = "#f6e7b8"; ctx.beginPath(); ctx.arc(732, 32, 7, 0, 7); ctx.fill(); });
   // neon signs
-  ctx.globalAlpha = flick(t, 1); neonText(T("sign", "PROJECTS"), 526, 50, "#ff3ea5", 26, 18); ctx.globalAlpha = 1;
-  ctx.globalAlpha = eggs.signHover ? 1 : flick(t, 4); neonText("</>", 185, 52, "#22e6ff", eggs.signHover ? 30 : 26, eggs.signHover ? 26 : 16); ctx.globalAlpha = 1;
-  ctx.font = "11px ui-monospace, Menlo, Consolas, monospace"; ctx.textAlign = "center"; ctx.fillStyle = eggs.signHover ? "#7dff9a" : "rgba(125,255,154,0.55)";
-  ctx.fillText(eggs.dev ? "dev: on" : "dev?", 185, 80);
+  ctx.globalAlpha = flick(t, 1); neonText(room.id === "arcade" ? T("sign", room.sign) : room.sign, 487, 50, room.color, 26, 18); ctx.globalAlpha = 1;
+  if (room.id === "about") {
+    ctx.globalAlpha = eggs.signHover ? 1 : flick(t, 4); neonText("</>", 185, 52, "#22e6ff", eggs.signHover ? 30 : 26, eggs.signHover ? 26 : 16); ctx.globalAlpha = 1;
+    ctx.font = "11px ui-monospace, Menlo, Consolas, monospace"; ctx.textAlign = "center"; ctx.fillStyle = eggs.signHover ? "#7dff9a" : "rgba(125,255,154,0.55)";
+    ctx.fillText(eggs.dev ? "dev: on" : "dev?", 185, 80);
+  }
   neonText("★ GAME ON ★", 870, 52, "#ffe14d", 14, 12);
   // side + bottom walls
   rect(0, WALL, 16, H, "#0b0820"); rect(W - 16, WALL, 16, H, "#0b0820"); rect(0, H - 16, W, 16, "#0b0820");
   neonLine(16, WALL, 16, H - 16, "#a46bff", 1.5, 8); neonLine(W - 16, WALL, W - 16, H - 16, "#a46bff", 1.5, 8); neonLine(16, H - 16, W - 16, H - 16, "#a46bff", 1.5, 8);
+  if (state.room > 0) drawDoor("left", true, ROOMS[state.room - 1].name, t);
+  if (state.room < ARCADE) drawDoor("right", doorOpen(state.room), ROOMS[state.room + 1].name, t);
   // plants
   for (const px of [30, 890]) {
     underglow(px + 20, 170, 34, GLOW.cyan, 0.25);
@@ -1063,7 +1163,7 @@ function drawRoom(t) {
   }
 }
 
-const KIND_GLOW = { shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
+const KIND_GLOW = { sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
 const toGlow = hex => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},ALPHA)`; };
 function drawLandmark(l, t) {
   const { x, y, w, h } = l, seen = state.visited.has(l.id);
@@ -1127,7 +1227,14 @@ function drawLandmark(l, t) {
       neonLine(x + 4, sy + 22, x + w - 4, sy + 22, "#a46bff", 1.5, 8);
     }
     neonRect(x + 1, y + 1, w - 2, h - 2, c, 1.5, 12);
-  } else if (l.kind === "mail") {
+  } else if (l.kind === "sign") {
+    rect(x + w / 2 - 4, y + 34, 8, h - 34, "#1c1748");
+    rect(x, y, w, 40, "#0f0b26"); neonRect(x + 1, y + 1, w - 2, 38, "#22e6ff", 2, 14);
+    ctx.font = "700 13px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    glow("#22e6ff", 8, () => { ctx.fillStyle = "#bff7ff"; ctx.fillText("START HERE", x + w / 2, y + 21); }); ctx.textBaseline = "alphabetic";
+  } else if (l.kind === "machine") drawMachine(l, t);
+  else if (l.kind === "rack") drawRack(l, t);
+  else if (l.kind === "mail") {
     rect(x + 16, y + 30, 8, h - 30, "#1c1748");
     glow(c, 16, () => { rect(x, y + 8, w, 26, "#c21f78"); rect(x + 2, y + 4, w - 4, 6, "#c21f78"); });
     rect(x + 4, y + 26, w - 8, 3, "#7a0f4a"); rect(x + 6, y + 14, w - 12, 2, "#ff9fd2");
@@ -1141,8 +1248,8 @@ function shade(hex, amt) {
 }
 
 function drawLabel(l, t) {
-  const seen = state.visited.has(l.id), near = state.near === l;
-  const top = l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.y;
+  const seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(o => o.room === ARCADE).every(objDone) : state.visited.has(l.id), near = state.near === l;
+  const top = l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
   ctx.font = /\d/.test(L(l)) ? "700 15px 'Atkinson Hyperlegible', system-ui, sans-serif" : "700 15px 'Pixelify Sans', monospace"; // pixel digits read badly ("2" looks like "8")
   const text = L(l), tw = ctx.measureText(text).width, bw = tw + 20, bx = l.x + l.w / 2 - bw / 2, by = top - 30;
   const edge = near ? "#ff3ea5" : seen ? "#22e6ff" : "#a46bff";
@@ -1180,6 +1287,7 @@ function drawRitik() {
   } else rect(x - 8, hy, 16, 8, "#1a1230");
   glow("#ff3ea5", 10, () => { rect(x - 11, hy + 3, 3, 7, "#ff3ea5"); rect(x + 8, hy + 3, 3, 7, "#ff3ea5"); rect(x - 9, hy - 5, 18, 2, "#ff3ea5"); });
   if (crowned) drawCrown(x, hy);
+  if (state.carry) drawCarried(x, hy - 14);
 }
 
 function render(t) {
@@ -1188,9 +1296,9 @@ function render(t) {
   ctx.fillStyle = "#07081a"; ctx.fillRect(0, 0, canvas.width, canvas.height);
   ctx.setTransform(k, 0, 0, k, -s.cam.x * k, -s.cam.y * k);
   drawRoom(t);
-  drawFarm(t);
+  if (state.room === ARCADE) drawFarm(t);
   if (lights.on) drawLightsWorld(t);
-  const items = [...landmarks.map(l => ({ y: l.y + l.h, d: () => drawLandmark(l, t) })), { y: s.py, d: drawPlayer }, { y: goon.y, d: drawGoonEntity }, { y: (ghostPos() || { y: -1 }).y, d: () => drawGhost(t) }, ...sw.npcs.map(n => ({ y: n.y, d: () => drawNPC(n) }))];
+  const items = [...landmarks.map(l => ({ y: l.y + l.h, d: () => drawLandmark(l, t) })), { y: s.py, d: drawPlayer }, { y: s.py - 1, d: () => drawOrbi(t) }, { y: goon.y, d: drawGoonEntity }, { y: (ghostPos() || { y: -1 }).y, d: () => drawGhost(t) }, ...sw.npcs.map(n => ({ y: n.y, d: () => drawNPC(n) }))];
   drawBackroomHint(t);
   if (sw.on) drawSwitchWorld();
   for (const p of s.particles) { ctx.globalAlpha = p.life * 1.6; glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
@@ -1219,24 +1327,23 @@ $("hudRole").textContent = [DATA.role, DATA.location].filter(Boolean).join(" · 
 $("introTitle").textContent = `Welcome to ${DATA.name.split(" ")[0]}'s workshop`;
 $("introLede").textContent = `I'm ${DATA.name}, a ${DATA.role}. Walk around my studio: every glowing object opens one part of my portfolio.`;
 
-const objDone = o => o.lm.every(id => state.visited.has(id));
+const objDone = o => o.any ? o.lm.some(id => state.visited.has(id)) : o.lm.every(id => state.visited.has(id));
 function renderObjectives() {
   const done = OBJECTIVES.filter(objDone).length;
   $("objCount").textContent = `${done}/${OBJECTIVES.length}`;
   $("objCountSmall").textContent = `${done}/${OBJECTIVES.length}`;
   $("objList").innerHTML = OBJECTIVES.map(o => {
-    const d = objDone(o), n = o.lm.filter(id => state.visited.has(id)).length;
-    return `<li class="${d ? "done" : ""}"><button data-obj="${o.id}" aria-label="${esc(OL(o))}${d ? ", done" : ", walk there"}">
-      <span class="box">${d ? "✓" : ""}</span><span class="obj-label">${esc(OL(o))}</span>
-      <span class="${o.lm.length > 1 ? "obj-count" : "obj-go"}">${o.lm.length > 1 ? `${n}/${o.lm.length}` : d ? "" : "go →"}</span></button></li>`;
+    const d = objDone(o), n = o.lm.filter(id => state.visited.has(id)).length, open = reachable(o.room), multi = o.lm.length > 1 && !o.any;
+    return `<li class="${d ? "done" : ""} ${open ? "" : "locked"}"><button data-obj="${o.id}" aria-label="${esc(OL(o))}, ${ROOMS[o.room].name}${d ? ", done" : open ? ", go there" : ", locked"}">
+      <span class="box">${d ? "✓" : ""}</span><span class="obj-label">${esc(OL(o))}<small>${o.room + 1} · ${esc(ROOMS[o.room].name)}</small></span>
+      <span class="${multi ? "obj-count" : "obj-go"}">${!open ? "locked" : multi ? `${n}/${o.lm.length}` : d ? "" : "go →"}</span></button></li>`;
   }).join("");
 }
 $("objList").addEventListener("click", e => {
   const b = e.target.closest("[data-obj]"); if (!b) return;
   const o = OBJECTIVES.find(x => x.id === b.dataset.obj);
-  const id = o.lm.find(i => !state.visited.has(i)) || o.lm[0];
   if (state.paused && state.started && !$("panelWrap").hidden) closePanel();
-  walkTo(landmarks.find(l => l.id === id));
+  goToObjective(o);
   if (COMPACT.matches) $("objectives").dataset.collapsed = "true";
 });
 $("objToggle").addEventListener("click", () => {
@@ -1258,7 +1365,7 @@ function updatePrompt() {
     if (gf) $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${state.swapped ? "Swap back" : "Swap bodies"}`;
     else if (show) $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${TOUCH.matches && !pad.on ? T("tapOpen", "Tap to open") : T("open", "Open")} · ${esc(L(state.near))}`;
   }
-  $("hint").hidden = !(state.started && !state.paused && !show && state.visited.size === 0);
+  $("hint").hidden = true; // Orbi teaches the controls now
 }
 $("prompt").addEventListener("click", () => { if (goonFirst()) swapBodies(); else if (state.near) openLandmark(state.near); });
 
@@ -1267,20 +1374,21 @@ let lastFocus = null;
 function panel(kicker, title, body, opts = {}) {
   $("panel").classList.remove("pc-mode");
   $("panelKicker").textContent = kicker; $("panelTitle").textContent = title;
-  const next = OBJECTIVES.find(o => !objDone(o));
+  const next = nextStep(), doneN = OBJECTIVES.filter(objDone).length;
   const nextRow = opts.noNext ? "" : next
-    ? `<div class="next-row"><span>${OBJECTIVES.filter(objDone).length} of ${OBJECTIVES.length} objectives done</span><button class="btn primary" data-next="${next.id}">Next: ${esc(next.label)} →</button></div>`
-    : `<div class="next-row"><span>All objectives complete</span><button class="btn primary" data-close>Back to the room</button></div>`;
+    ? `<div class="next-row"><span>${doneN} of ${OBJECTIVES.length} tour stops done</span><button class="btn primary" data-next="${esc(next.act)}">${esc(next.label)}</button></div>`
+    : `<div class="next-row"><span>${doneN === OBJECTIVES.length ? "Tour complete" : `${doneN} of ${OBJECTIVES.length} tour stops done`}</span><button class="btn primary" data-close>Back to the room</button></div>`;
   $("panelBody").innerHTML = body + nextRow;
   lastFocus = document.activeElement;
   $("panelWrap").hidden = false; state.paused = true; state.keys.clear();
   $("panelClose").focus();
 }
 function openLandmark(l) {
-  const before = OBJECTIVES.filter(objDone).length;
+  const before = OBJECTIVES.filter(objDone).length, doorBefore = doorOpen(state.room);
   state.visited.add(l.id); renderObjectives(); l.open(); save();
   sfx("open"); if (OBJECTIVES.filter(objDone).length > before) setTimeout(() => sfx("objective"), 200);
-  if (new Set([...state.visited].map(id => landmarks.find(x => x.id === id)?.obj)).size >= 3) unlock("curious");
+  if (!doorBefore && doorOpen(state.room)) state.doorJustOpened = true;
+  if (OBJECTIVES.filter(o => o.lm.some(id => state.visited.has(id))).length >= 3) unlock("curious");
 }
 function closePanel() {
   if (!$("panelWrap").hidden) sfx("close");
@@ -1288,21 +1396,26 @@ function closePanel() {
   $("panelWrap").hidden = true; state.paused = false; lastPrompt = "x";
   if (lastFocus && lastFocus.focus) canvas.focus?.();
   if (!state.celebrated && OBJECTIVES.every(objDone)) celebrate();
+  else afterPanel();
 }
 $("panelClose").addEventListener("click", closePanel);
 $("panelWrap").addEventListener("click", e => {
   if (e.target === $("panelWrap") || e.target.closest("[data-close]")) closePanel();
   const n = e.target.closest("[data-next]");
-  if (n) { const o = OBJECTIVES.find(x => x.id === n.dataset.next); closePanel(); walkTo(landmarks.find(l => l.id === (o.lm.find(i => !state.visited.has(i)) || o.lm[0]))); }
+  if (n) { const act = n.dataset.next; closePanel(); doNext(act); return; }
+  const cb = e.target.closest("[data-cassette]");
+  if (cb) { pickCassette(cb.dataset.cassette); return; }
+  const jb = e.target.closest("[data-jump]");
+  if (jb) { $(jb.dataset.jump)?.scrollIntoView({ behavior: reduceMotion ? "auto" : "smooth", block: "start" }); return; }
   const sh = e.target.closest("[data-secret-hint]");
   if (sh) { const h = $("sh-" + sh.dataset.secretHint); if (h) { h.hidden = false; sh.remove(); sfx("near"); } return; }
   const sa = e.target.closest("[data-secret]");
   if (sa) { const id = sa.dataset.secret; closePanel(); if (id === "celebrate") celebrateSecrets(); else if (id === "dev") { if (!eggs.dev) toggleDev(); } else if (id === "awesome") runAwesome(); else if (id === "backroom") openBackroom(); else if (id === "switch") runDemo("switch"); return; }
   const mn = e.target.closest("[data-mini]"); if (mn) { openMini(mn.dataset.mini); return; }
   if (e.target.closest("[data-egg]")) { closePanel(); runAwesome(); return; }
-  if (e.target.closest("[data-mini-back]")) { miniStop(); landmarks.find(l => l.id === "shelf").open(); return; }
+  if (e.target.closest("[data-mini-back]")) { miniStop(); (cassette.last || { open: openRack }).open(); return; }
   const pb = e.target.closest("[data-proj-back]");
-  if (pb) { miniStop(); landmarks.find(l => l.id === "cab" + pb.dataset.projBack)?.open(); return; }
+  if (pb) { miniStop(); CASSETTES.find(c => c.id === "cas-p" + pb.dataset.projBack)?.open(); return; }
   const dm = e.target.closest("[data-demo]");
   if (dm) { closePanel(); runDemo(dm.dataset.demo); return; }
   const c = e.target.closest("[data-copy]");
@@ -1321,7 +1434,7 @@ function celebrate() {
     for (let i = 0; i < 160; i++) state.confetti.push({ x: r.width / 2, y: r.height * 0.35, vx: (Math.random() - 0.5) * 700, vy: -Math.random() * 520 - 120, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: cols[i % cols.length], life: 2.5 + Math.random() });
   }
   setTimeout(() => panel("Achievement unlocked · 100% explored", "Thanks for exploring!", `
-    <p class="lede">You've seen everything: who I am, what I've built, what I know and where I've been.</p>
+    <p class="lede">You've walked the whole studio: who I am, what I know, and every featured game in the arcade.</p>
     ${res ? `<p class="run-result">Your time: <b>${fmtTime(res.t)}</b>${res.prev ? (res.t < res.prev ? ` · new best, ${fmtTime(res.prev - res.t)} faster than your ghost` : ` · your ghost's best is ${fmtTime(res.prev)}`) : " · come back and race your ghost"}</p>` : ""}
     <p>If you liked what you saw, I'd love to hear from you.</p>
     ${R.contact()}`, { noNext: true }), reduceMotion ? 0 : 700);
@@ -1330,17 +1443,24 @@ function celebrate() {
 /* ---------- Classic view ---------- */
 function buildClassic() {
   $("classic").innerHTML = `<div class="classic-wrap">
-    <div class="classic-top"><div><div class="kicker">${esc([DATA.role, DATA.location].filter(Boolean).join(" · "))}</div><h1>${esc(DATA.name)}</h1></div>
-      <button class="btn primary" id="backToGame">Back to the game</button></div>
-    <section><h2>About</h2>${R.about()}</section>
-    <section><h2>Projects</h2>${DATA.projects.map((p, i) => `<div class="classic-proj">${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" loading="lazy">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}` : ""}<div class="kicker">${esc(p.genre)} · ${esc(p.year)}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
+    <header class="hero">
+      <img class="hero-photo" src="img/ritik.jpg" alt="${esc(DATA.name)}">
+      <div><div class="kicker">${esc([DATA.role, DATA.location].filter(Boolean).join(" · "))}</div><h1>${esc(DATA.name)}</h1><p class="hero-tag">${esc(DATA.tagline)}</p></div>
+    </header>
+    <div class="play-cta">
+      <div><strong>${state.started ? "Your game is paused" : "Prefer to play it?"}</strong><span>Walk through my neon studio one room at a time: about me, my skills, then an arcade where every game I've made is a cassette you can slot in and play. About 5 minutes, on desktop or phone.</span></div>
+      <button class="btn primary big" id="backToGame">${state.started ? "▶ Back to the game" : "▶ Play the portfolio"}</button>
+    </div>
+    <nav class="classic-nav" aria-label="Sections">${["About", "Projects", "Skills", "Experience", "Achievements", "More games", "Contact"].map(n => `<a href="#cl-${n.toLowerCase().replace(/ /g, "-")}">${n}</a>`).join("")}</nav>
+    <section id="cl-about"><h2>About</h2>${R.about()}</section>
+    <section id="cl-projects"><h2>Projects</h2>${DATA.projects.map((p, i) => `<div class="classic-proj">${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" loading="lazy">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}` : ""}<div class="kicker">${esc(p.genre)} · ${esc(p.year)}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
       <dl class="meta"><div><dt>My role</dt><dd>${esc(p.role)}</dd></div><div><dt>Engine & tech</dt><dd>${esc(p.engine)}</dd></div><div><dt>Platform</dt><dd>${esc(p.platform)}</dd></div></dl>
       <ul>${p.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul><div class="links">${p.links.map(linkHTML).join("")}</div></div>`).join("")}</section>
-    <section><h2>Skills</h2>${R.skills()}</section>
-    <section><h2>Experience</h2>${R.xp()}</section>
-    <section><h2>Achievements</h2>${R.awards()}</section>
-    <section><h2>More games</h2>${R.library()}</section>
-    <section><h2>Contact</h2>${R.contact()}</section>
+    <section id="cl-skills"><h2>Skills</h2>${R.skills()}</section>
+    <section id="cl-experience"><h2>Experience</h2>${R.xp()}</section>
+    <section id="cl-achievements"><h2>Achievements</h2>${R.awards()}</section>
+    <section id="cl-more-games"><h2>More games</h2>${R.library()}</section>
+    <section id="cl-contact"><h2>Contact</h2>${R.contact()}</section>
     <p class="legal">${esc(DATA.projects.find(p => p.legal)?.legal || "")}</p>
   </div>`;
 }
@@ -1349,8 +1469,9 @@ function showClassic() {
   // remove controls that only work inside the game
   $("classic").querySelectorAll(".demo-row, .psst, .sticky, [data-demo], [data-mini]").forEach(el => el.remove());
   $("classic").querySelectorAll("[data-egg]").forEach(b => b.replaceWith(...b.childNodes));
-  $("classic").hidden = false; state.paused = true; $("backToGame").focus();
-  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; state.paused = !state.started || !$("panelWrap").hidden; });
+  $("classic").hidden = false; state.paused = true;
+  if (state.started) $("backToGame").focus();
+  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else state.paused = !$("panelWrap").hidden; });
 }
 $("classic").addEventListener("click", e => {
   const c = e.target.closest("[data-copy]"); if (!c) return;
@@ -1361,7 +1482,8 @@ $("introClassic").addEventListener("click", showClassic);
 
 /* ---------- Input ---------- */
 function start() {
-  $("introWrap").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
+  $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
+  enterRoom(0, null); ftueStart();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -1409,7 +1531,7 @@ canvas.addEventListener("pointerdown", e => {
 
 
 /* ---------- Easter eggs: Konami dev build + Pizza Tycoon "Switch build" ---------- */
-const overSign = (wx, wy) => wx > 150 && wx < 220 && wy > 26 && wy < 86;
+const overSign = (wx, wy) => ROOMS[state.room].id === "about" && wx > 150 && wx < 220 && wy > 26 && wy < 86;
 const eggs = { signHover: false, dev: false, found: new Set(), lastSearch: { nodes: 0, ms: 0 }, fps: 60, renders: 0, fpsT: 0, signTaps: [] };
 const SECRETS_TOTAL = 6;
 const KONAMI = "arrowup arrowup arrowdown arrowdown arrowleft arrowright arrowleft arrowright b a";
@@ -1603,6 +1725,7 @@ function runDemo(v) {
   if (v === "controller") { setPadMode(true); return; }
   if (v === "netsync") { openMini("netsync"); return; }
   if (v === "spike") { if (!eggs.dev) toggleDev(); spkSetOpen(true); return; }
+  if ((v === "lights" || v === "farm") && state.room !== ARCADE) { travel(ARCADE, "left", () => runDemo(v)); return; }
   stopWorldDemos(v);
   if (v === "switch") startSwitch(); else if (v === "farm") startFarm(); else if (v === "lights") startLights();
 }
@@ -2072,7 +2195,7 @@ function miniStop() {
   mini.cleanup = null; mini.keys = null; mini.name = null;
 }
 const later = (fn, ms) => mini.timers.push(setTimeout(fn, ms));
-const BACK = '<div class="sw-actions mini-back"><button class="btn" data-mini-back>← Back to the game library</button></div>';
+const BACK = '<div class="sw-actions mini-back"><button class="btn" data-mini-back>← Back to the cassette</button></div>';
 function openMini(name) { miniStop(); mini.name = name; MINI[name](); sfx("open"); }
 const MINI = {
   /* Sorry! World (clean-room toy): ordered event queue, sequence IDs, reconnect + resync */
@@ -2559,17 +2682,17 @@ $("namecard").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key
 const fmtTime = ms => { const s = Math.floor(ms / 1000); return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`; };
 
 // Speedrun + ghost: your best full run is recorded and replayed on your next visit
-const RUN_KEY = "rks-run-v1";
+const RUN_KEY = "rks-run-v2";
 const run = { t0: 0, path: [], recT: 0, done: false, best: 0, ghost: null, ghostSeen: false, lastTime: 0 };
 try { const d = JSON.parse(localStorage.getItem(RUN_KEY) || "null"); if (d && d.best && Array.isArray(d.path)) { run.best = d.best; run.ghost = d.path; } } catch {}
 function runStart() {
   run.t0 = performance.now(); run.path = []; run.recT = 0; run.done = false;
-  if (run.ghost && !run.ghostSeen) { run.ghostSeen = true; setTimeout(() => foundSecret("ghost", "Ghost run", `Your ghost from last time (best ${fmtTime(run.best)}) is racing you. Visit every landmark to beat it.`), 1600); }
+  if (run.ghost && !run.ghostSeen) { run.ghostSeen = true; setTimeout(() => foundSecret("ghost", "Ghost run", `Your ghost from last time (best ${fmtTime(run.best)}) is racing you through the rooms. Finish the tour to beat it.`), 1600); }
   updateRunHud();
 }
 function runUpdate(dt) {
   if (!state.started || run.done) return;
-  if ((run.recT += dt) >= 0.1) { run.recT = 0; if (run.path.length < 6000) run.path.push([Math.round(state.px), Math.round(state.py), state.swapped ? 1 : 0]); }
+  if ((run.recT += dt) >= 0.1) { run.recT = 0; if (run.path.length < 6000) run.path.push([Math.round(state.px), Math.round(state.py), state.swapped ? 1 : 0, state.room]); }
 }
 function runFinish() {
   if (run.done || !run.t0) return null;
@@ -2588,10 +2711,10 @@ function ghostPos() {
   if (!run.ghost || !run.t0 || !state.started) return null;
   const f = (performance.now() - run.t0) / 100, i = Math.min(run.ghost.length - 1, Math.floor(f)), j = Math.min(run.ghost.length - 1, i + 1), k = f - Math.floor(f);
   const a = run.ghost[i], b = run.ghost[j]; if (!a) return null;
-  return { swapped: a[2] === 1, x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, moving: Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5, face: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 2 : 3) : (b[1] < a[1] ? 0 : 1) };
+  return { room: a[3] | 0, swapped: a[2] === 1, x: a[0] + (b[0] - a[0]) * k, y: a[1] + (b[1] - a[1]) * k, moving: Math.hypot(b[0] - a[0], b[1] - a[1]) > 0.5, face: Math.abs(b[0] - a[0]) > Math.abs(b[1] - a[1]) ? (b[0] > a[0] ? 2 : 3) : (b[1] < a[1] ? 0 : 1) };
 }
 function drawGhost(t) {
-  const g = ghostPos(); if (!g || lights.on) return;
+  const g = ghostPos(); if (!g || lights.on || g.room !== state.room) return;
   ctx.save(); ctx.globalAlpha = 0.38;
   if (g.swapped) drawGoonAt(g.x, g.y, g.face, t * 10, g.moving); else drawRitikAt(g.x, g.y, g.face, t * 10, g.moving); // the ghost replays the body you had then
   ctx.globalAlpha = 0.75; ctx.font = "700 10px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "#9ff4ff"; ctx.fillText("GHOST", g.x, g.y - 46);
@@ -2614,7 +2737,7 @@ function runAwesome() {
 
 // Brovenger: swap bodies with the goon wandering the room
 const goon = { x: 700, y: 470, tx: 700, ty: 470, face: 1, walk: 0, moving: false, wait: 1 };
-const goonHidden = () => lights.on || sw.on;
+const goonHidden = () => lights.on || sw.on || ROOMS[state.room].id !== "skills";
 const goonDist = () => Math.hypot(goon.x - state.px, goon.y - state.py);
 const goonNear = () => !goonHidden() && state.started && goonDist() < 38;
 function goonUpdate(dt) {
@@ -2687,12 +2810,12 @@ function openBackroom() {
 
 /* ---------- Hints: after 5 minutes without finding a secret, nudge toward the next one ---------- */
 const HINTS = {
-  dev: ["Developers leave things in their builds. An old-school cheat code is pinned somewhere in this room.", "Type ↑ ↑ ↓ ↓ ← → ← → B A, or click the </> sign above the desk."],
-  swap: ["Not everyone wandering this room is a friend. Have you met the goon?", "Walk up to the purple goon and press E (or tap it) to swap bodies, like in Brovenger."],
-  awesome: ["The name of one of my puzzle games is also a word you can type.", "Type \"awesome\" anywhere in the room, or tap Awesome's picture in the Game library."],
-  backroom: ["Plants make good hiding spots. Check the corners of the room.", "Push up against the wall behind the left-hand plant, top-left corner, for a moment."],
-  switch: ["Some arcade cabinets let you try more than they tell. Look for a button.", "Open the Pizza Tycoon cabinet and press \"Try the Switch build\", or type \"switch\"."],
-  ghost: ["Speedrunners always come back for another run.", "Visit every landmark to set a time, then come back to the site: your ghost will race you."]
+  dev: ["Developers leave things in their builds. An old-school cheat code is pinned in the About room.", "Type ↑ ↑ ↓ ↓ ← → ← → B A, or click the </> sign on the About room's wall."],
+  swap: ["Not everyone wandering the Skills room is a friend. Have you met the goon?", "Walk up to the purple goon in the Skills room and press E (or tap it) to swap bodies, like in Brovenger."],
+  awesome: ["The name of one of my puzzle games is also a word you can type.", "Type \"awesome\" anywhere, or play the Awesome cassette in the arcade."],
+  backroom: ["Plants make good hiding spots. Check the corners of any room.", "Push up against the wall behind the left-hand plant, top-left corner, for a moment."],
+  switch: ["Some cassettes let you try more than they tell. Look for a button.", "Play the Pizza Tycoon cassette and press \"Try the Switch build\", or type \"switch\"."],
+  ghost: ["Speedrunners always come back for another run.", "Finish the tour to set a time, then come back to the site: your ghost will race you."]
 };
 const HINT_ORDER = ["dev", "swap", "awesome", "backroom", "switch", "ghost"];
 const hints = { t: 0, after: 300, given: {}, last: null, lastId: null };
@@ -2797,6 +2920,282 @@ function drawCrown(x, hy) {
   base.addEventListener("contextmenu", e => e.preventDefault());
 })();
 
+
+/* ---------- Rooms and doors ---------- */
+const KEY_LABEL = { welcome: "welcome sign", desk: "desk", shrine: "skill shrine" };
+const doorOpen = i => !ROOMS[i].key || state.visited.has(ROOMS[i].key);
+const reachable = i => ROOMS.slice(0, i).every((_, k) => doorOpen(k));
+function enterRoom(i, side, quiet) {
+  if (state.room !== i) stopWorldDemos();
+  state.room = i; landmarks.length = 0; landmarks.push(...ALL_LM.filter(l => l.room === ROOMS[i].id));
+  buildSolids(); walkGrid = null;
+  state.px = side === "left" ? 72 : side === "right" ? W - 72 : i === 0 ? 200 : 480;
+  state.py = side ? DOOR.y + DOOR.h / 2 : 440; state.face = side === "right" ? 3 : side === "left" ? 2 : 1;
+  state.target = null; state.path = []; state.pendingOpen = null; state.near = null; state.lastNear = null; lastPrompt = "x";
+  orbi.x = state.px - 26; orbi.y = state.py - 40;
+  if (ROOMS[i].id === "skills") { goon.x = goon.tx = 720; goon.y = goon.ty = 480; goon.wait = 1; }
+  if (quiet) return;
+  roomCard(i); renderObjectives();
+  if (i >= 1 && ftue.step === 2) ftueDone();
+  if (!state.seenRooms.has(i)) {
+    state.seenRooms.add(i);
+    const line = ROOM_LINES[ROOMS[i].id];
+    if (line && !(ROOMS[i].key && state.visited.has(ROOMS[i].key))) say(line);
+  }
+}
+function travel(i, side, cb) {
+  if (state.transit || i < 0 || i > ARCADE) return;
+  state.transit = true; state.keys.clear(); state.stick = null; sfx("open");
+  $("fade").classList.add("on");
+  setTimeout(() => {
+    enterRoom(i, side); $("fade").classList.remove("on");
+    setTimeout(() => { state.transit = false; cb && cb(); }, reduceMotion ? 0 : 220);
+  }, reduceMotion ? 40 : 300);
+}
+let lockedT = 0;
+function doorCheck() {
+  const s = state; if (s.py < DOOR.y || s.py > DOOR.y + DOOR.h) return;
+  if (s.px > W - 46 && s.room < ARCADE) {
+    if (doorOpen(s.room)) travel(s.room + 1, "left");
+    else { s.px = W - 60; s.target = null; s.path = []; const now = performance.now();
+      if (now - lockedT > 2500) { lockedT = now; sfx("nope"); say(`This door opens once you've checked the ${KEY_LABEL[ROOMS[s.room].key]} in this room.`, 6000); } }
+  } else if (s.px < 46 && s.room > 0) travel(s.room - 1, "right");
+}
+function roomCard(i) {
+  const el = $("roomCard");
+  el.innerHTML = `<small>Room ${i + 1} of ${ROOMS.length}</small><b style="--c:${ROOMS[i].color}">${esc(ROOMS[i].name)}</b>`;
+  el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
+}
+function pill(text, cx, cy, c) {
+  ctx.font = "700 14px 'Atkinson Hyperlegible', system-ui, sans-serif";
+  const w = ctx.measureText(text).width + 22, x = Math.max(20, Math.min(W - 20 - w, cx - w / 2));
+  ctx.fillStyle = "rgba(8,6,24,0.92)";
+  glow(c, 12, () => { ctx.beginPath(); ctx.roundRect(x, cy - 12, w, 24, 7); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); });
+  ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText(text, x + w / 2, cy + 1); ctx.textBaseline = "alphabetic";
+}
+function drawDoor(side, open, name, t) {
+  const x = side === "right" ? W - 16 : 0, y = DOOR.y, h = DOOR.h, c = open ? "#22e6ff" : "#ff4d6d";
+  const inX = side === "right" ? W - 16 : 16, dir = side === "right" ? -1 : 1;
+  if (open) underglow(inX + dir * 34, y + h / 2 + 8, 74, GLOW.cyan, 0.26 + (reduceMotion ? 0 : 0.06 * Math.sin(t * 3)));
+  rect(x, y, 16, h, open ? "#123f57" : "#22091d");
+  if (open) { const g = ctx.createLinearGradient(x, 0, x + 16, 0); g.addColorStop(side === "right" ? 1 : 0, "rgba(191,247,255,0.9)"); g.addColorStop(side === "right" ? 0 : 1, "rgba(34,230,255,0.15)"); ctx.fillStyle = g; ctx.fillRect(x, y + 4, 16, h - 8); }
+  glow(c, 14, () => { rect(x, y - 3, 16, 3, c); rect(x, y + h, 16, 3, c); });
+  neonLine(inX, y, inX, y + h, c, 2, 12);
+  if (open) for (let k = 0; k < 3; k++) { // chevrons on the floor pointing through the door
+    const a = reduceMotion ? 0.6 : 0.25 + 0.6 * Math.max(0, Math.sin(t * 4 - k * 0.9));
+    const cx = inX + dir * (38 + k * 16), cy = y + h / 2 + 6, p = -dir * 6;
+    ctx.globalAlpha = a; neonLine(cx - p / 2, cy - 7, cx + p / 2, cy, c, 2, 8); neonLine(cx + p / 2, cy, cx - p / 2, cy + 7, c, 2, 8); ctx.globalAlpha = 1;
+  } else { // padlock
+    const lx = inX + dir * 22, ly = y + h / 2;
+    glow(c, 10, () => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(lx, ly - 5, 5, Math.PI, 0); ctx.stroke(); rect(lx - 7, ly - 5, 14, 11, c); });
+  }
+  pill(open ? (side === "right" ? `${name} →` : `← ${name}`) : `Locked · ${name}`, side === "right" ? W - 96 : 96, y - 20, c);
+}
+const PAD = { x: 330, y: 440 };
+function drawRoomFloor(room, t) {
+  const c = room.color, g = toGlow(c);
+  if (room.id === "lobby") {
+    underglow(480, 300, 170, g, 0.16);
+    ctx.fillStyle = "rgba(20,10,50,0.6)"; ctx.beginPath(); ctx.roundRect(150, 400, 120, 80, 10); ctx.fill(); neonRect(150, 400, 120, 80, "#a46bff", 1.5, 8); // welcome mat
+    ctx.font = "700 12px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(191,247,255,0.6)"; ctx.fillText("HELLO", 210, 474);
+    const active = ftue.step === 0, pr = active && !reduceMotion ? 3 * Math.sin(t * 4) : 0;
+    underglow(PAD.x, PAD.y, 40, GLOW.yellow, active ? 0.5 : 0.18);
+    glow(active ? "#ffe14d" : "#a46bff", active ? 18 : 6, () => { ctx.strokeStyle = active ? "#ffe14d" : "rgba(164,107,255,0.6)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(PAD.x, PAD.y, 26 + pr, 11 + pr / 2, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(PAD.x, PAD.y, 14, 6, 0, 0, 7); ctx.stroke(); });
+  } else {
+    underglow(480, 300, 190, g, 0.16);
+    ctx.fillStyle = "rgba(20,10,50,0.55)"; ctx.beginPath(); ctx.roundRect(370, 214, 220, 170, 18); ctx.fill();
+    glow(c, 12, () => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(370, 214, 220, 170, 18); ctx.stroke(); });
+    neonRect(384, 228, 192, 142, "#a46bff", 1, 6);
+  }
+}
+
+/* ---------- Orbi: the guide (an orby kid from Vision) ---------- */
+const orbi = { x: 0, y: 0 };
+let sayTimer = 0;
+function say(text, ms) {
+  clearTimeout(sayTimer);
+  if (!text) { $("guide").hidden = true; return; }
+  $("guideText").textContent = text; $("guide").hidden = false;
+  $("guide").classList.remove("pop"); void $("guide").offsetWidth; $("guide").classList.add("pop");
+  if (ms) sayTimer = setTimeout(() => ($("guide").hidden = true), ms);
+}
+$("guideX").addEventListener("click", () => say(""));
+function orbiUpdate(dt) {
+  if (!state.started) return;
+  const tx = state.px + (state.face === 3 ? 26 : -26), ty = state.py - 42, k = 1 - Math.exp(-dt * 4);
+  orbi.x += (tx - orbi.x) * k; orbi.y += (ty - orbi.y) * k;
+}
+function drawOrbi(t) {
+  if (!state.started || lights.on) return;
+  const bob = reduceMotion ? 0 : Math.sin(t * 3) * 3, x = orbi.x, y = orbi.y + bob;
+  underglow(x, orbi.y + 42, 10, GLOW.cyan, 0.22);
+  glow("#22e6ff", 18, () => { ctx.fillStyle = "#7ff0ff"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); });
+  ctx.fillStyle = "#e9fdff"; ctx.beginPath(); ctx.arc(x - 3, y - 3, 2.5, 0, 7); ctx.fill();
+  rect(x - 4, y - 1, 2, 3, "#07081a"); rect(x + 2, y - 1, 2, 3, "#07081a");
+  if (!$("guide").hidden) for (let i = 0; i < 3; i++) { ctx.globalAlpha = reduceMotion ? 0.8 : 0.3 + 0.7 * Math.max(0, Math.sin(t * 5 - i)); rect(x - 6 + i * 5, y - 17, 3, 3, "#bff7ff"); }
+  ctx.globalAlpha = 1;
+}
+const ROOM_LINES = {
+  about: "This is where Ritik works. Check his desk: who he is, where he's worked and what he's achieved, all in one place.",
+  skills: "His whole toolbox is in the skill shrine. And that purple goon wandering about... it's not one of us.",
+  arcade: "The finale! Every game Ritik has worked on is a cassette. Pick one from the rack and slot it into the arcade machine."
+};
+
+/* ---------- First-time tutorial (lobby) ---------- */
+const FTUE_KEY = "rks-ftue-v1";
+const ftue = { step: 0 };
+function ftueStart() {
+  let done = false; try { done = localStorage.getItem(FTUE_KEY) === "1"; } catch {}
+  if (done) { ftue.step = 3; state.visited.add("welcome"); renderObjectives(); say("Welcome back! The door on the right is open: About me is first →", 8000); return; }
+  ftue.step = 0;
+  say(TOUCH.matches ? "Hi, I'm Orbi! Welcome to Ritik's studio. Drag the joystick, or tap the floor, to walk onto the glowing yellow pad."
+    : "Hi, I'm Orbi! Welcome to Ritik's studio. Walk onto the glowing yellow pad: use WASD or the arrow keys, or click where you want to go.");
+}
+function ftueUpdate() {
+  if (ftue.step === 0 && state.room === 0 && Math.hypot(state.px - PAD.x, state.py - PAD.y) < 26) {
+    ftue.step = 1; sfx("objective");
+    say(TOUCH.matches ? "Nice! Things you can open glow and have a ! above them. Tap the welcome sign to read it."
+      : "Nice! Things you can open glow and have a ! above them. Walk up to the welcome sign and press E, or just click it.");
+  }
+}
+function ftueDone() { ftue.step = 3; try { localStorage.setItem(FTUE_KEY, "1"); } catch {} }
+function openWelcome() {
+  if (ftue.step < 2) ftue.step = 2;
+  panel("Lobby · Welcome", `Welcome to ${DATA.name.split(" ")[0]}'s studio`, `
+    <p class="lede">This portfolio is a short walk through ${ROOMS.length} rooms, with one thing to see in each.</p>
+    <ol class="tour-list">
+      <li><b>Lobby</b><span>You are here.</span></li>
+      <li><b>About me</b><span>Who I am, where I've worked and what I've achieved.</span></li>
+      <li><b>Skills &amp; tools</b><span>What I work with, including the tools and AI skills I've built.</span></li>
+      <li><b>Arcade</b><span>Every game I've worked on, as cassettes you slot into an arcade machine. Many are playable.</span></li>
+    </ol>
+    <p>Doors open once you've seen a room's thing, and you can always walk back. The list in the top right tracks the tour.</p>
+    <p class="sample">Prefer reading? <b>Classic view</b> (top right) shows everything on one page. Sound is on: press <kbd>M</kbd> or the speaker button to mute.</p>`);
+}
+function afterPanel() {
+  const r = state.room;
+  if (state.doorJustOpened) {
+    state.doorJustOpened = false;
+    if (r < ARCADE) say(r === 0 ? "The door's open! Walk through the glowing door on the right to meet Ritik →" : `Door's open: ${ROOMS[r + 1].name} is through the glowing door on the right →`, r === 0 ? 0 : 9000);
+    return;
+  }
+  if (r === ARCADE && cassette.justPlayed) {
+    cassette.justPlayed = false;
+    const f = OBJECTIVES.find(o => o.id === "projects"), n = f.lm.filter(id => state.visited.has(id)).length;
+    say(n < f.lm.length ? `${n} of ${f.lm.length} featured cassettes played. Grab another from the rack.`
+      : !objDone(OBJECTIVES.find(o => o.id === "library")) ? "All the featured ones are done! Try one from the studio library or the jam games." : "", 7000);
+  }
+}
+function nextStep() {
+  const r = state.room;
+  if (r === ARCADE) {
+    const c = CASSETTES.find(c => c.kind === "featured" && !state.visited.has(c.id)) || (!objDone(OBJECTIVES.find(o => o.id === "library")) && CASSETTES.find(c => c.kind !== "featured"));
+    return c ? { label: `Next cassette: ${c.title} →`, act: "cas:" + c.id } : null;
+  }
+  return doorOpen(r) ? { label: `Next room: ${ROOMS[r + 1].name} →`, act: "door" } : null;
+}
+function doNext(act) {
+  if (act === "door") setDestination({ x: W - 30, y: DOOR.y + DOOR.h / 2 }, null);
+  else if (act.startsWith("cas:")) pickCassette(act.slice(4));
+}
+function goToObjective(o) {
+  if (!reachable(o.room)) {
+    const k = ROOMS.findIndex((_, i) => !doorOpen(i));
+    sfx("nope"); say(`${ROOMS[o.room].name} is locked for now: check the ${KEY_LABEL[ROOMS[k].key]} in ${ROOMS[k].name} first.`, 6000); return;
+  }
+  const act = () => {
+    if (o.room === ARCADE) {
+      const c = o.id === "projects" && CASSETTES.find(c => o.lm.includes(c.id) && !state.visited.has(c.id));
+      if (c) pickCassette(c.id); else walkTo(landmarks.find(l => l.id === "rack"));
+    } else walkTo(landmarks.find(l => l.id === o.lm[0]));
+  };
+  if (o.room !== state.room) travel(o.room, o.room > state.room ? "left" : "right", act); else act();
+}
+
+/* ---------- The arcade: cassettes and one machine ---------- */
+const cassette = { last: null, justPlayed: false };
+const mach = { anim: null, loaded: null };
+function openRack() { panel("Arcade · Cassette rack", "Pick a cassette", R.rack(), { noNext: true }); }
+function pickCassette(id) {
+  const c = CASSETTES.find(x => x.id === id); if (!c) return;
+  if (!$("panelWrap").hidden) closePanel();
+  const go = () => {
+    const m = landmarks.find(l => l.id === "machine");
+    state.carry = c; sfx("blip");
+    if (distToRect(m, state.px, state.py) < 60) insertCassette();
+    else { walkTo(m); say(`Got the ${c.title} cassette. Slot it into the arcade machine.`, 5000); }
+  };
+  if (state.room !== ARCADE) travel(ARCADE, "left", go); else go();
+}
+function machineUse() { if (state.carry) insertCassette(); else openRack(); }
+function insertCassette() {
+  const c = state.carry; if (!c) return;
+  state.carry = null; mach.anim = { c, t: 0 }; mach.loaded = c; sfx("attach");
+  state.transit = true; state.target = null; state.path = [];
+  setTimeout(() => { state.transit = false; mach.anim = null; playCassette(c); }, reduceMotion ? 120 : 950);
+}
+function playCassette(c) {
+  const before = OBJECTIVES.filter(objDone).length;
+  state.visited.add(c.id); renderObjectives(); cassette.last = c; cassette.justPlayed = true;
+  c.open(); sfx("open"); if (OBJECTIVES.filter(objDone).length > before) setTimeout(() => sfx("objective"), 200);
+  if (OBJECTIVES.filter(o => o.lm.some(id => state.visited.has(id))).length >= 3) unlock("curious");
+}
+function machineUpdate(dt) { if (mach.anim) mach.anim.t += dt; }
+function drawMachine(l, t) {
+  const { x, y, w, h } = l, c = "#ffe14d";
+  rect(x - 4, y + h - 10, w + 8, 10, "#0b081d");
+  rect(x, y, w, h, "#120d2c"); rect(x + 3, y + 3, w - 6, h - 6, "#1b1440");
+  glow(c, 16, () => rect(x + 6, y + 6, w - 12, 14, "#ffe14d"));
+  ctx.font = "700 10px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2a1d00"; ctx.fillText("PLAY", x + w / 2, y + 14);
+  const sx = x + 9, sy = y + 25, sw2 = w - 18, sh = 38;
+  rect(sx - 2, sy - 2, sw2 + 4, sh + 4, "#05030f"); rect(sx, sy, sw2, sh, "#060a1e");
+  const a = mach.anim;
+  if (a) { const k = Math.min(1, a.t / 0.6), flash = a.t > 0.6 ? Math.max(0, 1 - (a.t - 0.6) * 3) : 0;
+    glow(a.c.color, 14, () => rect(sx + 2, sy + 2, sw2 - 4, sh - 4, a.c.color)); ctx.globalAlpha = 1 - flash * 0.7 ; rect(sx + 2, sy + 2, sw2 - 4, sh - 4, "#060a1e"); ctx.globalAlpha = 1;
+    ctx.fillStyle = "#fff"; ctx.font = "700 8px 'Atkinson Hyperlegible', sans-serif"; ctx.fillText(k < 1 ? "LOADING" : "READY", sx + sw2 / 2, sy + sh / 2);
+  } else if (mach.loaded) {
+    ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw2, sh); ctx.clip();
+    glow(mach.loaded.color, 8, () => rect(sx + 4, sy + sh - 9, sw2 - 8, 3, mach.loaded.color));
+    ctx.font = "700 9px 'Atkinson Hyperlegible', sans-serif"; const tw = ctx.measureText(mach.loaded.title).width;
+    const off = reduceMotion || tw < sw2 - 6 ? 0 : ((t * 22) % (tw + sw2)) - sw2 / 2;
+    ctx.fillStyle = "#fff"; ctx.textAlign = tw < sw2 - 6 || reduceMotion ? "center" : "left"; ctx.fillText(mach.loaded.title, tw < sw2 - 6 || reduceMotion ? sx + sw2 / 2 : sx + sw2 - off - tw / 2, sy + 15);
+    ctx.restore();
+  } else {
+    const on = reduceMotion || Math.sin(t * 4) > -0.2;
+    ctx.fillStyle = on ? "#ffe14d" : "rgba(255,225,77,0.35)"; ctx.font = "700 8px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center";
+    ctx.fillText("INSERT", sx + sw2 / 2, sy + 14); ctx.fillText("CASSETTE", sx + sw2 / 2, sy + 25);
+  }
+  ctx.textBaseline = "alphabetic";
+  // cassette slot
+  rect(x + 16, y + 68, w - 32, 7, "#05030f"); glow(state.carry ? "#ffe14d" : "#a46bff", state.carry ? 14 : 6, () => rect(x + 18, y + 70, w - 36, 2, state.carry ? "#ffe14d" : "#a46bff"));
+  if (a && a.t < 0.6) { const k = a.t / 0.6; rect(x + w / 2 - 12, y + 52 + k * 18, 24, 14 * (1 - k), a.c.color); }
+  // controls
+  rect(x + 6, y + 80, w - 12, 14, "#0c0a1e"); rect(x + 16, y + 82, 3, 8, "#cfc8ff");
+  glow("#ff3ea5", 6, () => { ctx.fillStyle = "#ff3ea5"; ctx.beginPath(); ctx.arc(x + w - 28, y + 87, 3, 0, 7); ctx.fill(); });
+  glow("#22e6ff", 6, () => { ctx.fillStyle = "#22e6ff"; ctx.beginPath(); ctx.arc(x + w - 17, y + 87, 3, 0, 7); ctx.fill(); });
+  neonRect(x + 1, y + 1, w - 2, h - 2, c, 1.5, 14);
+}
+function drawRack(l, t) {
+  const { x, y, w, h } = l;
+  rect(x, y, w, h, "#100c28"); rect(x + 4, y + 4, w - 8, h - 8, "#160f38");
+  const rows = [CASSETTES.filter(c => c.kind === "featured"), CASSETTES.filter(c => c.kind !== "featured")];
+  rows.forEach((list, r) => {
+    const sy = y + 7 + r * 24, cw = r === 0 ? 30 : 22, gap = (w - 20 - list.length * cw) / Math.max(1, list.length - 1);
+    list.forEach((c, i) => {
+      const cx = x + 10 + i * (cw + gap), played = state.visited.has(c.id), held = state.carry === c || (mach.anim && mach.anim.c === c);
+      if (held) { rect(cx, sy, cw, 16, "#0a0818"); return; }
+      rect(cx, sy, cw, 16, "#221a52"); glow(c.color, played ? 4 : 8, () => rect(cx + 2, sy + 2, cw - 4, 5, c.color));
+      rect(cx + 5, sy + 10, 3, 3, "#cfc8ff"); rect(cx + cw - 8, sy + 10, 3, 3, "#cfc8ff");
+    });
+    neonLine(x + 4, sy + 19, x + w - 4, sy + 19, "#a46bff", 1.5, 8);
+  });
+  neonRect(x + 1, y + 1, w - 2, h - 2, "#a46bff", 1.5, 12);
+}
+function drawCarried(x, y) {
+  const c = state.carry; rect(x - 10, y - 8, 20, 13, "#221a52");
+  glow(c.color, 10, () => rect(x - 8, y - 6, 16, 4, c.color)); rect(x - 6, y, 3, 3, "#cfc8ff"); rect(x + 3, y, 3, 3, "#cfc8ff");
+}
+
 /* ---------- Keep progress across live updates ---------- */
 function save() {}
 hot?.snapshot?.(() => ({ px: state.px, py: state.py, visited: [...state.visited], started: state.started, celebrated: state.celebrated }));
@@ -2804,7 +3203,8 @@ function boot(d = {}) {
   if (d.px) { state.px = d.px; state.py = d.py; }
   (d.visited || []).forEach(v => state.visited.add(v));
   state.celebrated = !!d.celebrated;
-  if (d.started) start();
+  enterRoom(0, null, true);
+  if (d.started) start(); else showClassic();
   resize(); renderObjectives();
   let last = performance.now();
   let lastRender = 0;
@@ -2814,7 +3214,8 @@ function boot(d = {}) {
     if (eggs.dev && spk.open) spkTick(now);
     if (spk.burn) { const ms = spk.burn; spk.burn = 0; spkBurn(ms); }
     const cap = sw.on ? SW_CAP[sw.phase] : 0;
-    if (!cap) { lastRender = now; render(now / 1000); eggs.renders++; }
+    if (!$("classic").hidden) {} // the classic page covers the game: skip drawing it
+    else if (!cap) { lastRender = now; render(now / 1000); eggs.renders++; }
     else if (now - lastRender >= 1000 / cap - 1) { // keep an average cadence even on 60 Hz ticks
       lastRender = Math.max(lastRender + 1000 / cap, now - 1000 / cap); render(now / 1000); eggs.renders++;
     }

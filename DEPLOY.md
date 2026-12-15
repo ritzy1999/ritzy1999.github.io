@@ -17,7 +17,7 @@ Search the file (Ctrl/Cmd+F) for these:
 
 | Search for | What you can change |
 |---|---|
-| `const DATA = {` | Name, role, bio, the 4 arcade-cabinet projects, game library, personal projects, skills, experience (quest board), achievements (trophy case) and contact links. Each entry is plain text in quotes. |
+| `const DATA = {` | Name, role, bio, the featured projects, game library and jam games (each becomes a cassette in the Arcade), skills, experience and achievements (both shown at the About desk) and contact links. The rooms themselves are in `const ROOMS = [`. Each entry is plain text in quotes. |
 | `const PC = {` | The player card: gamertag, player title, stats, mains and the three abilities. The "Current rank" line is in `playerCardHTML` just below it. |
 | `const ACH = [` | The achievements. |
 
@@ -79,7 +79,7 @@ If you prefer buttons to commands, **GitHub Desktop** (desktop.github.com) does 
 
 ## Before you commit: a quick checklist
 - Open the site and press **Start exploring**. If the room doesn't appear, there's probably a missing quote or comma in your last edit. Press F12, open the **Console**, and the red error names the line.
-- Try the **Classic view** button and open one or two landmarks.
+- Try the **Classic view** button and press **Play the portfolio** and walk through a room or two.
 - Check it on your phone.
 
 ## Undoing a mistake

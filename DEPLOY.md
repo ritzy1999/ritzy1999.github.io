@@ -19,7 +19,7 @@ Search the file (Ctrl/Cmd+F) for these:
 |---|---|
 | `const DATA = {` | Name, role, bio, the 4 arcade-cabinet projects, game library, personal projects, skills, experience (quest board), achievements (trophy case) and contact links. Each entry is plain text in quotes. |
 | `const PC = {` | The player card: gamertag, player title, stats, mains and the three abilities. The "Current rank" line is in `playerCardHTML` just below it. |
-| `const ACH = [` | The 16 achievements. |
+| `const ACH = [` | The achievements. |
 
 Rules when editing:
 - Keep the quotes, commas and brackets exactly as they are. Only change the text between the quotes.

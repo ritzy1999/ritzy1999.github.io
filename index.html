@@ -349,6 +349,34 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 }
 @media (pointer: coarse) { .for-keys { display: none; } }
 @media (prefers-reduced-motion: reduce) { .card, .intro h1 { animation: none; } }
+/* Sorry! World clean-room demos: network sync mini + Perf Spike Monitor */
+#devText { margin: 0; font: inherit; color: inherit; white-space: pre; }
+#spikeMon { pointer-events: auto; margin-top: 6px; padding-top: 6px; border-top: 1px dashed rgba(125,255,154,0.45); width: 252px; max-width: calc(100vw - 48px); }
+.spk-head { display: flex; justify-content: space-between; gap: 8px; width: 100%; padding: 2px 0; background: none; border: 0; color: #7dff9a; font: inherit; text-align: left; cursor: pointer; }
+.spk-head:focus-visible { outline: 2px solid var(--yellow); outline-offset: 2px; }
+#spkHeadStat { color: var(--muted); }
+#spkCv { display: block; width: 100%; height: 70px; margin-top: 4px; border-radius: 6px; background: rgba(0,0,0,0.35); }
+.spk-info { margin: 4px 0 0; color: var(--muted); white-space: normal; }
+.spk-list { list-style: none; margin: 4px 0 0; padding: 0; white-space: normal; }
+.spk-list li { color: #ffb36b; } .spk-list li.abs { color: #ff6b6b; } .spk-list li.none { color: var(--muted); }
+.spk-btns { display: flex; gap: 6px; margin-top: 6px; flex-wrap: wrap; }
+.spk-btns .btn { padding: 5px 9px; font-size: 12px; }
+@media (max-width: 700px), (max-height: 500px) {
+  #devHud.spk-open #devText { display: none; }
+  #devHud.spk-open #spikeMon { margin-top: 0; padding-top: 0; border-top: 0; }
+  #spkCv { height: 44px; } .spk-list li + li { display: none; }
+}
+.net-status { margin: 0; min-height: 1.4em; font-weight: 700; color: var(--cyan); }
+.net-status.bad { color: #ff6b6b; } .net-status.warn { color: var(--yellow); }
+.net-sliders { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 6px 14px; }
+.net-sliders label { display: grid; grid-template-columns: auto 1fr auto; align-items: center; gap: 8px; font-size: 13px; color: var(--muted); }
+.net-sliders input { width: 100%; accent-color: var(--pink); min-width: 0; }
+.net-sliders output { color: #fff; font-variant-numeric: tabular-nums; min-width: 4.5em; text-align: right; }
+.net-fixes { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 8px; }
+.net-fix { display: flex; flex-direction: column; align-items: flex-start; gap: 2px; text-align: left; white-space: normal; }
+.net-fix b { color: #fff; } .net-fix span { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.net-fix[aria-pressed="true"] { border-color: #7dff9a; background: rgba(125,255,154,0.12); box-shadow: 0 0 14px rgba(125,255,154,0.35); }
+.net-fix[aria-pressed="true"] b::before { content: "✓ "; color: #7dff9a; }
 /* Secrets */
 #toast, #achToast { pointer-events: none; } /* pop-ups never block walking or buttons */
 .hint-btn { margin-top: 8px; width: 100%; justify-content: center; padding: 6px 10px; font-size: 13px; color: var(--yellow); border-color: rgba(255,225,77,0.6); box-shadow: 0 0 10px rgba(255,225,77,0.2); }
@@ -472,7 +500,17 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   <div class="hud" id="aweOverlay" aria-live="polite" hidden></div>
   <div class="hud glass" id="demoHud" hidden></div>
   <div class="hud glass" id="padBar" hidden><span id="padHints"></span><button class="btn" id="padExit">Exit controller mode</button></div>
-  <pre class="hud glass" id="devHud" hidden></pre>
+  <div class="hud glass" id="devHud" hidden><pre id="devText"></pre>
+    <div id="spikeMon">
+      <button class="spk-head" id="spkHead" aria-expanded="false" aria-controls="spkBody"><span>▸ Perf Spike Monitor</span><span id="spkHeadStat"></span></button>
+      <div id="spkBody" hidden>
+        <canvas id="spkCv" aria-label="Frame-time graph of this page, with the absolute limit, the adaptive threshold and each caught spike"></canvas>
+        <p class="spk-info" id="spkInfo"></p>
+        <ol class="spk-list" id="spkList" aria-live="polite"></ol>
+        <div class="spk-btns"><button class="btn" id="spkHitch">Small hitch</button><button class="btn primary" id="spkBig">Cause a spike</button></div>
+      </div>
+    </div>
+  </div>
   <div class="hud glass" id="switchHud" hidden data-phase="slow">
     <button class="btn min-btn" data-min aria-label="Minimize panel">–</button>
     <div class="kicker">Pizza Tycoon · Nintendo Switch build</div>
@@ -540,6 +578,7 @@ const DATA = {
         "Shipped private friend matches (invites, deep links, rematch), a co-op event, a season pass, a puzzle event and a cosmetics loot box with odds disclosure, from design doc to release",
         "Fixed an IL2CPP-only startup crash by replacing a recursive JSON skip with an iterative one across 1,582 generated call sites"
       ],
+      demo: ["netsync", "spike"],
       links: [{ label: "App Store", url: "https://apps.apple.com/us/app/sorry-world-board-game/id6749000283" }, { label: "Google Play", url: "https://play.google.com/store/apps/details?id=com.gameberry.sorry.card.board.game" }, { label: "Launch news (GamesBeat)", url: "https://gamesbeat.com/gameberry-launches-sorry-mobile-game-in-partnership-with-hasbro/" }] },
     { title: "Fantasy Farming: Orange Season", genre: "Farming sim", year: "Studio · released Oct 2024", role: "Gameplay & tools developer", engine: "Unity · C# · XNode", platform: "PC, Switch, PS5, Xbox Series X|S", color: "#ff3ea5", image: "img/orange.jpg",
       summary: "The original was made in RPG Maker, which can't ship to consoles, so the team rebuilt it from scratch in Unity. A farming sim in the spirit of Stardew Valley.",
@@ -630,7 +669,7 @@ const DATA = {
   ],
   experience: [
     { role: "Game Developer 2", org: "Gameberry Labs", dates: "Apr 2026 – Present", status: "Current quest", points: ["Bengaluru · hybrid", "Cut Sorry! World's Android cold start from 9.8 s to 6.4 s and halved its boot frame", "Removed ~8.5 MB from the Sorry! World base build and wrote the team's build-size playbook", "Designed a plug-in multi-game architecture across a Unity client and a Go backend, with assembly-isolation, AST ratchet and cross-language parity tests", "Published two AI skills to the company's developer marketplace: android-perf-doctor and foreman"] },
-    { role: "Game Developer", org: "Gameberry Labs", dates: "Aug 2024 – Mar 2026", status: "New studio", points: ["Bengaluru · on-site", "Core client engineer on Sorry! World from pre-production through the 6 Oct 2025 global launch and into live ops: #2 of ~25 contributors and #1 in gameplay and networking code", "Rebuilt the real-time multiplayer layer: state machines, an ordered event queue, and reconnect/resync across every game phase", "Shipped private friend matches, a co-op event, a season pass, a puzzle event and a cosmetics loot box"] },
+    { role: "Game Developer", org: "Gameberry Labs", dates: "Aug 2024 – Mar 2026", status: "New studio", points: ["Bengaluru · on-site", "Core client engineer on Sorry! World from pre-production through the 6 Oct 2025 global launch and into live ops: #2 of ~25 contributors and #1 in gameplay and networking code", "Rebuilt the real-time multiplayer layer: state machines, an ordered event queue, and reconnect/resync across every game phase", "Early win in my first weeks: fixed scroll lag on a live multiplayer board-game app's league leaderboard, where every avatar was re-read from disk and re-decoded into a new texture each time a row scrolled back into view; an in-memory sprite cache now reuses each decoded avatar", "Shipped private friend matches, a co-op event, a season pass, a puzzle event and a cosmetics loot box"] },
     { role: "Associate Senior Game Developer", org: "GodSpeed Games", dates: "Apr 2023 – Jun 2023", status: "Promoted", points: ["Pune · remote"] },
     { role: "Game Developer", org: "GodSpeed Games", dates: "Apr 2022 – Mar 2023", status: "Promoted", points: [] },
     { role: "Junior Game Developer", org: "GodSpeed Games", dates: "Mar 2021 – Mar 2022", status: "First quest", points: ["Started as an intern on CARscan"] },
@@ -690,7 +729,7 @@ const R = {
       <div><dt>Year</dt><dd>${esc(p.year)}</dd></div>
     </dl>
     <div><h3 class="section-h">Highlights</h3><ul>${p.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
-    ${p.demo ? `<div class="demo-row"><span>${esc(DEMO_ROWS[p.demo][0])}</span><button class="btn primary" data-demo="${esc(p.demo)}">${esc(DEMO_ROWS[p.demo][1])}</button></div>` : ""}
+    ${[].concat(p.demo || []).map(d => `<div class="demo-row"><span>${esc(DEMO_ROWS[d][0])}</span><button class="btn primary" data-demo="${esc(d)}">${esc(DEMO_ROWS[d][1])}</button></div>`).join("")}
     <div class="links">${p.links.map(linkHTML).join("")}</div>
     ${p.legal ? `<p class="legal">${esc(p.legal)}</p>` : ""}`,
   skills: () => DATA.skills.map(g => `
@@ -1262,6 +1301,8 @@ $("panelWrap").addEventListener("click", e => {
   const mn = e.target.closest("[data-mini]"); if (mn) { openMini(mn.dataset.mini); return; }
   if (e.target.closest("[data-egg]")) { closePanel(); runAwesome(); return; }
   if (e.target.closest("[data-mini-back]")) { miniStop(); landmarks.find(l => l.id === "shelf").open(); return; }
+  const pb = e.target.closest("[data-proj-back]");
+  if (pb) { miniStop(); landmarks.find(l => l.id === "cab" + pb.dataset.projBack)?.open(); return; }
   const dm = e.target.closest("[data-demo]");
   if (dm) { closePanel(); runDemo(dm.dataset.demo); return; }
   const c = e.target.closest("[data-copy]");
@@ -1389,14 +1430,14 @@ function eggKeys(k) {
   if (k.length === 1) { typed = (typed + k).slice(-7); if (typed.endsWith("switch")) { typed = ""; runDemo("switch"); } else if (typed === "awesome") { typed = ""; runAwesome(); } }
 }
 function toggleDev() {
-  eggs.dev = !eggs.dev; $("devHud").hidden = !eggs.dev;
+  eggs.dev = !eggs.dev; $("devHud").hidden = !eggs.dev; spkReset(); if (!eggs.dev) spkSetOpen(false);
   if (eggs.dev) unlock("hacker");
   if (eggs.dev) foundSecret("dev", "Dev build", "Hitboxes, the A* pathfinding grid and live stats: the real systems running this room. Click the </> sign again to switch it off.");
   else { toast("Dev build off", "", 2000); sfx("blip"); }
 }
 function updateDevHud() {
   const s = state, ls = eggs.lastSearch;
-  $("devHud").textContent =
+  $("devText").textContent =
 `DEV BUILD  ·  ${eggs.fps} FPS
 pos      ${Math.round(s.px)}, ${Math.round(s.py)}
 near     ${s.near ? s.near.id : "-"}
@@ -1422,6 +1463,75 @@ function drawDev() {
   ctx.font = "11px ui-monospace, monospace"; ctx.textAlign = "left"; ctx.fillStyle = "#ffe14d";
   for (const l of landmarks) ctx.fillText(l.id, l.x, l.y + l.h + 12);
 }
+
+/* ---------- Perf Spike Monitor: clean-room hitch detector on this page's own frames ---------- */
+// Two rules, as in the tool I built: an absolute limit, plus an adaptive threshold off a rolling median of recent normal frames.
+const SPK_N = 240, SPK_WIN = 90, SPK_ABS = 70;
+const spk = { open: false, ring: new Float32Array(SPK_N), kind: new Uint8Array(SPK_N), idx: 0, win: [], med: 16.7, spikes: [], cause: null, burn: 0, lastT: 0, drawT: 0, infoT: 0, frames: 0 };
+const spkAdaptive = m => Math.max(m * 2.5, m + 16);
+function spkReset() { spk.ring.fill(0); spk.kind.fill(0); spk.idx = 0; spk.win = []; spk.med = 16.7; spk.spikes = []; spk.cause = null; spk.frames = 0; }
+function spkFeed(ms, now) {
+  if (ms > 1000 || document.hidden) { spk.win = []; return; } // a hidden tab pauses frames: that is not a hitch
+  const warm = spk.win.length >= 30, lim = spkAdaptive(spk.med);
+  const k = ms > SPK_ABS ? 2 : warm && ms > lim ? 1 : 0;
+  spk.ring[spk.idx] = ms; spk.kind[spk.idx] = k; spk.idx = (spk.idx + 1) % SPK_N; spk.frames++;
+  if (!k) { // spikes stay out of the baseline, so one hitch can't raise the bar for the next
+    spk.win.push(ms); if (spk.win.length > SPK_WIN) spk.win.shift();
+    const a = spk.win.slice().sort((x, y) => x - y); spk.med = a[a.length >> 1];
+    return;
+  }
+  const mine = spk.cause && now - spk.cause.t < 600;
+  spk.spikes.unshift({ ms, k, lim, label: mine ? spk.cause.label : "page work" }); spk.spikes.length = Math.min(spk.spikes.length, 4);
+  if (mine) { if (k === 1 && spk.cause.small) unlock("hitch"); spk.cause = null; }
+  if (spk.open) { spkList(); sfx(k === 2 ? "nope" : "blip"); }
+}
+function spkSetOpen(on) {
+  spk.open = on; $("spkBody").hidden = !on; $("devHud").classList.toggle("spk-open", on);
+  $("spkHead").setAttribute("aria-expanded", String(on));
+  $("spkHead").firstElementChild.textContent = (on ? "▾" : "▸") + " Perf Spike Monitor";
+  if (on) { spkList(); spkInfo(); spkDraw(); }
+}
+function spkInfo() {
+  const lim = spkAdaptive(spk.med);
+  $("spkInfo").textContent = spk.win.length < 30 ? "Learning this device's normal frame time…" : `median ${spk.med.toFixed(1)} ms · adaptive ${lim.toFixed(0)} ms · limit ${SPK_ABS} ms`;
+  $("spkHeadStat").textContent = spk.spikes.length ? `${spk.spikes.length} caught` : "";
+}
+function spkList() {
+  $("spkList").innerHTML = spk.spikes.length
+    ? spk.spikes.map(s => `<li class="${s.k === 2 ? "abs" : ""}">${s.ms.toFixed(0)} ms · ${s.k === 2 ? "over the limit" : `over adaptive ${s.lim.toFixed(0)} ms`} · ${esc(s.label)}</li>`).join("")
+    : `<li class="none">No spikes yet. Cause one, or try a small hitch that only the adaptive threshold catches.</li>`;
+  $("spkHeadStat").textContent = spk.spikes.length ? `${spk.spikes.length} caught` : "";
+}
+function spkTick(now) {
+  if (now - spk.infoT > 250) { spk.infoT = now; spkInfo(); }
+  if (!reduceMotion || now - spk.drawT > 500) { spk.drawT = now; spkDraw(); }
+}
+function spkDraw() {
+  const cv = $("spkCv"), dpr = Math.min(2, devicePixelRatio || 1), w = cv.clientWidth, h = cv.clientHeight;
+  if (!w || !h) return;
+  if (cv.width !== Math.round(w * dpr)) { cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); }
+  const g = cv.getContext("2d"); g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const MAX = 100, y = ms => h - Math.min(ms, MAX) / MAX * (h - 4), bw = w / SPK_N;
+  for (let i = 0; i < SPK_N; i++) {
+    const j = (spk.idx + i) % SPK_N, ms = spk.ring[j]; if (!ms) continue;
+    const k = spk.kind[j]; g.fillStyle = k === 2 ? "#ff4d4d" : k === 1 ? "#ffb36b" : "rgba(125,255,154,0.75)";
+    const top = y(ms); g.fillRect(i * bw, top, Math.max(1, bw - 0.3), h - top);
+    if (k) { g.beginPath(); g.arc(i * bw + bw / 2, Math.max(4, top - 4), 2.5, 0, 7); g.fill(); }
+  }
+  const line = (ms, col, dash) => { g.strokeStyle = col; g.setLineDash(dash); g.lineWidth = 1; g.beginPath(); g.moveTo(0, y(ms) + 0.5); g.lineTo(w, y(ms) + 0.5); g.stroke(); };
+  line(SPK_ABS, "rgba(255,77,77,0.9)", [4, 3]);
+  if (spk.win.length >= 30) line(spkAdaptive(spk.med), "rgba(34,230,255,0.9)", [2, 3]);
+  g.setLineDash([]);
+}
+function spkBurn(ms) { const end = performance.now() + ms; while (performance.now() < end) { /* deliberate main-thread stall */ } }
+$("spkHead").addEventListener("click", () => { spkSetOpen(!spk.open); sfx("blip"); });
+// the stall runs inside the next frame's own work, which is where a real hitch lives
+$("spkBig").addEventListener("click", () => { spk.cause = { t: performance.now(), label: "you: 150 ms stall", small: false }; spk.burn = 150; });
+$("spkHitch").addEventListener("click", () => {
+  // sized to land between the two lines: over the adaptive threshold, under the absolute limit
+  const ms = Math.max(8, (spkAdaptive(spk.med) + SPK_ABS) / 2 - spk.med / 2);
+  spk.cause = { t: performance.now(), label: `you: ${ms.toFixed(0)} ms stall`, small: true }; spk.burn = ms;
+});
 
 const sw = { on: false, phase: "slow", npcs: [] };
 const SW_CAP = { slow: 10, fixed: 26 }, SW_RADIUS = 210;
@@ -1479,7 +1589,9 @@ const DEMO_ROWS = {
   switch: ["Want to feel the problem? Load a 10 FPS room with 120 shoppers.", "Try the Switch build"],
   farm: ["Till, water and plant real tiles in this room. Reload the page and your field is still there.", "Pick up the tools"],
   controller: ["Put the mouse down. Drive every panel with arrow keys or a gamepad, the way I rebuilt Jessika for consoles.", "Switch to controller mode"],
-  lights: ["Turn the lights out, find the 3 orby kids and get them across the pit to the exit gate, like in the jam game.", "Turn the lights out"]
+  lights: ["Turn the lights out, find the 3 orby kids and get them across the pit to the exit gate, like in the jam game.", "Turn the lights out"],
+  netsync: ["Moves arriving late, shuffled or lost: watch a board fall out of sync, then switch on the fixes I used in the multiplayer layer.", "Try the network demo"],
+  spike: ["Run a hitch detector like my Perf Spike Monitor on this page's own frame times, then cause a spike and watch it get caught.", "Open the spike monitor"]
 };
 function stopWorldDemos(except) {
   if (except !== "switch" && sw.on) stopSwitch();
@@ -1489,6 +1601,8 @@ function stopWorldDemos(except) {
 function runDemo(v) {
   if (v === "dev") { if (!eggs.dev) toggleDev(); return; }
   if (v === "controller") { setPadMode(true); return; }
+  if (v === "netsync") { openMini("netsync"); return; }
+  if (v === "spike") { if (!eggs.dev) toggleDev(); spkSetOpen(true); return; }
   stopWorldDemos(v);
   if (v === "switch") startSwitch(); else if (v === "farm") startFarm(); else if (v === "lights") startLights();
 }
@@ -1904,6 +2018,8 @@ const ACH = [
   ["awesome", "You are awesome", "Type the name of my puzzle game in the room."],
   ["swapper", "Body swap", "Swap bodies with the goon."],
   ["back_room", "Back room", "Find the secret room behind the plant."],
+  ["in_sync", "Back in sync", "Fix the bad-network board in the Sorry! World demo."],
+  ["hitch", "Hitch hunter", "Catch a hitch that only the adaptive threshold sees."],
   ["secret_hunter", "Secret hunter", "Find all 6 secrets."]
 ];
 const TROPHY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
@@ -1959,6 +2075,158 @@ const later = (fn, ms) => mini.timers.push(setTimeout(fn, ms));
 const BACK = '<div class="sw-actions mini-back"><button class="btn" data-mini-back>← Back to the game library</button></div>';
 function openMini(name) { miniStop(); mini.name = name; MINI[name](); sfx("open"); }
 const MINI = {
+  /* Sorry! World (clean-room toy): ordered event queue, sequence IDs, reconnect + resync */
+  netsync() {
+    const pi = Math.max(0, DATA.projects.findIndex(p => [].concat(p.demo || []).includes("netsync")));
+    panel(`${DATA.projects[pi].title} · clean-room demo`, "Moves over a bad network", `
+      <p>A from-scratch toy with placeholder art, not game code. A server moves two pieces around a track and sends every move over a network that adds lag, shuffles the order and loses messages. Solid pieces are what the player sees; rings are where the server says they are.</p>
+      <canvas id="netCv" class="mini-cv" width="480" height="220" aria-label="A track with two pieces. Solid pieces show the player's view and rings show the server's truth."></canvas>
+      <p class="net-status" id="netStatus" role="status"></p>
+      <div class="net-sliders">
+        <label>Lag <input type="range" id="netLag" min="0" max="900" step="50" value="300"><output id="netLagV"></output></label>
+        <label>Shuffle <input type="range" id="netJit" min="0" max="1500" step="50" value="900"><output id="netJitV"></output></label>
+        <label>Lost <input type="range" id="netDrop" min="0" max="30" step="5" value="10"><output id="netDropV"></output></label>
+      </div>
+      <div class="net-fixes">
+        <button class="btn net-fix" data-fix="queue" aria-pressed="false"><b>Event queue</b><span>Apply one move at a time, only after the last animation ends, so a new move never cuts one off.</span></button>
+        <button class="btn net-fix" data-fix="seq" aria-pressed="false"><b>Sequence IDs</b><span>Number every message. Hold early ones until the gap fills, and notice a gap that never will.</span></button>
+        <button class="btn net-fix" data-fix="resync" aria-pressed="false"><b>Reconnect + resync</b><span>After a gap or a dropped connection, fetch the server's full state and carry on from it.</span></button>
+      </div>
+      <div class="sw-actions"><button class="btn" id="netCut">Drop the connection</button><button class="btn primary" id="netAll">Apply all fixes</button></div>
+      <p class="mini-stat" id="netStat"></p>
+      <div class="sw-actions mini-back"><button class="btn" data-proj-back="${pi}">← Back to ${esc(DATA.projects[pi].title)}</button></div>`, { noNext: true });
+
+    const N = 20, HOME = [0, 10], COL = ["#22e6ff", "#ff3ea5"], TICK = 0.45;
+    const tile = i => { i = ((i % N) + N) % N;
+      if (i <= 6) return { x: 60 + i * 60, y: 40 };
+      if (i <= 9) return { x: 420, y: 40 + (i - 6) * 35 };
+      if (i <= 16) return { x: 420 - (i - 10) * 60, y: 180 };
+      return { x: 60, y: 180 - (i - 16) * 35 }; };
+    const at = f => { const a = tile(Math.floor(f)), b = tile(Math.floor(f) + 1), t = f - Math.floor(f); return { x: a.x + (b.x - a.x) * t, y: a.y + (b.y - a.y) * t }; };
+    const S = {
+      fix: { queue: false, seq: false, resync: false }, lag: 300, jit: 450, drop: 0.1,
+      up: true, upAt: 0, srv: { pos: [0, 10], seq: 0, hist: [[0, 10]], acc: 0 }, net: [],
+      cli: { pos: [0, 10], seq: 0, buf: new Map(), list: [], gapSince: 0, resyncAt: 0, why: "" },
+      shown: [{ f: 0 }, { f: 10 }], anim: [null, null], busy: 0, maxArr: 0, log: [],
+      st: { sent: 0, lost: 0, ooo: 0, cut: 0, resyncs: 0 }, fx: [], badSince: 0, raf: 0, last: performance.now(), clock: 0
+    };
+    const now = () => S.clock;
+    const send = m => { S.st.sent++; if (!S.up || Math.random() < S.drop) { S.st.lost++; return; } S.net.push({ at: now() + (S.lag + Math.random() * S.jit) / 1000, m }); };
+    const serverTick = () => {
+      // moves travel as steps ("A forward 3"), so a lost or reordered message leaves the client wrong until it resyncs
+      const p = S.srv.seq % 2, o = 1 - p, d = 1 + (Math.random() * 4 | 0), to = (S.srv.pos[p] + d) % N;
+      S.srv.pos[p] = to; S.srv.hist[++S.srv.seq] = [...S.srv.pos]; send({ seq: S.srv.seq, p, d, bump: false });
+      if (S.srv.pos[o] === to) { S.srv.pos[o] = HOME[o]; S.srv.hist[++S.srv.seq] = [...S.srv.pos]; send({ seq: S.srv.seq, p: o, bump: true }); }
+    };
+    const fx = (p, text, col) => S.fx.push({ p, text, col, life: 1 });
+    const settle = p => { const a = S.anim[p]; if (a) { S.shown[p].f = a.to; S.anim[p] = null; } };
+    const startAnim = m => {
+      const p = m.p, from = S.shown[p].f % N, steps = ((m.to - from) % N + N) % N, dir = 1;
+      if (m.bump) { S.anim[p] = { slide: true, a: at(from), b: tile(m.to), to: m.to, t: 0, dur: reduceMotion ? 0 : 0.25 }; return; }
+      S.anim[p] = { from, dir, steps, to: m.to, t: 0, dur: reduceMotion ? 0 : Math.max(0.1, steps * 0.07) };
+    };
+    const apply = m => { const to = m.bump ? HOME[m.p] : (S.cli.pos[m.p] + m.d) % N; S.cli.pos[m.p] = to; startAnim({ ...m, to }); };
+    const receive = m => {
+      if (m.seq < S.maxArr) S.st.ooo++; S.maxArr = Math.max(S.maxArr, m.seq);
+      S.log.unshift({ seq: m.seq, late: m.seq < S.maxArr }); S.log.length = Math.min(S.log.length, 9);
+      if (!S.fix.seq) { S.cli.list.push(m); return; }
+      if (m.seq <= S.cli.seq) return; // already covered by a resync
+      S.cli.buf.set(m.seq, m);
+      while (S.cli.buf.has(S.cli.seq + 1)) { const n = S.cli.buf.get(S.cli.seq + 1); S.cli.buf.delete(n.seq); S.cli.seq = n.seq; S.cli.list.push(n); }
+      S.cli.gapSince = S.cli.buf.size ? (S.cli.gapSince || now()) : 0;
+    };
+    const requestResync = why => { if (S.cli.resyncAt) return; S.cli.resyncAt = now() + (S.lag + 150) / 1000; S.cli.why = why; };
+    const doResync = () => {
+      S.cli.resyncAt = 0; S.cli.pos = [...S.srv.pos]; S.cli.seq = S.srv.seq; S.cli.list = []; S.cli.gapSince = 0;
+      for (const k of [...S.cli.buf.keys()]) if (k <= S.cli.seq) S.cli.buf.delete(k);
+      [0, 1].forEach(p => { S.anim[p] = null; S.shown[p].f = S.cli.pos[p]; fx(p, "resynced", "#7dff9a"); });
+      S.st.resyncs++; sfx("powerup");
+      if (S.fix.queue && S.fix.seq && S.fix.resync) unlock("in_sync");
+    };
+    const inSync = () => { for (let k = 0; k <= 6; k++) { const h = S.srv.hist[S.srv.seq - k]; if (h && h[0] === S.cli.pos[0] && h[1] === S.cli.pos[1]) return true; } return false; };
+    const stuck = () => S.fix.seq && S.cli.buf.size && now() - S.cli.gapSince > (S.lag + S.jit + 400) / 1000;
+
+    const update = dt => {
+      S.clock += dt;
+      if (!S.up && now() >= S.upAt) { S.up = true; $("netCut").disabled = false; if (S.fix.resync) requestResync("reconnected"); }
+      S.srv.acc += dt; if (S.srv.acc >= TICK) { S.srv.acc -= TICK; serverTick(); }
+      S.net.sort((a, b) => a.at - b.at);
+      while (S.net.length && S.net[0].at <= now()) receive(S.net.shift().m);
+      if (stuck() && S.fix.resync) requestResync("gap");
+      if (S.cli.resyncAt && now() >= S.cli.resyncAt) doResync();
+      if (S.fix.queue) {
+        if (!S.anim[0] && !S.anim[1] && now() >= S.busy && S.cli.list.length) { apply(S.cli.list.shift()); S.busy = now() + (reduceMotion ? 0.2 : 0.05); }
+      } else while (S.cli.list.length) {
+        const m = S.cli.list.shift();
+        [0, 1].forEach(p => { if (S.anim[p] && S.anim[p].t < S.anim[p].dur) { settle(p); S.st.cut++; fx(p, "cut off!", "#ff6b6b"); } });
+        apply(m);
+      }
+      [0, 1].forEach(p => { const a = S.anim[p]; if (!a) return; a.t += dt; if (a.t >= a.dur) settle(p); });
+      S.fx.forEach(f => (f.life -= dt)); S.fx = S.fx.filter(f => f.life > 0);
+      S.badSince = inSync() ? 0 : (S.badSince || now());
+    };
+    const pos = p => { const a = S.anim[p];
+      if (!a) return tile(S.shown[p].f);
+      const t = a.dur ? Math.min(1, a.t / a.dur) : 1;
+      if (a.slide) return { x: a.a.x + (a.b.x - a.a.x) * t, y: a.a.y + (a.b.y - a.a.y) * t };
+      return at(a.from + a.dir * a.steps * t + (a.dir < 0 ? N : 0)); };
+    const g = $("netCv").getContext("2d");
+    const draw = () => {
+      g.fillStyle = "#07061a"; g.fillRect(0, 0, 480, 220);
+      for (let i = 0; i < N; i++) { const c = tile(i), home = HOME.indexOf(i);
+        g.fillStyle = home >= 0 ? COL[home] + "33" : "#15123a"; g.strokeStyle = home >= 0 ? COL[home] : "rgba(164,107,255,0.55)"; g.lineWidth = 1.5;
+        g.beginPath(); g.roundRect(c.x - 14, c.y - 14, 28, 28, 6); g.fill(); g.stroke(); }
+      g.font = "11px ui-monospace, Menlo, monospace"; g.textAlign = "left"; g.fillStyle = "#a3a2d9";
+      g.fillText("arrived (newest first)", 96, 78);
+      S.log.forEach((l, i) => { const x = 96 + i * 32; g.fillStyle = l.late ? "rgba(255,225,77,0.2)" : "rgba(125,255,154,0.14)"; g.fillRect(x, 84, 29, 18); g.fillStyle = l.late ? "#ffe14d" : "#7dff9a"; g.fillText("#" + l.seq, x + 3, 97); });
+      const held = [...S.cli.buf.keys()].sort((a, b) => a - b);
+      g.fillStyle = "#a3a2d9";
+      g.fillText(held.length ? `held: ${held.slice(0, 5).map(k => "#" + k).join(" ")}${held.length > 5 ? " …" : ""} · waiting for #${S.cli.seq + 1}` : S.fix.seq ? `next expected: #${S.cli.seq + 1}` : "no sequence check", 96, 126);
+      g.fillText(`queued to play: ${S.cli.list.length}`, 96, 146);
+      [0, 1].forEach(p => { const c = tile(S.srv.pos[p]); g.save(); g.setLineDash([4, 3]); g.strokeStyle = COL[p]; g.lineWidth = 2; g.beginPath(); g.arc(c.x, c.y, 17, 0, 7); g.stroke(); g.restore(); });
+      [0, 1].forEach(p => { const c = pos(p); g.save(); g.shadowColor = COL[p]; g.shadowBlur = 12; g.fillStyle = COL[p]; g.beginPath(); g.arc(c.x, c.y, 9, 0, 7); g.fill(); g.restore();
+        g.fillStyle = "#07061a"; g.font = "700 10px ui-monospace, monospace"; g.textAlign = "center"; g.fillText(p ? "B" : "A", c.x, c.y + 3.5); });
+      S.fx.forEach(f => { const c = pos(f.p), rise = reduceMotion ? 0 : (1 - f.life) * 16; g.globalAlpha = Math.min(1, f.life * 2); g.fillStyle = f.col; g.font = "700 12px ui-monospace, monospace"; g.textAlign = "center"; g.fillText(f.text, c.x, c.y - 20 - rise); g.globalAlpha = 1; });
+      if (!S.up) { g.fillStyle = "rgba(255,77,77,0.9)"; g.font = "700 14px 'Pixelify Sans', monospace"; g.textAlign = "center"; g.fillText("CONNECTION LOST", 240, 112); }
+    };
+    let statT = 0;
+    const status = () => {
+      const el = $("netStatus"); let txt, cls = "";
+      if (!S.up) { txt = "Offline: moves sent now are lost."; cls = "warn"; }
+      else if (S.cli.resyncAt) { txt = S.cli.why === "gap" ? "Gap that won't fill: fetching the server's state…" : "Reconnected: fetching the server's state…"; cls = "warn"; }
+      else if (stuck()) { txt = `Stuck: waiting for #${S.cli.seq + 1}, which was lost. Turn on reconnect + resync.`; cls = "bad"; }
+      else if (S.badSince && now() - S.badSince > 1.5) { txt = "Out of sync: the player's board no longer matches the server."; cls = "bad"; }
+      else txt = "In sync with the server.";
+      el.textContent = txt; el.className = "net-status " + cls;
+      const s = S.st; $("netStat").textContent = `Sent ${s.sent} · lost ${s.lost} · arrived out of order ${s.ooo} · animations cut off ${s.cut} · resyncs ${s.resyncs}`;
+    };
+    const step = t => {
+      const dt = Math.min(0.1, (t - S.last) / 1000); S.last = t;
+      update(dt); draw(); statT += dt; if (statT > 0.2) { statT = 0; status(); }
+      S.raf = requestAnimationFrame(step);
+    };
+    const slider = (id, out, fmt, set) => { const el = $(id), show = () => { set(+el.value); $(out).textContent = fmt(+el.value); }; el.addEventListener("input", show); show(); };
+    slider("netLag", "netLagV", v => v + " ms", v => (S.lag = v));
+    slider("netJit", "netJitV", v => "±" + v + " ms", v => (S.jit = v));
+    slider("netDrop", "netDropV", v => v + "%", v => (S.drop = v / 100));
+    const fixBtns = [...$("panel").querySelectorAll("[data-fix]")];
+    const renderFixes = () => { fixBtns.forEach(b => b.setAttribute("aria-pressed", String(S.fix[b.dataset.fix]))); $("netAll").textContent = Object.values(S.fix).every(Boolean) ? "Remove all fixes" : "Apply all fixes"; };
+    const setFix = (k, on) => {
+      S.fix[k] = on;
+      if (k === "seq") { // switching numbering on mid-stream starts from what the client already has
+        S.cli.buf.clear(); S.cli.gapSince = 0; S.cli.seq = on ? S.maxArr : 0;
+      }
+    };
+    // a client that comes back with the fixes on rejoins from the server's state, as a reconnect would
+    const rejoin = () => { if (S.fix.seq && S.fix.resync && S.badSince) requestResync("reconnected"); };
+    fixBtns.forEach(b => b.onclick = () => { const k = b.dataset.fix; setFix(k, !S.fix[k]); rejoin(); renderFixes(); sfx(S.fix[k] ? "powerup" : "powerdown"); });
+    $("netAll").onclick = () => { const on = !Object.values(S.fix).every(Boolean); ["queue", "seq", "resync"].forEach(k => setFix(k, on)); if (on) requestResync("reconnected"); renderFixes(); sfx(on ? "powerup" : "powerdown"); };
+    $("netCut").onclick = () => { if (!S.up) return; S.up = false; S.upAt = now() + 2.5; $("netCut").disabled = true; sfx("glitch"); };
+    renderFixes(); status();
+    S.raf = requestAnimationFrame(step);
+    mini.cleanup = () => cancelAnimationFrame(S.raf);
+  },
+
   /* CARscan: auto-snapping scroll view */
   carscan() {
     const parts = [["Wheels", "#22e6ff"], ["Bumper", "#ff3ea5"], ["Spoiler", "#a46bff"], ["Headlights", "#ffe14d"], ["Mirrors", "#7dff9a"], ["Paint", "#ff8a3d"], ["Exhaust", "#9aa0d6"]];
@@ -2541,7 +2809,10 @@ function boot(d = {}) {
   let last = performance.now();
   let lastRender = 0;
   requestAnimationFrame(function frame(now) {
+    if (eggs.dev) { const t = performance.now(); if (spk.lastT) spkFeed(t - spk.lastT, t); spk.lastT = t; } else spk.lastT = 0; // wall clock: rAF timestamps hide part of a stall
     const dt = Math.min(0.12, (now - last) / 1000); last = now; pollPad(); update(dt);
+    if (eggs.dev && spk.open) spkTick(now);
+    if (spk.burn) { const ms = spk.burn; spk.burn = 0; spkBurn(ms); }
     const cap = sw.on ? SW_CAP[sw.phase] : 0;
     if (!cap) { lastRender = now; render(now / 1000); eggs.renders++; }
     else if (now - lastRender >= 1000 / cap - 1) { // keep an average cadence even on 60 Hz ticks

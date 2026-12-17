@@ -524,6 +524,8 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   body #guide p { font-size: 13px; }
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
+@media (pointer: coarse) { #pcard { touch-action: none; } }
+#guide .guide-skip { pointer-events: auto; margin-top: 8px; padding: 4px 10px; font-size: 12px; }
 </style>
 
 
@@ -609,7 +611,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
 
   <div id="fade" aria-hidden="true"></div>
   <div id="roomCard" aria-live="polite"></div>
-  <div class="hud glass" id="guide" hidden><span class="guide-orb" aria-hidden="true"><i></i><i></i></span><div><small id="guideWho">Orbi · your guide</small><p id="guideText"></p></div><button class="close guide-x" id="guideX" aria-label="Hide guide">✕</button></div>
+  <div class="hud glass" id="guide" hidden><span class="guide-orb" aria-hidden="true"><i></i><i></i></span><div><small id="guideWho">Orbi · your guide</small><p id="guideText"></p><button class="btn guide-skip" id="guideSkip" hidden>Skip tutorial</button></div><button class="close guide-x" id="guideX" aria-label="Hide guide">✕</button></div>
   <div id="classic" hidden></div>
 </div>
 
@@ -846,7 +848,7 @@ const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Rooms: the tour is a row of rooms, one thing in each, joined by doors that open once you've seen it
 const ROOMS = [
-  { id: "lobby", name: "Lobby", sign: "WELCOME", color: "#22e6ff", key: "welcome" },
+  { id: "lobby", name: "Lobby", sign: "WELCOME", color: "#22e6ff", key: "reader" },
   { id: "about", name: "About me", sign: "ABOUT ME", color: "#ff3ea5", key: "desk" },
   { id: "skills", name: "Skills & tools", sign: "SKILLS", color: "#7dff9a", key: "shrine" },
   { id: "arcade", name: "Arcade", sign: "ARCADE", color: "#ffe14d", key: null }
@@ -865,6 +867,7 @@ const CASSETTES = [
 ];
 const ALL_LM = [
   { id: "welcome", room: "lobby", kind: "sign", label: "Welcome sign", x: 420, y: 196, w: 120, h: 64, open: () => openWelcome() },
+  { id: "reader", room: "lobby", kind: "reader", label: "Door reader", x: 896, y: 268, w: 28, h: 30, open: () => useReader() },
   { id: "desk", room: "about", kind: "desk", label: "About me", x: 415, y: 250, w: 130, h: 56,
     open: () => panel("Your desk · About me", DATA.name, R.aboutAll()) },
   { id: "shrine", room: "skills", kind: "shrine", label: "Skills", x: 445, y: 250, w: 70, h: 60,
@@ -1075,7 +1078,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt);
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt);
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1163,7 +1166,7 @@ function drawRoom(t) {
   }
 }
 
-const KIND_GLOW = { sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
+const KIND_GLOW = { reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
 const toGlow = hex => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},ALPHA)`; };
 function drawLandmark(l, t) {
   const { x, y, w, h } = l, seen = state.visited.has(l.id);
@@ -1228,10 +1231,19 @@ function drawLandmark(l, t) {
     }
     neonRect(x + 1, y + 1, w - 2, h - 2, c, 1.5, 12);
   } else if (l.kind === "sign") {
+    const pw = signPowered(), surge = ftue.surge > 0 && !reduceMotion ? Math.random() < 0.5 : true;
     rect(x + w / 2 - 4, y + 34, 8, h - 34, "#1c1748");
-    rect(x, y, w, 40, "#0f0b26"); neonRect(x + 1, y + 1, w - 2, 38, "#22e6ff", 2, 14);
+    rect(x, y, w, 40, "#0f0b26");
+    if (pw && surge) neonRect(x + 1, y + 1, w - 2, 38, "#22e6ff", 2, 14); else { ctx.strokeStyle = "#2a2558"; ctx.lineWidth = 2; ctx.strokeRect(x + 1, y + 1, w - 2, 38); }
     ctx.font = "700 13px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle";
-    glow("#22e6ff", 8, () => { ctx.fillStyle = "#bff7ff"; ctx.fillText("START HERE", x + w / 2, y + 21); }); ctx.textBaseline = "alphabetic";
+    if (pw && surge) glow("#22e6ff", 8, () => { ctx.fillStyle = "#bff7ff"; ctx.fillText("START HERE", x + w / 2, y + 21); });
+    else { ctx.fillStyle = "#3b3570"; ctx.fillText("NO POWER", x + w / 2, y + 21); for (let i = 0; i < 3; i++) { const on = i < ftue.sparks.filter(k => k.got).length; glow(on ? "#ffe14d" : "#000", on ? 8 : 0, () => rect(x + w / 2 - 16 + i * 14, y + 31, 8, 4, on ? "#ffe14d" : "#2a2558")); } }
+    ctx.textBaseline = "alphabetic";
+  } else if (l.kind === "reader") {
+    const open = doorOpen(0), c2 = open ? "#7dff9a" : state.carry === PASS ? "#ffe14d" : "#ff4d6d";
+    rect(x, y, w, h, "#120d2c"); neonRect(x + 0.5, y + 0.5, w - 1, h - 1, c2, 1.5, 10);
+    rect(x + 6, y + 6, w - 12, 4, "#05030f"); glow(c2, 12, () => { ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x + w / 2, y + 20, 4, 0, 7); ctx.fill(); });
+    if (ftue.readerT > 0) { const k = 1 - ftue.readerT; rect(x + 8, y - 10 + k * 14, 12, 10 * (1 - k), "#ffe14d"); }
   } else if (l.kind === "machine") drawMachine(l, t);
   else if (l.kind === "rack") drawRack(l, t);
   else if (l.kind === "mail") {
@@ -1249,7 +1261,8 @@ function shade(hex, amt) {
 
 function drawLabel(l, t) {
   const seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(o => o.room === ARCADE).every(objDone) : state.visited.has(l.id), near = state.near === l;
-  const top = l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
+  if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) return; // not yet: the tutorial points at one thing at a time
+  const top = l.kind === "reader" ? l.y - 4 : l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
   ctx.font = /\d/.test(L(l)) ? "700 15px 'Atkinson Hyperlegible', system-ui, sans-serif" : "700 15px 'Pixelify Sans', monospace"; // pixel digits read badly ("2" looks like "8")
   const text = L(l), tw = ctx.measureText(text).width, bw = tw + 20, bx = l.x + l.w / 2 - bw / 2, by = top - 30;
   const edge = near ? "#ff3ea5" : seen ? "#22e6ff" : "#a46bff";
@@ -2667,13 +2680,36 @@ function openPlayerCard() {
   panel("Player card", DATA.name, playerCardHTML() + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
   $("panel").classList.add("pc-mode"); sfx("attach");
   $("pcClassic").onclick = () => { closePanel(); showClassic(); };
-  const card = $("pcard");
-  if (!reduceMotion && matchMedia("(hover: hover)").matches) {
-    card.addEventListener("pointermove", e => { const r = card.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
-      card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * 10}deg) rotateX(${(0.5 - y) * 10}deg)`; card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%"); });
-    card.addEventListener("pointerleave", () => { card.style.transform = ""; });
+  const card = $("pcard"); if (reduceMotion) return;
+  const tilt = (x, y, amt = 10) => { x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
+    card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * amt}deg) rotateX(${(0.5 - y) * amt}deg)`; card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%"); };
+  const fromPointer = e => { const r = card.getBoundingClientRect(); tilt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, e.pointerType === "touch" ? 16 : 10); };
+  let dragging = false;
+  card.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || dragging) fromPointer(e); });
+  card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") card.style.transform = ""; });
+  // touch: drag a finger across the card to tilt it
+  card.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; dragging = true; card.style.transition = "none"; try { card.setPointerCapture(e.pointerId); } catch {} fromPointer(e); });
+  const release = () => { if (!dragging) return; dragging = false; card.style.transition = ""; if (!pcMotion.on) card.style.transform = ""; };
+  card.addEventListener("pointerup", release); card.addEventListener("pointercancel", release);
+  // phones: tilt the phone itself (iPhone asks once; this runs inside the tap that opened the card)
+  if (matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window) {
+    pcMotion.base = null;
+    const listen = () => {
+      if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler);
+      pcMotion.handler = e => {
+        if (!card.isConnected || $("panelWrap").hidden) { removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; return; }
+        if (e.gamma == null || dragging) return;
+        if (!pcMotion.base) pcMotion.base = { b: e.beta, g: e.gamma };
+        pcMotion.on = true;
+        tilt(0.5 + Math.max(-1, Math.min(1, (e.gamma - pcMotion.base.g) / 25)) / 2, 0.5 + Math.max(-1, Math.min(1, (e.beta - pcMotion.base.b) / 25)) / 2, 18);
+      };
+      addEventListener("deviceorientation", pcMotion.handler);
+    };
+    if (typeof DeviceOrientationEvent.requestPermission === "function") DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") listen(); }).catch(() => {});
+    else listen();
   }
 }
+const pcMotion = { on: false, base: null, handler: null };
 $("namecard").addEventListener("click", () => { if (state.started && !state.paused) openPlayerCard(); });
 $("namecard").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && state.started && !state.paused) { e.preventDefault(); openPlayerCard(); } });
 
@@ -2922,7 +2958,7 @@ function drawCrown(x, hy) {
 
 
 /* ---------- Rooms and doors ---------- */
-const KEY_LABEL = { welcome: "welcome sign", desk: "desk", shrine: "skill shrine" };
+const KEY_LABEL = { welcome: "welcome sign", reader: "door reader", desk: "desk", shrine: "skill shrine" };
 const doorOpen = i => !ROOMS[i].key || state.visited.has(ROOMS[i].key);
 const reachable = i => ROOMS.slice(0, i).every((_, k) => doorOpen(k));
 function enterRoom(i, side, quiet) {
@@ -2936,7 +2972,7 @@ function enterRoom(i, side, quiet) {
   if (ROOMS[i].id === "skills") { goon.x = goon.tx = 720; goon.y = goon.ty = 480; goon.wait = 1; }
   if (quiet) return;
   roomCard(i); renderObjectives();
-  if (i >= 1 && ftue.step === 2) ftueDone();
+  if (i >= 1 && ftue.step === 4) ftueDone();
   if (!state.seenRooms.has(i)) {
     state.seenRooms.add(i);
     const line = ROOM_LINES[ROOMS[i].id];
@@ -2958,7 +2994,7 @@ function doorCheck() {
   if (s.px > W - 46 && s.room < ARCADE) {
     if (doorOpen(s.room)) travel(s.room + 1, "left");
     else { s.px = W - 60; s.target = null; s.path = []; const now = performance.now();
-      if (now - lockedT > 2500) { lockedT = now; sfx("nope"); say(`This door opens once you've checked the ${KEY_LABEL[ROOMS[s.room].key]} in this room.`, 6000); } }
+      if (now - lockedT > 2500) { lockedT = now; sfx("nope"); say(s.room === 0 ? ftueLockedLine() : `This door opens once you've checked the ${KEY_LABEL[ROOMS[s.room].key]} in this room.`, s.room === 0 ? 0 : 6000); } }
   } else if (s.px < 46 && s.room > 0) travel(s.room - 1, "right");
 }
 function roomCard(i) {
@@ -2991,16 +3027,14 @@ function drawDoor(side, open, name, t) {
   }
   pill(open ? (side === "right" ? `${name} →` : `← ${name}`) : `Locked · ${name}`, side === "right" ? W - 96 : 96, y - 20, c);
 }
-const PAD = { x: 330, y: 440 };
+const PASS = { id: "pass", title: "Tour pass", color: "#ffe14d" };
 function drawRoomFloor(room, t) {
   const c = room.color, g = toGlow(c);
   if (room.id === "lobby") {
     underglow(480, 300, 170, g, 0.16);
     ctx.fillStyle = "rgba(20,10,50,0.6)"; ctx.beginPath(); ctx.roundRect(150, 400, 120, 80, 10); ctx.fill(); neonRect(150, 400, 120, 80, "#a46bff", 1.5, 8); // welcome mat
     ctx.font = "700 12px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(191,247,255,0.6)"; ctx.fillText("HELLO", 210, 474);
-    const active = ftue.step === 0, pr = active && !reduceMotion ? 3 * Math.sin(t * 4) : 0;
-    underglow(PAD.x, PAD.y, 40, GLOW.yellow, active ? 0.5 : 0.18);
-    glow(active ? "#ffe14d" : "#a46bff", active ? 18 : 6, () => { ctx.strokeStyle = active ? "#ffe14d" : "rgba(164,107,255,0.6)"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.ellipse(PAD.x, PAD.y, 26 + pr, 11 + pr / 2, 0, 0, 7); ctx.stroke(); ctx.beginPath(); ctx.ellipse(PAD.x, PAD.y, 14, 6, 0, 0, 7); ctx.stroke(); });
+    drawFtueWorld(t);
   } else {
     underglow(480, 300, 190, g, 0.16);
     ctx.fillStyle = "rgba(20,10,50,0.55)"; ctx.beginPath(); ctx.roundRect(370, 214, 220, 170, 18); ctx.fill();
@@ -3010,7 +3044,7 @@ function drawRoomFloor(room, t) {
 }
 
 /* ---------- Orbi: the guide (an orby kid from Vision) ---------- */
-const orbi = { x: 0, y: 0 };
+const orbi = { x: 0, y: 0, hop: 0 };
 let sayTimer = 0;
 function say(text, ms) {
   clearTimeout(sayTimer);
@@ -3020,6 +3054,7 @@ function say(text, ms) {
   if (ms) sayTimer = setTimeout(() => ($("guide").hidden = true), ms);
 }
 $("guideX").addEventListener("click", () => say(""));
+$("guideSkip").addEventListener("click", () => ftueSkip(false));
 function orbiUpdate(dt) {
   if (!state.started) return;
   const tx = state.px + (state.face === 3 ? 26 : -26), ty = state.py - 42, k = 1 - Math.exp(-dt * 4);
@@ -3027,7 +3062,7 @@ function orbiUpdate(dt) {
 }
 function drawOrbi(t) {
   if (!state.started || lights.on) return;
-  const bob = reduceMotion ? 0 : Math.sin(t * 3) * 3, x = orbi.x, y = orbi.y + bob;
+  const bob = (reduceMotion ? 0 : Math.sin(t * 3) * 3) - (orbi.hop > 0 ? Math.sin((1 - orbi.hop / 0.45) * Math.PI) * 14 : 0), x = orbi.x, y = orbi.y + bob;
   underglow(x, orbi.y + 42, 10, GLOW.cyan, 0.22);
   glow("#22e6ff", 18, () => { ctx.fillStyle = "#7ff0ff"; ctx.beginPath(); ctx.arc(x, y, 8, 0, 7); ctx.fill(); });
   ctx.fillStyle = "#e9fdff"; ctx.beginPath(); ctx.arc(x - 3, y - 3, 2.5, 0, 7); ctx.fill();
@@ -3041,26 +3076,88 @@ const ROOM_LINES = {
   arcade: "The finale! Every game Ritik has worked on is a cassette. Pick one from the rack and slot it into the arcade machine."
 };
 
-/* ---------- First-time tutorial (lobby) ---------- */
+/* ---------- First-time tutorial (lobby): sparks → sign → tour pass → reader → door ---------- */
 const FTUE_KEY = "rks-ftue-v1";
-const ftue = { step: 0 };
+const ftue = { step: 0, sparks: [], pass: null, surge: 0, readerT: 0 };
+const FTUE_STEPS = 4;
+const signPowered = () => ftue.step >= 1;
+const tapWord = () => TOUCH.matches ? "tap" : "press E on";
+function ftueSay(text) { say(text); }
 function ftueStart() {
   let done = false; try { done = localStorage.getItem(FTUE_KEY) === "1"; } catch {}
-  if (done) { ftue.step = 3; state.visited.add("welcome"); renderObjectives(); say("Welcome back! The door on the right is open: About me is first →", 8000); return; }
+  ftue.sparks = [[290, 450], [650, 480], [760, 250]].map(([x, y], i) => ({ x, y, got: false, ph: i * 2 }));
+  if (done) { ftueSkip(true); return; }
   ftue.step = 0;
-  say(TOUCH.matches ? "Hi, I'm Orbi! Welcome to Ritik's studio. Drag the joystick, or tap the floor, to walk onto the glowing yellow pad."
-    : "Hi, I'm Orbi! Welcome to Ritik's studio. Walk onto the glowing yellow pad: use WASD or the arrow keys, or click where you want to go.");
+  ftueSay(TOUCH.matches ? "Hi, I'm Orbi! The studio's power is out. Collect the 3 glowing sparks: drag the joystick, or tap where you want to walk."
+    : "Hi, I'm Orbi! The studio's power is out. Collect the 3 glowing sparks: walk with WASD or the arrow keys, or click where you want to go.");
 }
+function ftueSkip(returning) {
+  ftue.sparks.forEach(k => (k.got = true)); ftue.pass = null; if (state.carry === PASS) state.carry = null;
+  ftue.step = 4; state.visited.add("welcome"); state.visited.add("reader"); renderObjectives();
+  say(returning ? "Welcome back! The door on the right is open: About me is first →" : "Tutorial skipped. The door on the right is open: About me is first →", 8000);
+}
+function ftueLockedLine() {
+  return ftue.step === 0 ? "The door's dark too. Collect the sparks first." : ftue.step === 1 ? "Locked. Read the welcome sign first." : ftue.step === 2 ? "Locked: the reader needs your tour pass. It's on the floor by the sign." : "Locked: " + tapWord() + " the reader next to the door to use your pass.";
+}
+function hop() { orbi.hop = 0.45; for (let i = 0; i < 10; i++) state.particles.push({ x: orbi.x + (Math.random() * 20 - 10), y: orbi.y + 30 + Math.random() * 10, life: 0.5 }); }
 function ftueUpdate() {
-  if (ftue.step === 0 && state.room === 0 && Math.hypot(state.px - PAD.x, state.py - PAD.y) < 26) {
-    ftue.step = 1; sfx("objective");
-    say(TOUCH.matches ? "Nice! Things you can open glow and have a ! above them. Tap the welcome sign to read it."
-      : "Nice! Things you can open glow and have a ! above them. Walk up to the welcome sign and press E, or just click it.");
+  if (state.room !== 0) return;
+  if (ftue.step === 0) {
+    for (const k of ftue.sparks) if (!k.got && Math.hypot(state.px - k.x, state.py - k.y) < 24) {
+      k.got = true; sfx("orb"); hop();
+      for (let i = 0; i < 12; i++) state.particles.push({ x: k.x + (Math.random() * 24 - 12), y: k.y - Math.random() * 20, life: 0.6 });
+      const n = ftue.sparks.filter(s => s.got).length;
+      if (n < 3) ftueSay(`${n} of 3 sparks! ${3 - n === 1 ? "One more" : "Two more"} to go.`);
+      else { ftue.step = 1; ftue.surge = 0.8; sfx("powerup"); setTimeout(() => sfx("objective"), 250);
+        ftueSay(`Power's back! See the ! over the welcome sign? Things you can open look like that. Walk up and ${TOUCH.matches ? "tap it" : "press E, or click it"}.`); }
+    }
+  }
+  if (ftue.step === 2 && ftue.pass && Math.hypot(state.px - ftue.pass.x, state.py - ftue.pass.y) < 24) {
+    ftue.pass = null; state.carry = PASS; ftue.step = 3; sfx("blip"); hop();
+    ftueSay(`Got it! Carry the pass to the reader next to the door and ${tapWord()} it. The arcade works the same way: you'll carry game cassettes to a machine.`);
   }
 }
-function ftueDone() { ftue.step = 3; try { localStorage.setItem(FTUE_KEY, "1"); } catch {} }
+function ftueTick(dt) {
+  if (ftue.surge > 0) ftue.surge -= dt;
+  if (ftue.readerT > 0) ftue.readerT = Math.max(0, ftue.readerT - dt * 2);
+  if (orbi.hop > 0) orbi.hop -= dt;
+  const skip = $("guideSkip"); if (skip) skip.hidden = !(state.started && state.room === 0 && ftue.step < 4);
+  const who = state.started && state.room === 0 && ftue.step < 4 ? `Orbi · tutorial ${ftue.step + 1} of ${FTUE_STEPS}` : "Orbi · your guide";
+  if ($("guideWho").textContent !== who) $("guideWho").textContent = who;
+}
+function useReader() {
+  if (state.carry === PASS) {
+    state.carry = null; ftue.readerT = 1; sfx("attach"); hop();
+    setTimeout(() => { sfx("powerup"); ftue.step = 4; state.doorJustOpened = false; renderObjectives();
+      for (let i = 0; i < 26; i++) state.particles.push({ x: W - 40 + Math.random() * 20, y: DOOR.y + Math.random() * DOOR.h, life: 0.8 });
+      ftueSay("Door unlocked! Every room has one thing to see, and its door opens once you've seen it. Walk through →"); }, reduceMotion ? 0 : 450);
+    return;
+  }
+  if (ftue.step < 4) { state.visited.delete("reader"); renderObjectives(); sfx("nope"); ftueSay(ftueLockedLine()); }
+}
+function drawFtueWorld(t) {
+  underglow(480, 300, 170, toGlow("#22e6ff"), signPowered() ? 0.16 : 0.05);
+  ctx.fillStyle = "rgba(20,10,50,0.6)"; ctx.beginPath(); ctx.roundRect(150, 400, 120, 80, 10); ctx.fill(); neonRect(150, 400, 120, 80, "#a46bff", 1.5, 8); // welcome mat
+  ctx.font = "700 12px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(191,247,255,0.6)"; ctx.fillText("HELLO", 210, 474);
+  for (const k of ftue.sparks) if (!k.got) {
+    const b = reduceMotion ? 0 : Math.sin(t * 3 + k.ph) * 4, pr = reduceMotion ? 1 : 1 + 0.15 * Math.sin(t * 6 + k.ph);
+    underglow(k.x, k.y, 26, GLOW.yellow, 0.45);
+    glow("#ffe14d", 22, () => { ctx.fillStyle = "#fff3a6"; ctx.beginPath(); ctx.arc(k.x, k.y - 16 + b, 6 * pr, 0, 7); ctx.fill(); });
+    glow("#ffe14d", 10, () => { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.ellipse(k.x, k.y, 12, 5, 0, 0, 7); ctx.stroke(); });
+  }
+  if (ftue.pass) {
+    const p = ftue.pass, b = reduceMotion ? 0 : Math.sin(t * 4) * 3;
+    underglow(p.x, p.y, 28, GLOW.yellow, 0.5);
+    glow("#ffe14d", 16, () => rect(p.x - 11, p.y - 22 + b, 22, 15, "#ffe14d"));
+    rect(p.x - 8, p.y - 19 + b, 16, 3, "#2a1d00"); rect(p.x - 8, p.y - 13 + b, 9, 2, "#7a5b00");
+    pill("Tour pass", p.x, p.y - 42 + b, "#ffe14d");
+  }
+  if (ftue.step === 0 && !reduceMotion) { ctx.globalAlpha = 0.25 + 0.2 * Math.sin(t * 2); rect(16, 112, W - 32, H - 128, "#000"); ctx.globalAlpha = 1; } // the power is out
+}
+function ftueDone() { ftue.step = 5; try { localStorage.setItem(FTUE_KEY, "1"); } catch {} }
 function openWelcome() {
-  if (ftue.step < 2) ftue.step = 2;
+  if (!signPowered()) { state.visited.delete("welcome"); renderObjectives(); sfx("nope"); say("No power yet. Collect the 3 sparks first."); return; }
+  if (ftue.step === 1) ftue.pendingPass = true;
   panel("Lobby · Welcome", `Welcome to ${DATA.name.split(" ")[0]}'s studio`, `
     <p class="lede">This portfolio is a short walk through ${ROOMS.length} rooms, with one thing to see in each.</p>
     <ol class="tour-list">
@@ -3070,10 +3167,15 @@ function openWelcome() {
       <li><b>Arcade</b><span>Every game I've worked on, as cassettes you slot into an arcade machine. Many are playable.</span></li>
     </ol>
     <p>Doors open once you've seen a room's thing, and you can always walk back. The list in the top right tracks the tour.</p>
+    ${ftue.step < 4 ? `<p class="psst">Close this and I'll drop your tour pass: it opens the lobby door.</p>` : ""}
     <p class="sample">Prefer reading? <b>Classic view</b> (top right) shows everything on one page. Sound is on: press <kbd>M</kbd> or the speaker button to mute.</p>`);
 }
 function afterPanel() {
   const r = state.room;
+  if (r === 0 && ftue.pendingPass) {
+    ftue.pendingPass = false; ftue.step = 2; ftue.pass = { x: 480, y: 310 }; sfx("seed"); hop();
+    say("Here's your tour pass! Walk over it to pick it up."); return;
+  }
   if (state.doorJustOpened) {
     state.doorJustOpened = false;
     if (r < ARCADE) say(r === 0 ? "The door's open! Walk through the glowing door on the right to meet Ritik →" : `Door's open: ${ROOMS[r + 1].name} is through the glowing door on the right →`, r === 0 ? 0 : 9000);

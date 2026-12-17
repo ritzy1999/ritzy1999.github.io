@@ -525,6 +525,8 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (pointer: coarse) { #pcard { touch-action: none; } }
+.pc-tilt-hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 0; }
+.pc-tilt-hint .btn { padding: 4px 10px; font-size: 13px; margin-left: 4px; }
 #guide .guide-skip { pointer-events: auto; margin-top: 8px; padding: 4px 10px; font-size: 12px; }
 </style>
 
@@ -873,7 +875,8 @@ const ALL_LM = [
   { id: "shrine", room: "skills", kind: "shrine", label: "Skills", x: 445, y: 250, w: 70, h: 60,
     open: () => panel("Skill shrine · Skills & tools", "What I work with", R.skills()) },
   { id: "machine", room: "arcade", kind: "machine", label: "Arcade machine", x: 440, y: 128, w: 80, h: 112, open: () => machineUse() },
-  { id: "rack", room: "arcade", kind: "rack", label: "Cassette rack", x: 330, y: 500, w: 300, h: 56, open: () => openRack() }
+  { id: "rack", room: "arcade", kind: "rack", label: "Cassette rack", x: 330, y: 500, w: 300, h: 56, open: () => openRack() },
+  { id: "mail", room: "arcade", kind: "mail", label: "Say hello", x: 806, y: 486, w: 40, h: 62, open: () => openMailbox() }
 ];
 const landmarks = []; // the current room's landmarks
 
@@ -885,10 +888,14 @@ const OBJECTIVES = [
 ];
 
 const solids = [];
+const DECOR_SOLIDS = {
+  about: [{ x: 70, y: 520, w: 130, h: 40 }, { x: 222, y: 510, w: 16, h: 50 }],           // couch, floor lamp
+  arcade: [{ x: 112, y: 190, w: 40, h: 86 }, { x: 158, y: 190, w: 40, h: 86 }, { x: 34, y: 462, w: 52, h: 70 }] // spare cabinets, jukebox
+};
 function buildSolids() {
   solids.length = 0;
   solids.push({ x: 0, y: 0, w: W, h: WALL }, { x: 0, y: 0, w: 16, h: H }, { x: W - 16, y: 0, w: 16, h: H }, { x: 0, y: H - 16, w: W, h: 16 },
-    { x: 890, y: 130, w: 40, h: 40 }, { x: 30, y: 130, w: 40, h: 40 }, ...landmarks);
+    { x: 890, y: 130, w: 40, h: 40 }, { x: 30, y: 130, w: 40, h: 40 }, ...(DECOR_SOLIDS[ROOMS[state.room]?.id] || []), ...landmarks);
 }
 
 const hot = window.claude?.hot;
@@ -896,7 +903,7 @@ const state = {
   px: 290, py: 270, face: 1, walk: 0, moving: false,
   started: false, paused: true,
   target: null, path: [], pendingOpen: null, stuck: 0,
-  near: null, visited: new Set(), celebrated: false, room: 0, transit: false, carry: null, seenRooms: new Set(),
+  near: null, visited: new Set(), celebrated: false, shake: 0, flash: 0, idle: 0, room: 0, transit: false, carry: null, seenRooms: new Set(),
   keys: new Set(), particles: [], confetti: [],
   scale: 1, cam: { x: 0, y: 0 }, vw: W, vh: H, dpr: 1
 };
@@ -1050,7 +1057,7 @@ function update(dt) {
     }
     if (dx || dy) {
       const analog = s.stick && !k.size ? Math.max(0.35, Math.min(1, Math.hypot(s.stick.x, s.stick.y))) : 1;
-      const len = Math.hypot(dx, dy), sp = Math.min(190 * dt * analog, stepCap);
+      const run = (k.has("shift") && !s.target) ? 1.6 : 1, len = Math.hypot(dx, dy), sp = Math.min(190 * dt * analog * run, stepCap);
       const mx = dx / len * sp, my = dy / len * sp, ox = s.px, oy = s.py;
       if (!blocked(s.px + mx, s.py)) s.px += mx;
       if (!blocked(s.px, s.py + my)) s.py += my;
@@ -1078,7 +1085,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt);
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt); polishTick(dt);
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1152,10 +1159,12 @@ function drawRoom(t) {
     ctx.font = "11px ui-monospace, Menlo, Consolas, monospace"; ctx.textAlign = "center"; ctx.fillStyle = eggs.signHover ? "#7dff9a" : "rgba(125,255,154,0.55)";
     ctx.fillText(eggs.dev ? "dev: on" : "dev?", 185, 80);
   }
-  neonText("★ GAME ON ★", 870, 52, "#ffe14d", 14, 12);
+  if (room.id === "lobby") neonText("★ GAME ON ★", 870, 52, "#ffe14d", 14, 12);
+  drawWallDecor(room, t);
   // side + bottom walls
   rect(0, WALL, 16, H, "#0b0820"); rect(W - 16, WALL, 16, H, "#0b0820"); rect(0, H - 16, W, 16, "#0b0820");
   neonLine(16, WALL, 16, H - 16, "#a46bff", 1.5, 8); neonLine(W - 16, WALL, W - 16, H - 16, "#a46bff", 1.5, 8); neonLine(16, H - 16, W - 16, H - 16, "#a46bff", 1.5, 8);
+  drawFloorDecor(room, t);
   if (state.room > 0) drawDoor("left", true, ROOMS[state.room - 1].name, t);
   if (state.room < ARCADE) drawDoor("right", doorOpen(state.room), ROOMS[state.room + 1].name, t);
   // plants
@@ -1307,7 +1316,8 @@ function render(t) {
   const s = state, k = s.scale * s.dpr;
   ctx.setTransform(1, 0, 0, 1, 0, 0);
   ctx.fillStyle = "#07081a"; ctx.fillRect(0, 0, canvas.width, canvas.height);
-  ctx.setTransform(k, 0, 0, k, -s.cam.x * k, -s.cam.y * k);
+  const sh = s.shake > 0 && !reduceMotion ? s.shake * 6 : 0, shx = sh ? (Math.random() - 0.5) * sh : 0, shy = sh ? (Math.random() - 0.5) * sh : 0;
+  ctx.setTransform(k, 0, 0, k, (-s.cam.x + shx) * k, (-s.cam.y + shy) * k);
   drawRoom(t);
   if (state.room === ARCADE) drawFarm(t);
   if (lights.on) drawLightsWorld(t);
@@ -1330,6 +1340,7 @@ function render(t) {
   const g = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * 0.3, canvas.width / 2, canvas.height / 2, canvas.height);
   g.addColorStop(0, "rgba(5,3,20,0)"); g.addColorStop(1, "rgba(5,3,20,0.6)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
+  if (s.flash > 0) { ctx.fillStyle = `rgba(255,240,200,${Math.min(0.55, s.flash)})`; ctx.fillRect(0, 0, canvas.width, canvas.height); }
   for (const c of s.confetti) { ctx.save(); ctx.translate(c.x * s.dpr, c.y * s.dpr); ctx.rotate(c.r); ctx.shadowColor = c.c; ctx.shadowBlur = 8; ctx.fillStyle = c.c; ctx.fillRect(-4 * s.dpr, -2 * s.dpr, 8 * s.dpr, 4 * s.dpr); ctx.restore(); }
 }
 
@@ -1516,7 +1527,7 @@ addEventListener("keydown", e => {
   if (k === "e" && (typed.endsWith("awe") || typed === "awesome" || typed === "")) return; // typing "awesome" must not open things
   if ((k === "e" || k === "enter" || k === " ") && goonFirst() && document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); swapBodies(); return; }
   if ((k === "e" || k === "enter" || k === " ") && state.near && document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); openLandmark(state.near); return; }
-  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d"].includes(k)) { e.preventDefault(); state.keys.add(k); }
+  if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "shift"].includes(k)) { e.preventDefault(); state.keys.add(k); }
 });
 addEventListener("keyup", e => { const k = e.key.toLowerCase(); state.keys.delete(k); if (mini.keys) mini.keys(k, false); });
 addEventListener("blur", () => state.keys.clear());
@@ -2677,7 +2688,8 @@ function playerCardHTML() {
   </div></div>`;
 }
 function openPlayerCard() {
-  panel("Player card", DATA.name, playerCardHTML() + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
+  const coarse = matchMedia("(pointer: coarse)").matches && !reduceMotion;
+  panel("Player card", DATA.name, playerCardHTML() + (coarse ? `<p class="pc-tilt-hint" id="pcTiltHint">Drag the card to tilt it${"DeviceOrientationEvent" in window ? `, or <button class="btn" id="pcTiltBtn">Tilt with your phone</button>` : "."}</p>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
   $("panel").classList.add("pc-mode"); sfx("attach");
   $("pcClassic").onclick = () => { closePanel(); showClassic(); };
   const card = $("pcard"); if (reduceMotion) return;
@@ -2705,8 +2717,17 @@ function openPlayerCard() {
       };
       addEventListener("deviceorientation", pcMotion.handler);
     };
-    if (typeof DeviceOrientationEvent.requestPermission === "function") DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") listen(); }).catch(() => {});
-    else listen();
+    const ask = () => {
+      const hint = $("pcTiltHint");
+      if (typeof DeviceOrientationEvent.requestPermission === "function")
+        DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") { listen(); if (hint) hint.textContent = "Tilt your phone, or drag the card."; } else if (hint) hint.textContent = "Motion access was declined, so drag the card to tilt it."; })
+          .catch(() => { if (hint) hint.textContent = "Drag the card to tilt it (this browser blocks motion access here)."; });
+      else { listen(); if (hint) hint.textContent = "Tilt your phone, or drag the card."; }
+      // no motion data (e.g. inside an embedded preview, or no sensor): say so instead of failing silently
+      setTimeout(() => { if (!pcMotion.on && $("pcTiltHint") && card.isConnected) $("pcTiltHint").textContent = "No motion data here (some browsers and embedded previews block it), so drag the card to tilt it."; }, 1800);
+    };
+    $("pcTiltBtn")?.addEventListener("click", ask);
+    if (typeof DeviceOrientationEvent.requestPermission !== "function") ask(); // Android: no prompt needed, start right away
   }
 }
 const pcMotion = { on: false, base: null, handler: null };
@@ -3128,7 +3149,7 @@ function ftueTick(dt) {
 function useReader() {
   if (state.carry === PASS) {
     state.carry = null; ftue.readerT = 1; sfx("attach"); hop();
-    setTimeout(() => { sfx("powerup"); ftue.step = 4; state.doorJustOpened = false; renderObjectives();
+    setTimeout(() => { sfx("powerup"); ftue.step = 4; state.doorJustOpened = false; state.shake = 0.3; renderObjectives();
       for (let i = 0; i < 26; i++) state.particles.push({ x: W - 40 + Math.random() * 20, y: DOOR.y + Math.random() * DOOR.h, life: 0.8 });
       ftueSay("Door unlocked! Every room has one thing to see, and its door opens once you've seen it. Walk through →"); }, reduceMotion ? 0 : 450);
     return;
@@ -3233,6 +3254,7 @@ function machineUse() { if (state.carry) insertCassette(); else openRack(); }
 function insertCassette() {
   const c = state.carry; if (!c) return;
   state.carry = null; mach.anim = { c, t: 0 }; mach.loaded = c; sfx("attach");
+  setTimeout(() => { state.shake = 0.35; state.flash = reduceMotion ? 0 : 0.5; sfx("powerup"); }, reduceMotion ? 0 : 600);
   state.transit = true; state.target = null; state.path = [];
   setTimeout(() => { state.transit = false; mach.anim = null; playCassette(c); }, reduceMotion ? 120 : 950);
 }
@@ -3296,6 +3318,88 @@ function drawRack(l, t) {
 function drawCarried(x, y) {
   const c = state.carry; rect(x - 10, y - 8, 20, 13, "#221a52");
   glow(c.color, 10, () => rect(x - 8, y - 6, 16, 4, c.color)); rect(x - 6, y, 3, 3, "#cfc8ff"); rect(x + 3, y, 3, 3, "#cfc8ff");
+}
+
+
+/* ---------- Polish: decor, posters, mailbox, Orbi's idle facts, juice ---------- */
+const POSTERS = {}; // real game art on the walls
+["img/sorry-world.jpg", "img/orange.jpg", "img/pizza.jpg", "img/jessika.jpg", "img/vision.jpg", "img/brovenger-play.jpg"].forEach(src => { const im = new Image(); im.src = src; POSTERS[src] = im; });
+const WALL_ART = { // on the open wall between the windows, clear of the HUD in the top corners
+  lobby: [[172, "img/vision.jpg", "#22e6ff"], [600, "img/sorry-world.jpg", "#ff3ea5"]],
+  about: [[600, "img/orange.jpg", "#ff8a3d"]],
+  skills: [[172, "img/brovenger-play.jpg", "#7dff9a"], [600, "img/jessika.jpg", "#a46bff"]],
+  arcade: [[172, "img/pizza.jpg", "#ffe14d"], [600, "img/sorry-world.jpg", "#ff3ea5"]]
+};
+function poster(x, src, c, t) {
+  const y = 20, w = 84, h = 56, im = POSTERS[src];
+  rect(x - 3, y - 3, w + 6, h + 6, "#0b0820");
+  if (im && im.complete && im.naturalWidth) {
+    const r = Math.max(w / im.naturalWidth, h / im.naturalHeight), sw = w / r, sh = h / r;
+    ctx.globalAlpha = 0.9; ctx.drawImage(im, (im.naturalWidth - sw) / 2, (im.naturalHeight - sh) / 2, sw, sh, x, y, w, h); ctx.globalAlpha = 1;
+  } else rect(x, y, w, h, "#1b1440");
+  neonRect(x - 1.5, y - 1.5, w + 3, h + 3, c, 1.5, 10);
+}
+function drawWallDecor(room, t) {
+  for (const [x, src, c] of WALL_ART[room.id] || []) poster(x, src, c, t);
+}
+function drawFloorDecor(room, t) {
+  if (room.id === "about") {
+    // couch
+    underglow(135, 562, 80, GLOW.pink, 0.2);
+    rect(70, 520, 130, 16, "#3a1f63"); rect(70, 534, 130, 22, "#4a2a8a"); rect(64, 524, 12, 34, "#3a1f63"); rect(194, 524, 12, 34, "#3a1f63");
+    glow("#ff3ea5", 8, () => rect(76, 532, 118, 2, "#ff3ea5"));
+    rect(92, 526, 22, 10, "#ff9fd2"); rect(150, 526, 22, 10, "#9ff4ff");
+    // floor lamp
+    rect(229, 470, 3, 86, "#2a1f5c"); rect(222, 552, 16, 6, "#2a1f5c");
+    glow("#ffe9b0", 22, () => { ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.moveTo(218, 478); ctx.lineTo(242, 478); ctx.lineTo(236, 462); ctx.lineTo(224, 462); ctx.closePath(); ctx.fill(); });
+    underglow(230, 520, 60, "rgba(255,233,176,ALPHA)", 0.12);
+  } else if (room.id === "skills") {
+    // neon tool glyphs orbiting the shrine
+    const cx = 480, cy = 268, glyphs = [["{ }", "#22e6ff"], ["C#", "#a46bff"], ["Go", "#7dff9a"], ["⚙", "#ffe14d"], ["▶", "#ff3ea5"], ["AI", "#22e6ff"]];
+    glyphs.forEach(([g, c], i) => {
+      const a = (reduceMotion ? 0 : t * 0.5) + i * Math.PI * 2 / glyphs.length, x = cx + Math.cos(a) * 118, y = cy + Math.sin(a) * 52;
+      ctx.globalAlpha = 0.55 + 0.35 * (Math.sin(a) + 1) / 2;
+      neonText(g, x, y, c, 18, 12); ctx.globalAlpha = 1;
+    });
+  } else if (room.id === "arcade") {
+    // two spare cabinets on the right, a jukebox on the left
+    [[112, "#ff3ea5"], [158, "#22e6ff"]].forEach(([x, c], i) => {
+      const y = 190, w = 40, h = 86; underglow(x + w / 2, y + h, 34, toGlow(c), 0.22);
+      rect(x, y, w, h, "#0c0a1e"); rect(x + 2, y + 2, w - 4, h - 4, shade(c, -0.8)); glow(c, 10, () => rect(x + 4, y + 4, w - 8, 8, c));
+      rect(x + 6, y + 16, w - 12, 24, "#03030c");
+      if (!reduceMotion) { const ph = (t * 30 + i * 17) % 20; glow(c, 6, () => rect(x + 9 + ph % (w - 22), y + 24 + (i ? 6 : 0), 6, 4, c)); }
+      rect(x + 4, y + 46, w - 8, 10, "#15122e"); neonRect(x + 1, y + 1, w - 2, h - 2, c, 1, 8);
+    });
+    const jx = 34, jy = 462, jw = 52, jh = 70; underglow(jx + jw / 2, jy + jh, 40, GLOW.yellow, 0.25);
+    rect(jx, jy + 12, jw, jh - 12, "#1b1440"); ctx.fillStyle = "#1b1440"; ctx.beginPath(); ctx.arc(jx + jw / 2, jy + 16, jw / 2, Math.PI, 0); ctx.fill();
+    glow("#ffe14d", 12, () => { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jx + jw / 2, jy + 16, jw / 2 - 4, Math.PI, 0); ctx.stroke(); });
+    for (let i = 0; i < 4; i++) { const hgt = reduceMotion ? 8 : 4 + Math.abs(Math.sin(t * 6 + i * 1.3)) * 14; glow(i % 2 ? "#ff3ea5" : "#22e6ff", 8, () => rect(jx + 10 + i * 9, jy + 46 - hgt, 6, hgt, i % 2 ? "#ff3ea5" : "#22e6ff")); }
+    rect(jx + 6, jy + 50, jw - 12, 12, "#0c0a1e");
+  }
+}
+function openMailbox() {
+  panel("Arcade · Mailbox", "Say hello", `${R.contact()}<p class="psst">Thanks for playing all the way to the arcade.</p>`, { noNext: true });
+  unlock("curious");
+}
+const FACTS = [
+  "Fun fact: Ritik moved 600+ RPG Maker objects into Unity in 3 days instead of the planned 2 weeks, using tools he wrote.",
+  "Fun fact: Pizza Tycoon ran at about 10 FPS on Switch until Ritik's NPC culling took it to 25–27 FPS. Try its cassette in the arcade.",
+  "Fun fact: Ritik cut Sorry! World's Android cold start from 9.8 s to 6.4 s.",
+  "Fun fact: Ritik published two AI skills company-wide at Gameberry Labs: android-perf-doctor and foreman.",
+  "Fun fact: I'm from Vision, Ritik's solo jam game. Somewhere in the arcade there's a level where you can help my friends escape.",
+  "Psst: hold Shift to run. And some secrets in here only show up if you poke around.",
+  "Fun fact: Ritik has shipped on Nintendo Switch, PlayStation, Xbox, PC, iOS and Android."
+];
+let factI = 0, lastFactAt = -1e9;
+function polishTick(dt) {
+  const s = state;
+  if (s.shake > 0) s.shake = Math.max(0, s.shake - dt);
+  if (s.flash > 0) s.flash = Math.max(0, s.flash - dt * 2);
+  if (!s.started || s.paused || s.transit || ftue.step < 4 || lights.on || sw.on || farm.on) { s.idle = 0; return; }
+  s.idle = s.moving || s.target ? 0 : s.idle + dt;
+  if (s.idle > 22 && $("guide").hidden && performance.now() - lastFactAt > 45000) {
+    lastFactAt = performance.now(); s.idle = 0; say(FACTS[factI++ % FACTS.length], 9000); hop();
+  }
 }
 
 /* ---------- Keep progress across live updates ---------- */

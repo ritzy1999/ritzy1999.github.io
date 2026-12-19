@@ -2689,7 +2689,7 @@ function playerCardHTML() {
 function openPlayerCard() {
   const phone = matchMedia("(pointer: coarse)").matches && !reduceMotion && "DeviceOrientationEvent" in window;
   const needsAsk = phone && typeof DeviceOrientationEvent.requestPermission === "function"; // iPhone: only a direct tap can ask
-  panel("Player card", DATA.name, playerCardHTML() + (phone ? `<p class="pc-tilt-hint" id="pcTiltHint">${needsAsk ? `<button class="btn" id="pcTiltBtn">Tilt with your phone</button>` : "Tilt your phone to tilt the card."}</p>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
+  panel("Player card", DATA.name, playerCardHTML() + (phone ? `<p class="pc-tilt-hint" id="pcTiltHint">Tilt your phone to tilt the card.</p>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
   $("panel").classList.add("pc-mode"); sfx("attach");
   $("pcClassic").onclick = () => { closePanel(); showClassic(); };
   const card = $("pcard"); if (reduceMotion) return;
@@ -2715,11 +2715,15 @@ function openPlayerCard() {
     // no motion data (no sensor, or an embedded preview that blocks it): say so instead of failing silently
     setTimeout(() => { if (!pcMotion.on && card.isConnected) hint("No motion data here: some browsers and embedded previews block the sensor. Try the site directly on your phone."); }, 1800);
   };
-  if (needsAsk) $("pcTiltBtn").addEventListener("click", () => {
-    DeviceOrientationEvent.requestPermission()
-      .then(r => { if (r === "granted") { hint("Tilt your phone to tilt the card."); listen(); } else hint("Motion access was declined. Allow it in Safari's settings to tilt the card."); })
-      .catch(() => hint("This browser blocks motion access here."));
-  });
+  const ask = fallback => DeviceOrientationEvent.requestPermission()
+    .then(r => { if (r === "granted") { hint("Tilt your phone to tilt the card."); listen(); } else hint("Motion access was declined. Allow it in Safari's settings to tilt the card."); })
+    .catch(() => { // the browser refused to show the prompt (not counted as a tap): offer a button that is one
+      if (!fallback) return hint("This browser blocks motion access here.");
+      const h = $("pcTiltHint"); if (!h) return;
+      h.innerHTML = '<button class="btn" id="pcTiltBtn">Allow tilt with your phone</button>';
+      $("pcTiltBtn").addEventListener("click", () => ask(false));
+    });
+  if (needsAsk) ask(true); // iPhone: the tap that opened the card lets Safari show its permission popup right away
   else listen(); // Android: no prompt needed
 }
 const pcMotion = { on: false, base: null, handler: null };

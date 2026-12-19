@@ -524,7 +524,6 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   body #guide p { font-size: 13px; }
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
-@media (pointer: coarse) { #pcard { touch-action: none; } }
 .pc-tilt-hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 0; }
 .pc-tilt-hint .btn { padding: 4px 10px; font-size: 13px; margin-left: 4px; }
 #guide .guide-skip { pointer-events: auto; margin-top: 8px; padding: 4px 10px; font-size: 12px; }
@@ -2688,47 +2687,40 @@ function playerCardHTML() {
   </div></div>`;
 }
 function openPlayerCard() {
-  const coarse = matchMedia("(pointer: coarse)").matches && !reduceMotion;
-  panel("Player card", DATA.name, playerCardHTML() + (coarse ? `<p class="pc-tilt-hint" id="pcTiltHint">Drag the card to tilt it${"DeviceOrientationEvent" in window ? `, or <button class="btn" id="pcTiltBtn">Tilt with your phone</button>` : "."}</p>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
+  const phone = matchMedia("(pointer: coarse)").matches && !reduceMotion && "DeviceOrientationEvent" in window;
+  const needsAsk = phone && typeof DeviceOrientationEvent.requestPermission === "function"; // iPhone: only a direct tap can ask
+  panel("Player card", DATA.name, playerCardHTML() + (phone ? `<p class="pc-tilt-hint" id="pcTiltHint">${needsAsk ? `<button class="btn" id="pcTiltBtn">Tilt with your phone</button>` : "Tilt your phone to tilt the card."}</p>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
   $("panel").classList.add("pc-mode"); sfx("attach");
   $("pcClassic").onclick = () => { closePanel(); showClassic(); };
   const card = $("pcard"); if (reduceMotion) return;
   const tilt = (x, y, amt = 10) => { x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
     card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * amt}deg) rotateX(${(0.5 - y) * amt}deg)`; card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%"); };
-  const fromPointer = e => { const r = card.getBoundingClientRect(); tilt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height, e.pointerType === "touch" ? 16 : 10); };
-  let dragging = false;
-  card.addEventListener("pointermove", e => { if (e.pointerType === "mouse" || dragging) fromPointer(e); });
+  // desktop: follow the mouse
+  card.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const r = card.getBoundingClientRect(); tilt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
   card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") card.style.transform = ""; });
-  // touch: drag a finger across the card to tilt it
-  card.addEventListener("pointerdown", e => { if (e.pointerType === "mouse") return; dragging = true; card.style.transition = "none"; try { card.setPointerCapture(e.pointerId); } catch {} fromPointer(e); });
-  const release = () => { if (!dragging) return; dragging = false; card.style.transition = ""; if (!pcMotion.on) card.style.transform = ""; };
-  card.addEventListener("pointerup", release); card.addEventListener("pointercancel", release);
-  // phones: tilt the phone itself (iPhone asks once; this runs inside the tap that opened the card)
-  if (matchMedia("(pointer: coarse)").matches && "DeviceOrientationEvent" in window) {
-    pcMotion.base = null;
-    const listen = () => {
-      if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler);
-      pcMotion.handler = e => {
-        if (!card.isConnected || $("panelWrap").hidden) { removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; return; }
-        if (e.gamma == null || dragging) return;
-        if (!pcMotion.base) pcMotion.base = { b: e.beta, g: e.gamma };
-        pcMotion.on = true;
-        tilt(0.5 + Math.max(-1, Math.min(1, (e.gamma - pcMotion.base.g) / 25)) / 2, 0.5 + Math.max(-1, Math.min(1, (e.beta - pcMotion.base.b) / 25)) / 2, 18);
-      };
-      addEventListener("deviceorientation", pcMotion.handler);
+  if (!phone) return;
+  // phones: tilt the phone itself (gyro)
+  const hint = txt => { const h = $("pcTiltHint"); if (h) h.textContent = txt; };
+  pcMotion.base = null; pcMotion.on = false;
+  const listen = () => {
+    if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler);
+    pcMotion.handler = e => {
+      if (!card.isConnected || $("panelWrap").hidden) { removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; return; }
+      if (e.gamma == null || e.beta == null) return;
+      if (!pcMotion.base) pcMotion.base = { b: e.beta, g: e.gamma }; // however the phone is held when the card opens counts as level
+      if (!pcMotion.on) { pcMotion.on = true; hint("Tilt your phone to tilt the card."); }
+      tilt(0.5 + Math.max(-1, Math.min(1, (e.gamma - pcMotion.base.g) / 25)) / 2, 0.5 + Math.max(-1, Math.min(1, (e.beta - pcMotion.base.b) / 25)) / 2, 18);
     };
-    const ask = () => {
-      const hint = $("pcTiltHint");
-      if (typeof DeviceOrientationEvent.requestPermission === "function")
-        DeviceOrientationEvent.requestPermission().then(r => { if (r === "granted") { listen(); if (hint) hint.textContent = "Tilt your phone, or drag the card."; } else if (hint) hint.textContent = "Motion access was declined, so drag the card to tilt it."; })
-          .catch(() => { if (hint) hint.textContent = "Drag the card to tilt it (this browser blocks motion access here)."; });
-      else { listen(); if (hint) hint.textContent = "Tilt your phone, or drag the card."; }
-      // no motion data (e.g. inside an embedded preview, or no sensor): say so instead of failing silently
-      setTimeout(() => { if (!pcMotion.on && $("pcTiltHint") && card.isConnected) $("pcTiltHint").textContent = "No motion data here (some browsers and embedded previews block it), so drag the card to tilt it."; }, 1800);
-    };
-    $("pcTiltBtn")?.addEventListener("click", ask);
-    if (typeof DeviceOrientationEvent.requestPermission !== "function") ask(); // Android: no prompt needed, start right away
-  }
+    addEventListener("deviceorientation", pcMotion.handler);
+    // no motion data (no sensor, or an embedded preview that blocks it): say so instead of failing silently
+    setTimeout(() => { if (!pcMotion.on && card.isConnected) hint("No motion data here: some browsers and embedded previews block the sensor. Try the site directly on your phone."); }, 1800);
+  };
+  if (needsAsk) $("pcTiltBtn").addEventListener("click", () => {
+    DeviceOrientationEvent.requestPermission()
+      .then(r => { if (r === "granted") { hint("Tilt your phone to tilt the card."); listen(); } else hint("Motion access was declined. Allow it in Safari's settings to tilt the card."); })
+      .catch(() => hint("This browser blocks motion access here."));
+  });
+  else listen(); // Android: no prompt needed
 }
 const pcMotion = { on: false, base: null, handler: null };
 $("namecard").addEventListener("click", () => { if (state.started && !state.paused) openPlayerCard(); });

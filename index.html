@@ -529,8 +529,11 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
   body #guide p { font-size: 13px; }
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
 }
-.pc-tilt-hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 0; }
-.pc-tilt-hint .btn { padding: 4px 10px; font-size: 13px; margin-left: 4px; }
+.pc-tilt-hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 0; display: flex; flex-wrap: wrap; gap: 6px 8px; align-items: center; justify-content: center; }
+.pc-tilt-hint .btn { padding: 4px 10px; font-size: 12px; margin: 0; }
+.linkish { background: none; border: 0; padding: 0; font: inherit; font-size: 12px; color: var(--cyan); text-decoration: underline; text-underline-offset: 2px; cursor: pointer; }
+.pc-tilt-help { flex-basis: 100%; margin: 2px 0 0; font-size: 12px; line-height: 1.45; text-align: left; color: var(--muted); }
+.pc-tilt-help b { color: #fff; }
 #guide .guide-skip { pointer-events: auto; margin-top: 8px; padding: 4px 10px; font-size: 12px; }
 .rotate-card { width: min(360px, 100%); padding: 26px 22px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
 .rotate-card h1 { margin: 6px 0 0; font-size: 26px; }
@@ -554,6 +557,59 @@ body.obj-open #stick { visibility: hidden; }
   body #guide .guide-orb { width: 22px; height: 22px; }
 }
 @media (pointer: coarse) and (orientation: portrait) { body #guide { left: 12px; right: 12px; width: auto; transform: none; } }
+/* Player card on short landscape screens: two columns so it fits without scrolling */
+.pc-col { display: contents; }
+.pc-top { order: 0; } .pc-hero { order: 1; } .pc-rank { order: 2; } .pc-stats { order: 3; } .pc-mains { order: 4; } .pc-abilities { order: 5; } .pc-foot { order: 6; }
+@media (max-height: 500px) and (min-width: 560px) {
+  .card.pc-mode { width: min(820px, 100%); position: relative; }
+  .card.pc-mode .card-head { position: absolute; top: 0; right: 0; z-index: 5; padding: 2px; }
+  .card.pc-mode .card-head .close { width: 30px; height: 30px; font-size: 13px; }
+  .card.pc-mode .card-body { padding: 4px 6px 4px; gap: 6px; display: flex; flex-direction: column; }
+  .pcard { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); column-gap: 16px; row-gap: 6px; padding: 10px 14px; align-items: start; }
+  .pc-top { grid-column: 1 / -1; padding-right: 34px; font-size: 11px; }
+  .pc-col { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+  .pc-col > * { order: 0; }
+  #panelWrap:has(.pc-mode) { padding-top: calc(6px + env(safe-area-inset-top, 0px)); padding-bottom: calc(6px + env(safe-area-inset-bottom, 0px)); }
+  .card.pc-mode .card-body { flex-direction: row; flex-wrap: wrap; align-items: center; justify-content: space-between; row-gap: 6px; }
+  .card.pc-mode .pcard-wrap { flex: 1 0 100%; }
+  .card.pc-mode .pc-tilt-hint { flex: 1 1 auto; text-align: left; padding-left: 4px; }
+  .card.pc-mode .pc-actions { flex: 0 0 auto; }
+  .pc-foot { display: none; }
+  .pc-hero { grid-template-columns: 70px minmax(0, 1fr); gap: 10px; } .pc-portrait { width: 70px; height: 70px; }
+  .pc-level { width: 32px; height: 35px; right: -6px; bottom: -6px; } .pc-level b { font-size: 12px; } .pc-level small { font-size: 7px; }
+  .pc-name { font-size: 18px; } .pc-tag { font-size: 12px; margin-top: 2px; } .pc-title { margin-top: 4px; font-size: 11px; padding: 2px 7px; }
+  .pc-badge { margin-top: 4px; font-size: 11px; }
+  .pc-rank { grid-template-columns: 38px 1fr; gap: 10px; padding: 6px 8px; } .pc-emblem { width: 30px; height: 30px; margin: 4px; } .pc-emblem span { font-size: 10px; }
+  .pc-rank small, .pc-mains small { font-size: 9px; } .pc-rank b { font-size: 14px; line-height: 1.2; } .pc-rank span { font-size: 12px; }
+  .pc-stats { gap: 4px; } .pc-stats div { padding: 3px 4px; } .pc-stats b { font-size: 15px; } .pc-stats small { font-size: 8.5px; line-height: 1.1; display: block; }
+  .pc-mains { gap: 4px; } .pc-mains small { width: auto; margin-right: 4px; } .pc-mains span { padding: 2px 7px; font-size: 12px; }
+  .pc-abilities { gap: 5px; }
+  .pc-ab { grid-template-columns: 28px 1fr; gap: 8px; align-items: start; } .pc-key { width: 26px; height: 26px; font-size: 11px; } .pc-key.ult { font-size: 8px; }
+  .pc-abilities { gap: 4px; }
+  .pc-ab b { font-size: 12.5px; line-height: 1.2; } .pc-ab small { display: block; font-size: 10.5px; line-height: 1.25; }
+  .pc-tilt-hint { margin: 0; font-size: 12px; }
+  .pc-actions { margin: 0; gap: 8px; } .pc-actions .btn { padding: 5px 12px; font-size: 13px; }
+}
+* { -webkit-tap-highlight-color: transparent; }
+canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+#game:focus, #game:focus-visible { outline: none; }
+/* Info panels on landscape phones: use the width, keep the header and next step in reach */
+@media (pointer: coarse) and (max-height: 500px) {
+  #panelWrap { padding: calc(6px + env(safe-area-inset-top, 0px)) max(10px, env(safe-area-inset-right, 0px)) calc(6px + env(safe-area-inset-bottom, 0px)) max(10px, env(safe-area-inset-left, 0px)); }
+  .card:not(.pc-mode) { width: min(900px, 100%); }
+  .card:not(.pc-mode) .card-head { position: sticky; top: 0; z-index: 4; padding: 8px 12px 6px 16px; background: linear-gradient(180deg, rgba(26,18,64,0.99) 75%, rgba(26,18,64,0.85)); align-items: center; }
+  .card:not(.pc-mode) .card-head .kicker { font-size: 10.5px; }
+  .card:not(.pc-mode) h1 { font-size: 20px; margin-top: 2px; }
+  .card .close { width: 32px; height: 32px; }
+  .card:not(.pc-mode) .card-body { padding: 6px 16px 10px; gap: 10px; font-size: 14px; }
+  .card-body .lede { font-size: 15px; }
+  .shot-img, .shot { max-height: 46vh; object-fit: cover; width: 100%; }
+  .next-row { position: sticky; bottom: -10px; z-index: 3; margin: 0 -16px -10px; padding: 8px 16px 10px; background: linear-gradient(0deg, rgba(9,9,28,0.99) 70%, rgba(9,9,28,0.8)); }
+  .about-tabs { top: 44px; }
+  #achToast { width: min(250px, 40vw); padding: 6px 10px; gap: 8px; grid-template-columns: 30px 1fr; top: calc(6px + env(safe-area-inset-top, 0px)); }
+  #achToast .ach-icon, #achToast > div:first-child { width: 30px; height: 30px; }
+  #achToast strong { font-size: 14px; } #achToast span { font-size: 11px; } #achToast small { font-size: 9px; }
+}
 </style>
 
 
@@ -1432,7 +1488,7 @@ $("prompt").addEventListener("click", () => { if (goonFirst()) swapBodies(); els
 /* ---------- Panels ---------- */
 let lastFocus = null;
 function panel(kicker, title, body, opts = {}) {
-  $("panel").classList.remove("pc-mode");
+  $("panel").classList.remove("pc-mode"); $("panel").style.zoom = "";
   $("panelKicker").textContent = kicker; $("panelTitle").textContent = title;
   const next = nextStep(), doneN = OBJECTIVES.filter(objDone).length;
   const nextRow = opts.noNext ? "" : next
@@ -2761,22 +2817,28 @@ const PC = {
 function playerCardHTML() {
   return `<div class="pcard-wrap"><div class="pcard" id="pcard">
     <div class="pc-top"><span>Player card</span><span>#RKS·${PC.since}</span></div>
+    <div class="pc-col">
     <div class="pc-hero">
       <div class="pc-portrait"><img src="img/ritik.jpg" alt="Portrait of ${esc(DATA.name)}"><div class="pc-level" title="Years of experience"><b>4+</b><small>YRS</small></div></div>
       <div class="pc-id"><div class="pc-name">${esc(DATA.name)}</div><div class="pc-tag">${esc(PC.tag)}</div><div class="pc-title">${esc(PC.title)}</div>${crowned ? '<div class="pc-badge">★ Secret hunter</div>' : ""}</div>
     </div>
     <div class="pc-rank"><div class="pc-emblem"><span>GD2</span></div><div><small>Current rank</small><b>Game Developer 2</b><span>Gameberry Labs · Bengaluru</span></div></div>
-    <div class="pc-stats">${PC.stats.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
     <div class="pc-mains"><small>Mains</small>${PC.mains.map(m => `<span>${esc(m)}</span>`).join("")}</div>
+    </div><div class="pc-col">
+    <div class="pc-stats">${PC.stats.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
     <div class="pc-abilities">${PC.abilities.map(([k, n, d]) => `<div class="pc-ab"><span class="pc-key ${k === "ULT" ? "ult" : ""}">${k}</span><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`).join("")}</div>
+    </div>
     <div class="pc-foot">Specialties: console porting · optimization · tools</div>
   </div></div>`;
 }
 function openPlayerCard() {
   const phone = matchMedia("(pointer: coarse)").matches && !reduceMotion && "DeviceOrientationEvent" in window;
   const needsAsk = phone && typeof DeviceOrientationEvent.requestPermission === "function"; // iPhone: only a direct tap can ask
-  panel("Player card", DATA.name, playerCardHTML() + (phone ? `<p class="pc-tilt-hint" id="pcTiltHint">Tilt your phone to tilt the card.</p>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
-  $("panel").classList.add("pc-mode"); sfx("attach");
+  const tiltOff = (() => { try { return localStorage.getItem(TILT_KEY) === "off"; } catch { return false; } })();
+  panel("Player card", DATA.name, playerCardHTML() + (phone ? `<div class="pc-tilt-hint" id="pcTiltHint"><span id="pcTiltMsg">${tiltOff ? "Tilt is off." : "Tilt your phone to tilt the card."}</span>
+      <button class="btn" id="pcTiltToggle">${tiltOff ? "Turn tilt on" : "Turn tilt off"}</button><button class="linkish" id="pcTiltHelp" aria-expanded="false">How to reset</button>
+      <p class="pc-tilt-help" id="pcTiltHelpText" hidden>The switch stops this site using the motion sensor right away. To reset your browser's own answer: <b>iPhone (Safari):</b> Settings → Safari (newer iOS: Settings → Apps → Safari) → Advanced → Website Data, then remove this site. <b>Android (Chrome):</b> tap the icon left of the address bar → Permissions or Site settings → Motion sensors.</p></div>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
+  $("panel").classList.add("pc-mode"); sfx("attach"); fitPlayerCard(); requestAnimationFrame(fitPlayerCard);
   $("pcClassic").onclick = () => { closePanel(); showClassic(); };
   const card = $("pcard"); if (reduceMotion) return;
   const tilt = (x, y, amt = 10) => { x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
@@ -2786,7 +2848,10 @@ function openPlayerCard() {
   card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") card.style.transform = ""; });
   if (!phone) return;
   // phones: tilt the phone itself (gyro)
-  const hint = txt => { const h = $("pcTiltHint"); if (h) h.textContent = txt; };
+  const hint = txt => { const h = $("pcTiltMsg"); if (h) { h.textContent = txt; fitPlayerCard(); } };
+  const toggleBtn = $("pcTiltToggle");
+  const stop = () => { if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; card.style.transform = ""; };
+  $("pcTiltHelp").addEventListener("click", e => { const t = $("pcTiltHelpText"); t.hidden = !t.hidden; e.currentTarget.setAttribute("aria-expanded", String(!t.hidden)); fitPlayerCard(); });
   pcMotion.base = null; pcMotion.on = false;
   const listen = () => {
     if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler);
@@ -2799,20 +2864,34 @@ function openPlayerCard() {
     };
     addEventListener("deviceorientation", pcMotion.handler);
     // no motion data (no sensor, or an embedded preview that blocks it): say so instead of failing silently
-    setTimeout(() => { if (!pcMotion.on && card.isConnected) hint("No motion data here: some browsers and embedded previews block the sensor. Try the site directly on your phone."); }, 1800);
+    setTimeout(() => { if (!pcMotion.on && pcMotion.handler && card.isConnected) hint("No motion data here: some browsers and embedded previews block the sensor."); }, 1800);
   };
   const ask = fallback => DeviceOrientationEvent.requestPermission()
-    .then(r => { if (r === "granted") { hint("Tilt your phone to tilt the card."); listen(); } else hint("Motion access was declined. Allow it in Safari's settings to tilt the card."); })
-    .catch(() => { // the browser refused to show the prompt (not counted as a tap): offer a button that is one
+    .then(r => { if (r === "granted") { hint("Tilt your phone to tilt the card."); listen(); } else hint("Motion access was declined. See How to reset to allow it again."); })
+    .catch(() => { // the browser refused to show the prompt (not counted as a tap): the switch below is a real tap
       if (!fallback) return hint("This browser blocks motion access here.");
-      const h = $("pcTiltHint"); if (!h) return;
-      h.innerHTML = '<button class="btn" id="pcTiltBtn">Allow tilt with your phone</button>';
-      $("pcTiltBtn").addEventListener("click", () => ask(false));
+      hint("Tap Allow tilt to use your phone's motion sensor."); toggleBtn.textContent = "Allow tilt"; pcMotion.needTap = true;
     });
-  if (needsAsk) ask(true); // iPhone: the tap that opened the card lets Safari show its permission popup right away
-  else listen(); // Android: no prompt needed
+  const start = fallback => { if (needsAsk) ask(fallback); else listen(); }; // iPhone asks (popup); Android needs no prompt
+  toggleBtn.addEventListener("click", () => {
+    const turnOn = toggleBtn.textContent !== "Turn tilt off";
+    try { localStorage.setItem(TILT_KEY, turnOn ? "on" : "off"); } catch {}
+    if (turnOn) { toggleBtn.textContent = "Turn tilt off"; pcMotion.needTap = false; hint("Tilt your phone to tilt the card."); start(false); }
+    else { stop(); toggleBtn.textContent = "Turn tilt on"; hint("Tilt is off."); }
+    fitPlayerCard();
+  });
+  if (!tiltOff) start(true); // the tap that opened the card lets iPhone show its permission popup right away
 }
-const pcMotion = { on: false, base: null, handler: null };
+const pcMotion = { on: false, base: null, handler: null, needTap: false };
+const TILT_KEY = "rks-tilt-v1";
+// Scale the card down a little when it's just too tall for the screen (short landscape phones); otherwise it scrolls
+function fitPlayerCard() {
+  const c = $("panel"); if (!c.classList.contains("pc-mode")) return;
+  c.style.zoom = ""; const wrap = $("panelWrap"), cs = getComputedStyle(wrap);
+  const avail = wrap.clientHeight - parseFloat(cs.paddingTop) - parseFloat(cs.paddingBottom), need = c.scrollHeight;
+  if (need > avail + 1) { const k = avail / need; if (k >= 0.8) c.style.zoom = String(Math.floor(k * 1000) / 1000); }
+}
+addEventListener("resize", () => { if (!$("panelWrap").hidden) setTimeout(fitPlayerCard, 60); });
 $("namecard").addEventListener("click", () => { if (state.started && !state.paused) openPlayerCard(); });
 $("namecard").addEventListener("keydown", e => { if ((e.key === "Enter" || e.key === " ") && state.started && !state.paused) { e.preventDefault(); openPlayerCard(); } });
 

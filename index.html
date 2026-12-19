@@ -271,6 +271,11 @@ html { overflow: hidden; }
 #demoHud p { margin: 0; font-size: 14px; line-height: 1.45; }
 .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 3px; font-size: 14px; }
 .steps li { display: grid; grid-template-columns: 18px 1fr; gap: 8px; align-items: center; }
+.steps li.now { color: #fff; font-weight: 700; background: rgba(255,225,77,0.14); border-radius: 6px; padding: 2px 4px; margin: 0 -4px; box-shadow: inset 2px 0 0 var(--yellow); }
+.steps li.now .box { border-color: var(--yellow); color: var(--yellow); box-shadow: 0 0 8px rgba(255,225,77,0.7); font-size: 9px; }
+.btn.pulse { border-color: var(--yellow); box-shadow: 0 0 0 0 rgba(255,225,77,0.7); animation: btnPulse 1.2s ease-out infinite; }
+@keyframes btnPulse { 0% { box-shadow: 0 0 0 0 rgba(255,225,77,0.75); } 100% { box-shadow: 0 0 0 12px rgba(255,225,77,0); } }
+@media (prefers-reduced-motion: reduce) { .btn.pulse { animation: none; box-shadow: 0 0 12px rgba(255,225,77,0.8); } }
 .steps li.done { color: var(--muted); text-decoration: line-through; text-decoration-color: rgba(163,162,217,0.5); }
 .tool-row { display: flex; gap: 6px; flex-wrap: wrap; }
 .tool { padding: 6px 10px; font-size: 13px; }
@@ -527,6 +532,28 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
 .pc-tilt-hint { text-align: center; color: var(--muted); font-size: 13px; margin: 4px 0 0; }
 .pc-tilt-hint .btn { padding: 4px 10px; font-size: 13px; margin-left: 4px; }
 #guide .guide-skip { pointer-events: auto; margin-top: 8px; padding: 4px 10px; font-size: 12px; }
+.rotate-card { width: min(360px, 100%); padding: 26px 22px 22px; text-align: center; display: flex; flex-direction: column; align-items: center; gap: 10px; }
+.rotate-card h1 { margin: 6px 0 0; font-size: 26px; }
+.rotate-card p { margin: 0; color: var(--muted); }
+.rotate-card .intro-actions { justify-content: center; margin-top: 8px; }
+.rotate-phone { width: 46px; height: 76px; border: 3px solid var(--cyan); border-radius: 10px; box-shadow: 0 0 16px rgba(34,230,255,.5); position: relative; animation: turnPhone 2.4s ease-in-out infinite; margin: 6px 0 10px; }
+.rotate-phone span { position: absolute; left: 50%; bottom: 5px; width: 10px; height: 3px; margin-left: -5px; border-radius: 2px; background: var(--cyan); }
+@keyframes turnPhone { 0%, 25% { transform: rotate(0); } 55%, 100% { transform: rotate(-90deg); } }
+@media (prefers-reduced-motion: reduce) { .rotate-phone { animation: none; transform: rotate(-90deg); } }
+/* Phone layout: keep every panel on screen */
+#guide, #demoHud, #switchHud, #objectives, #namecard { box-sizing: border-box; }
+body.obj-open #stick { visibility: hidden; }
+@media (pointer: coarse) and (max-height: 500px) { /* landscape phones: the whole room fits, panels stay inside the frame */
+  #namecard #hudRole { display: none; }
+  body #demoHud, body #switchHud { top: calc(68px + env(safe-area-inset-top, 0px)); bottom: auto; width: min(330px, 44vw); max-height: calc(100dvh - 80px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px)); overflow: auto; padding: 10px 40px 10px 12px; gap: 6px; }
+  #demoHud p, #switchHud p { font-size: 12.5px; line-height: 1.4; }
+  .steps { font-size: 12px; gap: 1px; }
+  #demoHud .btn, #switchHud .btn { padding: 6px 10px; font-size: 12px; }
+  #objectives { max-height: calc(100dvh - 64px - 150px - env(safe-area-inset-bottom, 0px)); overflow: auto; }
+  body #guide { padding: 6px 34px 6px 8px; gap: 8px; } body #guide p { font-size: 12px; line-height: 1.35; } body #guide small { font-size: 10px; }
+  body #guide .guide-orb { width: 22px; height: 22px; }
+}
+@media (pointer: coarse) and (orientation: portrait) { body #guide { left: 12px; right: 12px; width: auto; transform: none; } }
 </style>
 
 
@@ -610,6 +637,14 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
     </div>
   </div>
 
+  <div class="overlay" id="rotateWrap" hidden>
+    <div class="card rotate-card" role="dialog" aria-modal="true" aria-labelledby="rotateTitle">
+      <div class="rotate-phone" aria-hidden="true"><span></span></div>
+      <h1 id="rotateTitle">Turn your phone sideways</h1>
+      <p>The studio fits on screen in landscape.</p>
+      <div class="intro-actions"><button class="btn primary" id="rotatePlay">Play in portrait anyway</button><button class="btn" id="rotateClassic">Classic view</button></div>
+    </div>
+  </div>
   <div id="fade" aria-hidden="true"></div>
   <div id="roomCard" aria-live="polite"></div>
   <div class="hud glass" id="guide" hidden><span class="guide-orb" aria-hidden="true"><i></i><i></i></span><div><small id="guideWho">Orbi · your guide</small><p id="guideText"></p><button class="btn guide-skip" id="guideSkip" hidden>Skip tutorial</button></div><button class="close guide-x" id="guideX" aria-label="Hide guide">✕</button></div>
@@ -913,8 +948,8 @@ function resize() {
   state.dpr = Math.min(window.devicePixelRatio || 1, 2);
   canvas.width = Math.round(r.width * state.dpr);
   canvas.height = Math.round(r.height * state.dpr);
-  let s = Math.min(r.width / W, r.height / H);
-  if (s < 0.72) s = Math.max(0.72, Math.min(r.height / H, 1.1)); // on phones, zoom in and follow the player
+  let s = Math.min(r.width / W, r.height / H); // fit the whole room (landscape phones included)
+  if (r.height > r.width && r.width < 700) s = Math.max(s, 0.6); // portrait phones: zoom a little and follow the player
   state.scale = s; state.vw = r.width / s; state.vh = r.height / s;
 }
 // Keep the player in the part of the screen a demo panel doesn't cover (phones only)
@@ -1271,14 +1306,15 @@ function drawLabel(l, t) {
   const seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(o => o.room === ARCADE).every(objDone) : state.visited.has(l.id), near = state.near === l;
   if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) return; // not yet: the tutorial points at one thing at a time
   const top = l.kind === "reader" ? l.y - 4 : l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
-  ctx.font = /\d/.test(L(l)) ? "700 15px 'Atkinson Hyperlegible', system-ui, sans-serif" : "700 15px 'Pixelify Sans', monospace"; // pixel digits read badly ("2" looks like "8")
-  const text = L(l), tw = ctx.measureText(text).width, bw = tw + 20, bx = l.x + l.w / 2 - bw / 2, by = top - 30;
+  const fs = labelSize(15), k = fs / 15;
+  ctx.font = /\d/.test(L(l)) ? `700 ${fs}px 'Atkinson Hyperlegible', system-ui, sans-serif` : `700 ${fs}px 'Pixelify Sans', monospace`; // pixel digits read badly ("2" looks like "8")
+  const text = L(l), tw = ctx.measureText(text).width, bw = tw + 20 * k, bx = l.x + l.w / 2 - bw / 2, by = top - 30 * k;
   const edge = near ? "#ff3ea5" : seen ? "#22e6ff" : "#a46bff";
   ctx.fillStyle = near ? "#ff3ea5" : "rgba(8,6,24,0.9)";
-  glow(edge, near ? 18 : 10, () => { ctx.beginPath(); ctx.roundRect(bx, by, bw, 22, 6); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke(); });
+  glow(edge, near ? 18 : 10, () => { ctx.beginPath(); ctx.roundRect(bx, by, bw, 22 * k, 6); ctx.fill(); ctx.strokeStyle = edge; ctx.lineWidth = 1.5; ctx.stroke(); });
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
-  glow(near ? "#ffffff" : edge, 6, () => { ctx.fillStyle = "#ffffff"; ctx.fillText(text, bx + bw / 2, by + 12); });
-  const mx = bx + bw + 4, my = by + 11;
+  glow(near ? "#ffffff" : edge, 6, () => { ctx.fillStyle = "#ffffff"; ctx.fillText(text, bx + bw / 2, by + 12 * k); });
+  const mx = bx + bw + 4, my = by + 11 * k;
   if (seen) { glow("#22e6ff", 10, () => { ctx.fillStyle = "#22e6ff"; ctx.beginPath(); ctx.arc(mx + 7, my, 8, 0, 7); ctx.fill(); });
     ctx.strokeStyle = "#07081a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(mx + 3, my); ctx.lineTo(mx + 6, my + 3); ctx.lineTo(mx + 11, my - 3); ctx.stroke(); }
   else { const b = reduceMotion ? 0 : Math.sin(t * 5) * 3;
@@ -1335,7 +1371,7 @@ function render(t) {
   landmarks.forEach(l => drawLabel(l, t));
   if (eggs.dev) drawDev();
   ctx.setTransform(1, 0, 0, 1, 0, 0);
-  if (lights.on) drawDarkness();
+  if (lights.on) { drawDarkness(); ctx.setTransform(k, 0, 0, k, -s.cam.x * k, -s.cam.y * k); drawLightsGuide(t); ctx.setTransform(1, 0, 0, 1, 0, 0); }
   const g = ctx.createRadialGradient(canvas.width / 2, canvas.height / 2, canvas.height * 0.3, canvas.width / 2, canvas.height / 2, canvas.height);
   g.addColorStop(0, "rgba(5,3,20,0)"); g.addColorStop(1, "rgba(5,3,20,0.6)");
   ctx.fillStyle = g; ctx.fillRect(0, 0, canvas.width, canvas.height);
@@ -1369,6 +1405,7 @@ $("objList").addEventListener("click", e => {
   goToObjective(o);
   if (COMPACT.matches) $("objectives").dataset.collapsed = "true";
 });
+new MutationObserver(() => document.body.classList.toggle("obj-open", COMPACT.matches && $("objectives").dataset.collapsed === "false")).observe($("objectives"), { attributes: true, attributeFilter: ["data-collapsed"] });
 $("objToggle").addEventListener("click", () => {
   const o = $("objectives"); o.dataset.collapsed = o.dataset.collapsed === "true" ? "false" : "true";
 });
@@ -1494,7 +1531,7 @@ function showClassic() {
   $("classic").querySelectorAll("[data-egg]").forEach(b => b.replaceWith(...b.childNodes));
   $("classic").hidden = false; state.paused = true;
   if (state.started) $("backToGame").focus();
-  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else state.paused = !$("panelWrap").hidden; });
+  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else { state.paused = !$("panelWrap").hidden; checkRotate(); } });
 }
 $("classic").addEventListener("click", e => {
   const c = e.target.closest("[data-copy]"); if (!c) return;
@@ -1506,7 +1543,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
-  enterRoom(0, null); ftueStart();
+  enterRoom(0, null); ftueStart(); checkRotate();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -1744,6 +1781,7 @@ function stopWorldDemos(except) {
   if (except !== "lights" && lights.on) stopLights();
 }
 function runDemo(v) {
+  say(""); // Orbi steps aside so the demo panel has room
   if (v === "dev") { if (!eggs.dev) toggleDev(); return; }
   if (v === "controller") { setPadMode(true); return; }
   if (v === "netsync") { openMini("netsync"); return; }
@@ -1981,21 +2019,25 @@ function updateLightsHud() {
     [found === 3, `Find the 3 orby kids (${found}/3)`],
     [lights.powered, "Power the floating platform with a kid"],
     [lights.island, "Ride it across the pit to the island"],
+    [lights.island && (!on || lights.won), "Take the kid back from the platform"],
     [lights.won, "Lead all 3 kids through the gate"]
   ];
-  $("lightsSteps").innerHTML = steps.map(([d, t]) => `<li class="${d ? "done" : ""}"><span class="box">${d ? "✓" : ""}</span>${esc(t)}</li>`).join("");
+  const cur = steps.findIndex(([d]) => !d);
+  $("lightsSteps").innerHTML = steps.map(([d, t], i) => `<li class="${d ? "done" : i === cur ? "now" : ""}"><span class="box">${d ? "✓" : i === cur ? "▶" : ""}</span>${esc(t)}</li>`).join("");
   $("lightsText").textContent = lights.won
     ? "The orby kids escaped the dying world, and the pit has closed behind them. That's the core loop of Vision, my solo jam game for BYOG 2022. Walk anywhere, or turn the lights back on."
-    : on && lights.plat.riding ? "Crossing the pit in the dark. On the island, take the kid back so the others can find your light."
+    : on && lights.plat.riding ? "Crossing the pit in the dark. Step off onto the island, then press Take the kid back so the others can find your light."
+    : on && lights.island ? "You made it! Now press Take the kid back (or tap the platform): the waiting kids will float over to your light."
     : on ? "The platform is powered: step onto it (or tap it) to ride across. It only moves while you stand on it. You lost most of your vision, and the other kids are waiting by the edge."
     : lights.island && f < 3 ? `Take the kid back from the platform: the waiting kids will float over to your light. ${f}/3 with you.`
     : lights.island ? "Walk into the gate with all 3 kids."
     : found < 3 ? "It's dark. Each orby kid that follows you widens your vision. The exit gate is on the island in the pit."
-    : "All 3 kids found. Stand by the floating platform at the pit's left edge and power it with a kid.";
+    : "All 3 kids found! Follow the glowing trail to the floating platform at the pit's left edge, then press Power the platform.";
   const btn = $("attachBtn");
-  btn.hidden = lights.won;
+  btn.hidden = lights.won || (!on && lights.island); // nothing left to power once you're across
   btn.textContent = on ? "Take the kid back" : "Power the platform";
-  btn.disabled = !on && (!f || !nearPlat());
+  btn.disabled = !on && !f; // away from the platform, the button walks you there first
+  btn.classList.toggle("pulse", (cur === 1 && f > 0) || (cur === 3 && !!on && !lights.plat.riding));
 }
 function togglePlatformOrb() {
   if (!lights.on || lights.won) return;
@@ -2014,8 +2056,11 @@ function togglePlatformOrb() {
 function lightsClick(wx, wy) {
   const p = lights.plat;
   // Tapping the platform walks you onto it; powering it is the panel button (or F)
-  if (wx > p.x - 10 && wx < p.x + p.w + 10 && wy > p.y - 24 && wy < p.y + p.h + 10) {
-    if (!onPlatform()) { walkGrid = null; setDestination({ x: p.x + p.w / 2, y: p.y + p.h / 2 + 4 }, null); }
+  if (wx > p.x - 10 && wx < p.x + p.w + 10 && wy > p.y - 50 && wy < p.y + p.h + 10) {
+    const on = platOrb();
+    if (!on && followers().length && !lights.won) togglePlatformOrb();                         // "Power me"
+    else if (on && lights.island && !p.riding && !onPlatform()) togglePlatformOrb();            // "Take the kid back"
+    else if (!onPlatform()) { walkGrid = null; setDestination({ x: p.x + p.w / 2, y: p.y + p.h / 2 + 4 }, null); } // "Step on"
     return true;
   }
   return false;
@@ -2088,7 +2133,7 @@ function updateLights(dt) {
   } else lights.hintT = 0;
   if (lights.won) lights.winT += dt;
   if (lights.pendingAttach && !s.target) { lights.pendingAttach = false; if (nearPlat()) togglePlatformOrb(); }
-  const btn = $("attachBtn"); if (btn && !on && !lights.won) btn.disabled = !followers().length || !nearPlat();
+  const btn = $("attachBtn"); if (btn && !on && !lights.won) btn.disabled = !followers().length; // away from the platform the button walks you there
 }
 function drawLightsWorld(t) {
   const p = lights.plat, on = platOrb();
@@ -2116,6 +2161,47 @@ function drawLightsWorld(t) {
   glow("#22e6ff", on ? 22 : 8, () => { ctx.fillStyle = on ? "#0f6d80" : "#0d3440"; ctx.beginPath(); ctx.roundRect(p.x, p.y, p.w, p.h, 5); ctx.fill(); ctx.strokeStyle = "#22e6ff"; ctx.lineWidth = 2; ctx.stroke(); });
   for (let i = 0; i < 3; i++) rect(p.x + 8, p.y + 9 + i * 9, p.w - 16, 1.5, on ? "rgba(191,247,255,0.6)" : "rgba(34,230,255,0.25)");
   if (!on) { ctx.strokeStyle = "rgba(255,225,77,0.7)"; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.arc(p.x + p.w / 2, p.y + p.h / 2 - 4, 7, 0, 7); ctx.stroke(); ctx.setLineDash([]); }
+}
+
+/* Vision guidance: where to go next, drawn above the darkness */
+const lguide = { t: 0, path: null, key: "" };
+function lightsTarget() {
+  if (!lights.on || lights.won) return null;
+  const p = lights.plat, on = platOrb(), f = followers().length;
+  if (foundCount() < 3) return null; // finding the kids is the exploring part
+  if (!lights.powered) return { x: p.x + p.w / 2, y: p.y + p.h / 2, walk: { x: p.x - 14, y: p.y + 26 }, label: f ? "Power me" : "Platform", c: "#ffe14d" };
+  if (on && !lights.island) return onPlatform() ? null : { x: p.x + p.w / 2, y: p.y + p.h / 2, walk: { x: p.x + p.w / 2, y: p.y + p.h / 2 + 4 }, label: "Step on", c: "#22e6ff" };
+  if (on && lights.island && !p.riding) return { x: p.x + p.w / 2, y: p.y + p.h / 2, label: "Take the kid back", c: "#ffe14d" };
+  if (!on && lights.island) return f < 3 ? null : { x: GATE.x, y: GATE.y - 30, walk: { x: GATE.x, y: GATE.y + 8 }, label: "Exit gate", c: "#7dff9a" };
+  return null;
+}
+function drawLightsGuide(t) {
+  const g = lightsTarget(); if (!g) { lguide.path = null; return; }
+  // glowing trail along the walkable route (refreshed a few times a second)
+  if (g.walk) {
+    const key = Math.round(state.px / 16) + "," + Math.round(state.py / 16) + ":" + g.label;
+    if (key !== lguide.key || performance.now() - lguide.t > 500) { lguide.key = key; lguide.t = performance.now(); lguide.path = findPath(state.px, state.py, g.walk.x, g.walk.y); }
+    const pts = lguide.path ? [{ x: state.px, y: state.py }, ...lguide.path] : null;
+    if (pts) { let acc = 0; const ph = reduceMotion ? 0 : (t * 40) % 18;
+      for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], d = Math.hypot(b.x - a.x, b.y - a.y);
+        for (let u = (18 - (acc % 18) + ph) % 18; u < d; u += 18) { const x = a.x + (b.x - a.x) * u / d, y = a.y + (b.y - a.y) * u / d; if (Math.hypot(x - state.px, y - state.py) < 26) continue; glow(g.c, 8, () => rect(x - 2, y - 2, 4, 4, g.c)); }
+        acc += d; } }
+  }
+  // pulsing beacon ring + label
+  const pr = reduceMotion ? 0 : 6 * (0.5 + 0.5 * Math.sin(t * 5));
+  glow(g.c, 18, () => { ctx.strokeStyle = g.c; ctx.lineWidth = 3; ctx.beginPath(); ctx.ellipse(g.x, g.y + 6, 30 + pr, 14 + pr / 2, 0, 0, 7); ctx.stroke(); });
+  const by = g.y - 34 - (reduceMotion ? 0 : Math.abs(Math.sin(t * 3)) * 6);
+  glow(g.c, 12, () => { ctx.fillStyle = g.c; ctx.beginPath(); ctx.moveTo(g.x - 8, by + 12); ctx.lineTo(g.x + 8, by + 12); ctx.lineTo(g.x, by + 22); ctx.closePath(); ctx.fill(); });
+  pill(g.label, g.x, by, g.c);
+  // off-screen (phones): an arrow on the screen edge pointing at it
+  const vx0 = state.cam.x, vy0 = state.cam.y, vx1 = vx0 + state.vw, vy1 = vy0 + state.vh, m = 34 / state.scale;
+  if (g.x < vx0 + m || g.x > vx1 - m || g.y < vy0 + m || g.y > vy1 - m) {
+    const cx = (vx0 + vx1) / 2, cy = (vy0 + vy1) / 2, ang = Math.atan2(g.y - cy, g.x - cx);
+    const ex = Math.max(vx0 + m, Math.min(vx1 - m, g.x)), ey = Math.max(vy0 + m, Math.min(vy1 - m, g.y));
+    ctx.save(); ctx.translate(ex, ey); ctx.rotate(ang);
+    glow(g.c, 14, () => { ctx.fillStyle = g.c; ctx.beginPath(); ctx.moveTo(16, 0); ctx.lineTo(-8, -11); ctx.lineTo(-3, 0); ctx.lineTo(-8, 11); ctx.closePath(); ctx.fill(); });
+    ctx.restore();
+  }
 }
 function drawOrbs(t) {
   for (const o of lights.orbs) {
@@ -3019,11 +3105,14 @@ function roomCard(i) {
   el.innerHTML = `<small>Room ${i + 1} of ${ROOMS.length}</small><b style="--c:${ROOMS[i].color}">${esc(ROOMS[i].name)}</b>`;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
 }
+// labels drawn in the room grow when the room is drawn small (landscape phones), so they stay readable
+const labelSize = base => Math.round(base * Math.min(1.5, Math.max(1, 0.78 / state.scale)));
 function pill(text, cx, cy, c) {
-  ctx.font = "700 14px 'Atkinson Hyperlegible', system-ui, sans-serif";
-  const w = ctx.measureText(text).width + 22, x = Math.max(20, Math.min(W - 20 - w, cx - w / 2));
+  const fs = labelSize(14), k = fs / 14;
+  ctx.font = `700 ${fs}px 'Atkinson Hyperlegible', system-ui, sans-serif`;
+  const w = ctx.measureText(text).width + 22 * k, x = Math.max(20, Math.min(W - 20 - w, cx - w / 2));
   ctx.fillStyle = "rgba(8,6,24,0.92)";
-  glow(c, 12, () => { ctx.beginPath(); ctx.roundRect(x, cy - 12, w, 24, 7); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); });
+  glow(c, 12, () => { ctx.beginPath(); ctx.roundRect(x, cy - 12 * k, w, 24 * k, 7); ctx.fill(); ctx.strokeStyle = c; ctx.lineWidth = 1.5; ctx.stroke(); });
   ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#fff"; ctx.fillText(text, x + w / 2, cy + 1); ctx.textBaseline = "alphabetic";
 }
 function drawDoor(side, open, name, t) {
@@ -3397,6 +3486,23 @@ function polishTick(dt) {
     lastFactAt = performance.now(); s.idle = 0; say(FACTS[factI++ % FACTS.length], 9000); hop();
   }
 }
+
+
+/* ---------- Phones: suggest landscape, where the whole room fits ---------- */
+const PORTRAIT = matchMedia("(orientation: portrait) and (pointer: coarse) and (max-width: 700px)");
+let portraitOk = false;
+function checkRotate() {
+  const show = PORTRAIT.matches && state.started && !portraitOk && $("classic").hidden;
+  if (show === !$("rotateWrap").hidden) return;
+  $("rotateWrap").hidden = !show;
+  if (show) { state.keys.clear(); state.stick = null; }
+  state.paused = show || !$("panelWrap").hidden || !$("classic").hidden;
+  setTimeout(resize, 50);
+}
+PORTRAIT.addEventListener?.("change", checkRotate);
+addEventListener("orientationchange", () => setTimeout(() => { resize(); checkRotate(); }, 200));
+$("rotatePlay").addEventListener("click", () => { portraitOk = true; checkRotate(); });
+$("rotateClassic").addEventListener("click", () => { $("rotateWrap").hidden = true; showClassic(); });
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

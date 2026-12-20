@@ -610,6 +610,28 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
   #achToast .ach-icon, #achToast > div:first-child { width: 30px; height: 30px; }
   #achToast strong { font-size: 14px; } #achToast span { font-size: 11px; } #achToast small { font-size: 9px; }
 }
+.comment-line { margin: 4px 0 0; font-size: 12px; color: var(--pink); }
+#guide.dev .guide-orb { background: radial-gradient(circle at 35% 35%, #ffd1ea, #ff3ea5 60%, #8a1050); box-shadow: 0 0 14px #ff3ea5; }
+#guide.dev { border-color: rgba(255,62,165,0.75); box-shadow: 0 0 18px rgba(255,62,165,0.3); }
+#guide.dev small { color: var(--pink); }
+.obj-right { display: inline-flex; align-items: center; gap: 8px; }
+.obj-min { width: 24px; height: 24px; display: inline-grid; place-items: center; padding: 0; border-radius: 6px; border: 1px solid rgba(34,230,255,0.6); background: rgba(34,230,255,0.08); color: #fff; font: 700 15px/1 var(--font-body); cursor: pointer; }
+.obj-min:hover { box-shadow: 0 0 10px rgba(34,230,255,0.5); }
+#objectives.obj-collapsed #objBody { display: none; }
+#objectives.obj-collapsed { width: auto; min-width: 190px; padding-bottom: 8px; }
+#objectives.obj-collapsed h2 { margin: 0; gap: 14px; }
+@media (max-width: 700px), (max-height: 500px) { .obj-min { display: none; } #objectives.obj-collapsed #objBody { display: block; } #objectives.obj-collapsed h2 { margin: 0 0 8px; } }
+.studio { display: flex; flex-direction: column; gap: 8px; padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(164,107,255,0.05); }
+.studio + .studio { margin-top: 10px; }
+.studio-head { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.studio-head strong { display: block; color: #fff; font-size: 17px; }
+.studio-meta { color: var(--muted); font-size: 13px; }
+.studio-step { flex: none; min-width: 28px; height: 28px; padding: 0 6px; border-radius: 14px; display: grid; place-items: center; font-weight: 700; font-size: 12px; color: #07081a; background: var(--cyan); box-shadow: 0 0 10px rgba(34,230,255,0.6); }
+.studio-focus { margin-left: auto; font-style: normal; font-size: 12px; font-weight: 700; color: var(--yellow); border: 1px solid rgba(255,225,77,0.6); border-radius: 999px; padding: 3px 10px; }
+.studio-roles { display: flex; flex-direction: column; gap: 8px; border-left: 2px solid rgba(34,230,255,0.45); margin-left: 13px; padding-left: 14px; }
+.learned h4, .era-head { margin: 4px 0 6px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--cyan); }
+.era { display: flex; flex-direction: column; gap: 8px; }
+.era + .era { margin-top: 8px; }
 </style>
 
 
@@ -628,11 +650,14 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
       <button class="btn" id="classicBtn"><span class="lg">Classic view</span><span class="sm">Classic</span></button>
     </div>
     <nav class="glass" id="objectives" aria-label="Objectives" data-collapsed="true">
-      <h2><span id="objHead">Objectives</span><span id="objCount"></span></h2>
+      <h2><span id="objHead">Objectives</span><span class="obj-right"><span id="objCount"></span><button class="obj-min" id="objMin" aria-expanded="true" aria-controls="objBody" aria-label="Minimise objectives" title="Minimise">–</button></span></h2>
+      <div id="objBody">
       <ol id="objList"></ol>
       <button id="secrets" class="secrets-btn" hidden></button>
+      <p id="commentLine" class="comment-line" hidden></p>
       <p id="runTime" class="run-time"></p>
       <button class="btn hint-btn" id="hintBtn" hidden>Show hint</button>
+      </div>
     </nav>
   </div>
 
@@ -830,16 +855,22 @@ const DATA = {
     { role: "Junior Game Developer", org: "GodSpeed Games", dates: "Mar 2021 – Mar 2022", status: "First quest", points: ["Started as an intern on CARscan"] },
     { role: "BCA in Games and Software Development", org: "Seamedu College", dates: "", status: "Education", points: [] }
   ],
-  awards: [
-    { title: "Shipped Sorry! World worldwide", detail: "Hasbro-licensed real-time multiplayer board game, global launch on iOS and Android", year: "Oct 2025" },
-    { title: "Android cold start cut by a third", detail: "Sorry! World: 9.8 s to 6.4 s on a flagship phone, boot frame 412 ms to 212 ms", year: "2026" },
-    { title: "Two AI skills published company-wide", detail: "android-perf-doctor and foreman, on Gameberry's internal developer marketplace", year: "2026" },
-    { title: "Passed Nintendo Switch certification", detail: "Pizza Tycoon went from about 10 to 25–27 FPS on Switch after profiling-led NPC culling", year: "" },
-    { title: "2 weeks of work done in 3 days", detail: "Migrated 600+ RPG Maker objects into Unity with custom editor tools", year: "" },
-    { title: "Live on the Epic Games Store", detail: "Dollhouse, the studio's first Epic port; my auth script became the standard", year: "" },
-    { title: "Promoted at Gameberry Labs", detail: "Game Developer → Game Developer 2", year: "2026" },
-    { title: "Promoted twice at GodSpeed Games", detail: "Junior Game Developer → Game Developer → Associate Senior Game Developer", year: "2021–2023" },
-    { title: "Four game jam entries", detail: "Awesome (GMTK 2019), Brovenger (BYOG 2019), Thunder Witch (Nordic Game Jam 2020), Vision (BYOG 2022)", year: "" }
+  studios: [
+    { org: "GodSpeed Games", years: "Mar 2021 – Jun 2023", focus: "Porting & console", place: "Pune",
+      learned: ["Console porting: Switch, PlayStation, Xbox", "Profiling and optimization", "Controller UI and input (Rewired)", "Console save systems", "Platform SDKs: Epic Online Services, Steamworks", "Photon matchmaking", "Localization (I2)", "Unity editor tooling", "REST APIs with UnityWebRequest"] },
+    { org: "Gameberry Labs", years: "Aug 2024 – Present", focus: "Mobile game development", place: "Bengaluru",
+      learned: ["Real-time multiplayer and netcode", "Android performance: adb, Perfetto, cold start", "Build size and Addressables", "Async C# with UniTask", "Go backend", "Live-ops features: events, season pass, loot box odds", "IL2CPP crash debugging", "AI-assisted tooling: Claude Code skills and agents", "CI build reports"] }
+  ],
+  awards: [ // in order: game jams → GodSpeed → Gameberry
+    { era: "jams", title: "Four game jam entries", detail: "Awesome (GMTK 2019), Brovenger (BYOG 2019), Thunder Witch (Nordic Game Jam 2020), Vision (BYOG 2022)", year: "2019–2022" },
+    { era: "godspeed", title: "Live on the Epic Games Store", detail: "Dollhouse, the studio's first Epic port; my auth script became the standard", year: "" },
+    { era: "godspeed", title: "2 weeks of work done in 3 days", detail: "Migrated 600+ RPG Maker objects into Unity with custom editor tools", year: "" },
+    { era: "godspeed", title: "Passed Nintendo Switch certification", detail: "Pizza Tycoon went from about 10 to 25–27 FPS on Switch after profiling-led NPC culling", year: "" },
+    { era: "godspeed", title: "Promoted twice at GodSpeed Games", detail: "Junior Game Developer → Game Developer → Associate Senior Game Developer", year: "2021–2023" },
+    { era: "gameberry", title: "Shipped Sorry! World worldwide", detail: "Hasbro-licensed real-time multiplayer board game, global launch on iOS and Android", year: "Oct 2025" },
+    { era: "gameberry", title: "Promoted at Gameberry Labs", detail: "Game Developer → Game Developer 2", year: "Apr 2026" },
+    { era: "gameberry", title: "Android cold start cut by a third", detail: "Sorry! World: 9.8 s to 6.4 s on a flagship phone, boot frame 412 ms to 212 ms", year: "2026" },
+    { era: "gameberry", title: "Two AI skills published company-wide", detail: "android-perf-doctor and foreman, on Gameberry's internal developer marketplace", year: "2026" }
   ],
   contact: {
     email: "ritiksinha1999@gmail.com",
@@ -913,14 +944,30 @@ const R = {
         ? `<div class="skill"><span>${esc(n)}</span><span style="display:flex;gap:10px;align-items:center">${pips(v)}<span class="lvl">${LEVELS[v]}</span></span></div>`
         : `<div class="skill-desc"><strong>${esc(n)}</strong><span>${esc(v)}</span></div>`).join("")}
     </div>`).join(""),
-  xp: () => `<div class="sticky" aria-label="A sticky note pinned to the board"><small>Pinned to the corner of the board</small><span class="code">↑ ↑ ↓ ↓ ← → ← → B A</span></div>` + DATA.experience.map(x => `
-    <div class="quest">
-      <span class="badge">${esc(x.status)}</span>
-      <div class="quest-top"><strong>${esc(x.role)} · ${esc(x.org)}</strong>${x.dates ? `<span>${esc(x.dates)}</span>` : ""}</div>
-      ${x.points.length ? `<ul>${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
-    </div>`).join(""),
-  awards: () => DATA.awards.map((a, i) => `
-    <div class="trophy"><div class="cup">#${i + 1}</div><div><strong>${esc(a.title)}</strong><span>${esc(a.detail)}${a.year ? " · " + esc(a.year) : ""}</span></div></div>`).join(""),
+  xp: () => {
+    const quest = x => `
+      <div class="quest">
+        <span class="badge">${esc(x.status)}</span>
+        <div class="quest-top"><strong>${esc(x.role)}</strong>${x.dates ? `<span>${esc(x.dates)}</span>` : ""}</div>
+        ${x.points.length ? `<ul>${x.points.map(p => `<li>${esc(p)}</li>`).join("")}</ul>` : ""}
+      </div>`;
+    const edu = DATA.experience.filter(x => !DATA.studios.some(st => st.org === x.org));
+    return `<div class="sticky" aria-label="A sticky note pinned to the board"><small>Pinned to the corner of the board</small><span class="code">↑ ↑ ↓ ↓ ← → ← → B A</span></div>
+      ${edu.length ? `<div class="studio studio-edu"><div class="studio-head"><span class="studio-step">Start</span><div><strong>Education</strong></div></div>${edu.map(x => `<div class="quest"><div class="quest-top"><strong>${esc(x.role)}</strong><span>${esc(x.org)}</span></div></div>`).join("")}</div>` : ""}
+      ${DATA.studios.map((st, i) => `
+      <div class="studio">
+        <div class="studio-head"><span class="studio-step">${i + 1}</span><div><strong>${esc(st.org)}</strong><span class="studio-meta">${esc(st.years)} · ${esc(st.place)}</span></div><em class="studio-focus">${esc(st.focus)}</em></div>
+        <div class="studio-roles">${DATA.experience.filter(x => x.org === st.org).slice().reverse().map(quest).join("")}</div>
+        <div class="learned"><h4>Skills I learned here</h4><div class="chips">${st.learned.map(k => `<span class="chip">${esc(k)}</span>`).join("")}</div></div>
+      </div>`).join("")}`;
+  },
+  awards: () => {
+    const ERAS = [["jams", "Game jams · 2019–2022"], ["godspeed", "GodSpeed Games · 2021–2023"], ["gameberry", "Gameberry Labs · 2024–now"]];
+    let n = 0;
+    return ERAS.map(([id, label]) => { const list = DATA.awards.filter(a => a.era === id); if (!list.length) return "";
+      return `<div class="era"><h4 class="era-head">${esc(label)}</h4>${list.map(a => `
+      <div class="trophy"><div class="cup">#${++n}</div><div><strong>${esc(a.title)}</strong><span>${esc(a.detail)}${a.year ? " · " + esc(a.year) : ""}</span></div></div>`).join("")}</div>`; }).join("");
+  },
   library: () => `
     <p class="psst">Every studio title has a small playable demo of what I built for it.</p>
     <div><h3 class="section-h">Studio titles</h3><div class="mini-list">${DATA.library.map(miniRow).join("")}</div></div>
@@ -966,7 +1013,14 @@ const ALL_LM = [
     open: () => panel("Skill shrine · Skills & tools", "What I work with", R.skills()) },
   { id: "machine", room: "arcade", kind: "machine", label: "Arcade machine", x: 440, y: 128, w: 80, h: 112, open: () => machineUse() },
   { id: "rack", room: "arcade", kind: "rack", label: "Cassette rack", x: 330, y: 500, w: 300, h: 56, open: () => openRack() },
-  { id: "mail", room: "arcade", kind: "mail", label: "Say hello", x: 806, y: 486, w: 40, h: 62, open: () => openMailbox() }
+  { id: "mail", room: "arcade", kind: "mail", label: "Say hello", x: 806, y: 486, w: 40, h: 62, open: () => openMailbox() },
+  // props: things to poke at, not tour stops
+  { id: "jukebox", room: "arcade", kind: "jukebox", prop: true, label: "Jukebox", x: 34, y: 462, w: 52, h: 70, open: () => nextTrack() },
+  { id: "fishtank", room: "lobby", kind: "fishtank", prop: true, label: "Fish tank", x: 780, y: 500, w: 100, h: 54, open: () => feedFish() },
+  { id: "whiteboard", room: "about", kind: "whiteboard", prop: true, label: "Whiteboard", x: 110, y: 196, w: 112, h: 70, open: () => readWhiteboard() },
+  { id: "figs", room: "about", kind: "figshelf", prop: true, label: "Figurines", x: 660, y: 150, w: 180, h: 40, open: () => showFigurine() },
+  { id: "trophies", room: "about", kind: "trophyshelf", prop: true, label: "Trophy shelf", x: 640, y: 520, w: 200, h: 46, open: () => openTrophyShelf() },
+  { id: "cat", room: "about", kind: "cat", prop: true, label: "Byte the cat", x: 128, y: 500, w: 40, h: 22, open: () => petCat() }
 ];
 const landmarks = []; // the current room's landmarks
 
@@ -980,7 +1034,7 @@ const OBJECTIVES = [
 const solids = [];
 const DECOR_SOLIDS = {
   about: [{ x: 70, y: 520, w: 130, h: 40 }, { x: 222, y: 510, w: 16, h: 50 }],           // couch, floor lamp
-  arcade: [{ x: 112, y: 190, w: 40, h: 86 }, { x: 158, y: 190, w: 40, h: 86 }, { x: 34, y: 462, w: 52, h: 70 }] // spare cabinets, jukebox
+  arcade: [{ x: 112, y: 190, w: 40, h: 86 }, { x: 158, y: 190, w: 40, h: 86 }] // spare cabinets
 };
 function buildSolids() {
   solids.length = 0;
@@ -1175,7 +1229,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt); polishTick(dt);
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt); polishTick(dt); lifeTick(dt);
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1227,9 +1281,9 @@ function drawRoom(t) {
   // windows: city skyline at night
   for (const [wi, wx] of [270, 700].entries()) {
     rect(wx - 4, 14, 108, 70, "#251a55"); 
-    const sg = ctx.createLinearGradient(0, 18, 0, 80); sg.addColorStop(0, "#090a24"); sg.addColorStop(1, "#3a1550");
+    const sky = SKY[skyPhase()], sg = ctx.createLinearGradient(0, 18, 0, 80); sg.addColorStop(0, sky[0]); sg.addColorStop(1, sky[1]);
     ctx.fillStyle = sg; ctx.fillRect(wx, 18, 100, 62);
-    for (let i = 0; i < 7; i++) { const tw = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = 0.3 + tw * 0.7; rect(wx + 6 + (i * 37) % 90, 22 + (i * 11) % 22, 2, 2, "#ffffff"); }
+    if (skyPhase() === "night") for (let i = 0; i < 7; i++) { const tw = reduceMotion ? 1 : 0.5 + 0.5 * Math.sin(t * 2 + i); ctx.globalAlpha = 0.3 + tw * 0.7; rect(wx + 6 + (i * 37) % 90, 22 + (i * 11) % 22, 2, 2, "#ffffff"); }
     ctx.globalAlpha = 1;
     for (let b = 0; b < 7; b++) {
       const bw = 12 + ((b * 7 + wi * 3) % 8), bh = 18 + ((b * 13 + wi * 5) % 26), bx = wx + b * 14 - 2;
@@ -1239,9 +1293,13 @@ function drawRoom(t) {
     }
     ctx.save(); ctx.beginPath(); ctx.rect(wx - 4, 14, 108, 70); ctx.restore();
     rect(wx + 49, 18, 2, 62, "#251a55"); rect(wx, 48, 100, 2, "#251a55");
+    if (RAIN) { ctx.save(); ctx.beginPath(); ctx.rect(wx, 18, 100, 62); ctx.clip(); ctx.strokeStyle = "rgba(191,247,255,0.35)"; ctx.lineWidth = 1;
+      for (let i = 0; i < 14; i++) { const rx = wx + ((i * 23 + wi * 11) % 104), ry = 18 + ((i * 37 + (reduceMotion ? 0 : t * 160)) % 70); ctx.beginPath(); ctx.moveTo(rx, ry); ctx.lineTo(rx - 3, ry + 9); ctx.stroke(); }
+      ctx.restore(); }
     neonRect(wx - 4, 14, 108, 70, "#a46bff", 1.5, 8);
   }
-  glow("#ffe9b0", 16, () => { ctx.fillStyle = "#f6e7b8"; ctx.beginPath(); ctx.arc(732, 32, 7, 0, 7); ctx.fill(); });
+  if (skyPhase() === "night") glow("#ffe9b0", 16, () => { ctx.fillStyle = "#f6e7b8"; ctx.beginPath(); ctx.arc(732, 32, 7, 0, 7); ctx.fill(); });
+  else if (!RAIN) glow("#ffd27a", 18, () => { ctx.fillStyle = skyPhase() === "dusk" ? "#ff8a3d" : "#fff1b8"; ctx.beginPath(); ctx.arc(732, skyPhase() === "dusk" ? 62 : 34, 8, 0, 7); ctx.fill(); });
   // neon signs
   ctx.globalAlpha = flick(t, 1); neonText(room.id === "arcade" ? T("sign", room.sign) : room.sign, 487, 50, room.color, 26, 18); ctx.globalAlpha = 1;
   if (room.id === "about") {
@@ -1261,26 +1319,34 @@ function drawRoom(t) {
   for (const px of [30, 890]) {
     underglow(px + 20, 170, 34, GLOW.cyan, 0.25);
     rect(px + 6, 150, 28, 20, "#1b1440"); rect(px + 4, 146, 32, 6, "#2a1f5c"); neonLine(px + 4, 152, px + 36, 152, "#22e6ff", 1, 6);
-    ctx.fillStyle = "#14695e"; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(px + 20 + (i - 2) * 6, 136 + Math.abs(i - 2) * 2, 6, 14, (i - 2) * 0.4, 0, 7); ctx.fill(); }
+    const sway = reduceMotion ? 0 : Math.sin(t * 1.3 + px) * 0.08;
+    ctx.fillStyle = "#14695e"; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.ellipse(px + 20 + (i - 2) * 6, 136 + Math.abs(i - 2) * 2, 6, 14, (i - 2) * 0.4 + sway * (1 + Math.abs(i - 2) * 0.5), 0, 7); ctx.fill(); }
   }
 }
 
-const KIND_GLOW = { reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
+const KIND_GLOW = { jukebox: "#ffe14d", fishtank: "#22e6ff", whiteboard: "#bff7ff", figshelf: "#a46bff", trophyshelf: "#ffe14d", cat: "#ff9fd2", reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
 const toGlow = hex => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},ALPHA)`; };
 function drawLandmark(l, t) {
   const { x, y, w, h } = l, seen = state.visited.has(l.id);
   const c = l.kind === "cabinet" ? l.color : KIND_GLOW[l.kind];
   const pulse = reduceMotion || seen ? 0.3 : 0.3 + 0.12 * Math.sin(t * 3 + x);
-  underglow(x + w / 2, y + h + 2, w * 0.9 + 10, toGlow(c), pulse);
+  if (!l.prop) underglow(x + w / 2, y + h + 2, w * 0.9 + 10, toGlow(c), pulse);
   if (l.kind === "desk") {
     rect(x + 6, y + h - 22, 8, 22, "#120d2c"); rect(x + w - 14, y + h - 22, 8, 22, "#120d2c");
     rect(x, y + 6, w, h - 26, "#241a4e"); rect(x, y + h - 22, w, 6, "#181238");
     neonLine(x, y + h - 22, x + w, y + h - 22, c, 2, 10);
-    rect(x + 36, y - 30, 56, 38, "#0a0818"); rect(x + 58, y + 8, 12, 4, "#0a0818");
-    glow(c, 18, () => rect(x + 40, y - 26, 48, 28, seen ? "#0f5f6e" : "#11a9c4"));
-    rect(x + 44, y - 20, 24, 3, "#bff7ff"); rect(x + 44, y - 14, 34, 3, "#ff9fd2"); rect(x + 44, y - 8, 18, 3, "#bff7ff");
-    rect(x + 14, y + 10, 20, 6, "#2f2566"); glow("#ff3ea5", 6, () => rect(x + 14, y + 15, 20, 1, "#ff3ea5"));
-    rect(x + 108, y - 16, 4, 24, "#2f2566"); glow("#ff3ea5", 14, () => rect(x + 100, y - 22, 18, 7, "#ff3ea5"));
+    for (const [mx, col] of [[x + 8, "#11a9c4"], [x + 66, "#7a2fa8"]]) { // two monitors scrolling code
+      rect(mx, y - 30, 54, 36, "#0a0818"); rect(mx + 24, y + 6, 8, 4, "#0a0818");
+      glow(col, 14, () => rect(mx + 3, y - 27, 48, 28, col === "#11a9c4" ? (seen ? "#0b3f4a" : "#0d5f70") : "#2a1250"));
+      ctx.save(); ctx.beginPath(); ctx.rect(mx + 3, y - 27, 48, 28); ctx.clip();
+      const off = reduceMotion ? 0 : (t * (col === "#11a9c4" ? 9 : 6)) % 6;
+      for (let r = 0; r < 7; r++) { const ln = (r + Math.floor(reduceMotion ? 0 : t * (col === "#11a9c4" ? 1.5 : 1))) % 9, ind = [0, 4, 4, 8, 8, 4, 0, 4, 8][ln], len = [26, 18, 30, 14, 22, 26, 12, 20, 16][ln];
+        rect(mx + 6 + ind, y - 25 + r * 6 - off, len, 2, ["#bff7ff", "#ff9fd2", "#ffe14d", "#7dff9a"][(ln + (col === "#11a9c4" ? 0 : 2)) % 4]); }
+      ctx.restore();
+    }
+    rect(x + 14, y + 10, 20, 6, "#2f2566"); glow("#ff3ea5", 6, () => rect(x + 14, y + 15, 20, 1, "#ff3ea5")); // keyboard
+    rect(x + 112, y + 2, 9, 10, "#e9e3ff"); rect(x + 121, y + 4, 3, 5, "#e9e3ff"); rect(x + 113, y + 3, 7, 2, "#6b3a1f"); // mug
+    if (!reduceMotion) for (let i = 0; i < 3; i++) { const ph = (t * 0.6 + i / 3) % 1; ctx.globalAlpha = 0.5 * (1 - ph); rect(x + 114 + Math.sin(t * 3 + i * 2) * 2.5, y - ph * 18, 2, 3, "#ffffff"); } ctx.globalAlpha = 1;
   } else if (l.kind === "cabinet") {
     rect(x, y, w, h, "#0c0a1e"); rect(x + 2, y + 2, w - 4, h - 4, shade(l.color, -0.78));
     glow(l.color, 14, () => rect(x + 4, y + 4, w - 8, 12, l.color));
@@ -1343,7 +1409,8 @@ function drawLandmark(l, t) {
     rect(x, y, w, h, "#120d2c"); neonRect(x + 0.5, y + 0.5, w - 1, h - 1, c2, 1.5, 10);
     rect(x + 6, y + 6, w - 12, 4, "#05030f"); glow(c2, 12, () => { ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x + w / 2, y + 20, 4, 0, 7); ctx.fill(); });
     if (ftue.readerT > 0) { const k = 1 - ftue.readerT; rect(x + 8, y - 10 + k * 14, 12, 10 * (1 - k), "#ffe14d"); }
-  } else if (l.kind === "machine") drawMachine(l, t);
+  } else if (l.prop) drawProp(l, t);
+  else if (l.kind === "machine") drawMachine(l, t);
   else if (l.kind === "rack") drawRack(l, t);
   else if (l.kind === "mail") {
     rect(x + 16, y + 30, 8, h - 30, "#1c1748");
@@ -1361,6 +1428,7 @@ function shade(hex, amt) {
 function drawLabel(l, t) {
   const seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(o => o.room === ARCADE).every(objDone) : state.visited.has(l.id), near = state.near === l;
   if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) return; // not yet: the tutorial points at one thing at a time
+  if (l.prop && !near) return;
   const top = l.kind === "reader" ? l.y - 4 : l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
   const fs = labelSize(15), k = fs / 15;
   ctx.font = /\d/.test(L(l)) ? `700 ${fs}px 'Atkinson Hyperlegible', system-ui, sans-serif` : `700 ${fs}px 'Pixelify Sans', monospace`; // pixel digits read badly ("2" looks like "8")
@@ -1371,6 +1439,7 @@ function drawLabel(l, t) {
   ctx.textAlign = "center"; ctx.textBaseline = "middle";
   glow(near ? "#ffffff" : edge, 6, () => { ctx.fillStyle = "#ffffff"; ctx.fillText(text, bx + bw / 2, by + 12 * k); });
   const mx = bx + bw + 4, my = by + 11 * k;
+  if (l.prop) { ctx.textBaseline = "alphabetic"; return; }
   if (seen) { glow("#22e6ff", 10, () => { ctx.fillStyle = "#22e6ff"; ctx.beginPath(); ctx.arc(mx + 7, my, 8, 0, 7); ctx.fill(); });
     ctx.strokeStyle = "#07081a"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(mx + 3, my); ctx.lineTo(mx + 6, my + 3); ctx.lineTo(mx + 11, my - 3); ctx.stroke(); }
   else { const b = reduceMotion ? 0 : Math.sin(t * 5) * 3;
@@ -1415,8 +1484,12 @@ function render(t) {
   const items = [...landmarks.map(l => ({ y: l.y + l.h, d: () => drawLandmark(l, t) })), { y: s.py, d: drawPlayer }, { y: s.py - 1, d: () => drawOrbi(t) }, { y: goon.y, d: drawGoonEntity }, { y: (ghostPos() || { y: -1 }).y, d: () => drawGhost(t) }, ...sw.npcs.map(n => ({ y: n.y, d: () => drawNPC(n) }))];
   drawBackroomHint(t);
   if (sw.on) drawSwitchWorld();
-  for (const p of s.particles) { ctx.globalAlpha = p.life * 1.6; glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
+  for (const p of s.particles) { ctx.globalAlpha = Math.min(1, p.life * 1.6);
+    if (p.heart) { const hy = p.y - (0.9 - p.life) * 30; glow("#ff3ea5", 8, () => { ctx.fillStyle = "#ff6fbf"; ctx.beginPath(); ctx.arc(p.x - 2, hy, 2.5, 0, 7); ctx.arc(p.x + 2, hy, 2.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - 4.5, hy + 1); ctx.lineTo(p.x + 4.5, hy + 1); ctx.lineTo(p.x, hy + 6); ctx.fill(); }); }
+    else glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
+  if (state.room === 2) items.push({ y: vac.y, d: () => drawVacuum(t) });
   items.sort((a, b) => a.y - b.y).forEach(i => i.d());
+  drawAmbient(t); drawNodes(t);
   if (s.target && s.path.length) {
     const pts = [{ x: s.px, y: s.py }, ...s.path]; ctx.fillStyle = "rgba(255,62,165,0.55)";
     for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], d = Math.hypot(b.x - a.x, b.y - a.y);
@@ -1599,7 +1672,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
-  enterRoom(0, null); ftueStart(); checkRotate();
+  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -1637,6 +1710,7 @@ canvas.addEventListener("pointerdown", e => {
   if (overSign(wx, wy)) { // the </> sign toggles the dev build
     toggleDev(); return;
   }
+  if (tapAmbient(wx, wy)) return;
   if (!goonHidden() && Math.hypot(wx - goon.x, wy - (goon.y - 14)) < 22) { if (goonNear()) swapBodies(); else setDestination({ x: goon.x, y: goon.y + 4 }, null); return; }
   const l = landmarks.find(l => wx > l.x - 12 && wx < l.x + l.w + 12 && wy > l.y - 60 && wy < l.y + l.h + 10);
   if (l) { if (state.near === l) openLandmark(l); else walkTo(l); }
@@ -2694,8 +2768,12 @@ const MINI = {
 const AUDIO_KEY = "rks-muted";
 const audio = { ctx: null, master: null, music: null, sfx: null, arpBus: null, musicFilter: null, muted: false, step: 0, nextT: 0, timer: 0, noiseBuf: null, stepT: 0 };
 try { audio.muted = localStorage.getItem(AUDIO_KEY) === "1"; } catch {}
-const BPM = 96, S16 = 60 / BPM / 4;
-const PROG = [[57, [0, 3, 7]], [53, [0, 4, 7]], [48, [0, 4, 7]], [55, [0, 4, 7]]]; // Am · F · C · G
+const TRACKS = [
+  { name: "Neon Night", bpm: 96, prog: [[57, [0, 3, 7]], [53, [0, 4, 7]], [48, [0, 4, 7]], [55, [0, 4, 7]]] },        // Am · F · C · G
+  { name: "Farm Morning", bpm: 112, prog: [[48, [0, 4, 7]], [55, [0, 4, 7]], [57, [0, 3, 7]], [53, [0, 4, 7]]] },    // C · G · Am · F
+  { name: "Lights Out", bpm: 80, prog: [[50, [0, 3, 7]], [46, [0, 4, 7]], [55, [0, 3, 7]], [57, [0, 4, 7]]] }         // Dm · Bb · Gm · A
+];
+let trackI = 0, BPM = 96, S16 = 60 / BPM / 4, PROG = TRACKS[0].prog;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function audioInit() {
   if (audio.ctx) { if (audio.ctx.state === "suspended" && !document.hidden) audio.ctx.resume().catch(() => {}); return; }
@@ -2707,7 +2785,7 @@ function audioInit() {
   audio.music = c.createGain(); audio.music.gain.value = 0; audio.music.gain.setTargetAtTime(0.17, c.currentTime, 1.2); audio.music.connect(audio.musicFilter);
   audio.sfx = c.createGain(); audio.sfx.gain.value = 0.55; audio.sfx.connect(audio.master);
   const delay = c.createDelay(1), fb = c.createGain(), wet = c.createGain();
-  delay.delayTime.value = S16 * 3; fb.gain.value = 0.33; wet.gain.value = 0.4;
+  delay.delayTime.value = S16 * 3; fb.gain.value = 0.33; wet.gain.value = 0.4; audio.delay = delay;
   delay.connect(fb); fb.connect(delay); delay.connect(wet); wet.connect(audio.music);
   audio.arpBus = c.createGain(); audio.arpBus.connect(audio.music); audio.arpBus.connect(delay);
   const nb = c.createBuffer(1, c.sampleRate, c.sampleRate), d = nb.getChannelData(0);
@@ -2756,6 +2834,8 @@ function setMusicMood(mood) {
   audio.musicFilter.frequency.setTargetAtTime(f, audio.ctx.currentTime, 0.35);
 }
 const SFX = {
+  purr: t => { for (let k = 0; k < 7; k++) noise(t + k * 0.11, 0.09, "lowpass", 170, 0.32); },
+  bubble: t => [0, 0.08, 0.15].forEach((d, i) => { const o = osc("sine", 500 + i * 180, t + d, 0.09, 0.08, audio.sfx); o.frequency.exponentialRampToValueAtTime(1100 + i * 200, t + d + 0.08); }),
   step: t => noise(t, 0.035, "bandpass", 1500 + Math.random() * 600, 0.09),
   near: t => osc("sine", 880, t, 0.09, 0.05, audio.sfx),
   open: t => { osc("triangle", 523, t, 0.13, 0.17, audio.sfx); osc("triangle", 784, t + 0.07, 0.2, 0.17, audio.sfx); },
@@ -3153,7 +3233,7 @@ function enterRoom(i, side, quiet) {
   orbi.x = state.px - 26; orbi.y = state.py - 40;
   if (ROOMS[i].id === "skills") { goon.x = goon.tx = 720; goon.y = goon.ty = 480; goon.wait = 1; }
   if (quiet) return;
-  roomCard(i); renderObjectives();
+  roomCard(i); renderObjectives(); $("toast").hidden = true;
   if (i >= 1 && ftue.step === 4) ftueDone();
   if (!state.seenRooms.has(i)) {
     state.seenRooms.add(i);
@@ -3234,7 +3314,7 @@ let sayTimer = 0;
 function say(text, ms) {
   clearTimeout(sayTimer);
   if (!text) { $("guide").hidden = true; return; }
-  $("guideText").textContent = text; $("guide").hidden = false;
+  $("guideText").textContent = text; $("guide").hidden = false; $("guide").classList.remove("dev");
   $("guide").classList.remove("pop"); void $("guide").offsetWidth; $("guide").classList.add("pop");
   if (ms) sayTimer = setTimeout(() => ($("guide").hidden = true), ms);
 }
@@ -3308,7 +3388,7 @@ function ftueTick(dt) {
   if (orbi.hop > 0) orbi.hop -= dt;
   const skip = $("guideSkip"); if (skip) skip.hidden = !(state.started && state.room === 0 && ftue.step < 4);
   const who = state.started && state.room === 0 && ftue.step < 4 ? `Orbi · tutorial ${ftue.step + 1} of ${FTUE_STEPS}` : "Orbi · your guide";
-  if ($("guideWho").textContent !== who) $("guideWho").textContent = who;
+  if (!$("guide").classList.contains("dev") && $("guideWho").textContent !== who) $("guideWho").textContent = who;
 }
 function useReader() {
   if (state.carry === PASS) {
@@ -3534,11 +3614,6 @@ function drawFloorDecor(room, t) {
       if (!reduceMotion) { const ph = (t * 30 + i * 17) % 20; glow(c, 6, () => rect(x + 9 + ph % (w - 22), y + 24 + (i ? 6 : 0), 6, 4, c)); }
       rect(x + 4, y + 46, w - 8, 10, "#15122e"); neonRect(x + 1, y + 1, w - 2, h - 2, c, 1, 8);
     });
-    const jx = 34, jy = 462, jw = 52, jh = 70; underglow(jx + jw / 2, jy + jh, 40, GLOW.yellow, 0.25);
-    rect(jx, jy + 12, jw, jh - 12, "#1b1440"); ctx.fillStyle = "#1b1440"; ctx.beginPath(); ctx.arc(jx + jw / 2, jy + 16, jw / 2, Math.PI, 0); ctx.fill();
-    glow("#ffe14d", 12, () => { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jx + jw / 2, jy + 16, jw / 2 - 4, Math.PI, 0); ctx.stroke(); });
-    for (let i = 0; i < 4; i++) { const hgt = reduceMotion ? 8 : 4 + Math.abs(Math.sin(t * 6 + i * 1.3)) * 14; glow(i % 2 ? "#ff3ea5" : "#22e6ff", 8, () => rect(jx + 10 + i * 9, jy + 46 - hgt, 6, hgt, i % 2 ? "#ff3ea5" : "#22e6ff")); }
-    rect(jx + 6, jy + 50, jw - 12, 12, "#0c0a1e");
   }
 }
 function openMailbox() {
@@ -3582,6 +3657,231 @@ PORTRAIT.addEventListener?.("change", checkRotate);
 addEventListener("orientationchange", () => setTimeout(() => { resize(); checkRotate(); }, 200));
 $("rotatePlay").addEventListener("click", () => { portraitOk = true; checkRotate(); });
 $("rotateClassic").addEventListener("click", () => { $("rotateWrap").hidden = true; showClassic(); });
+
+
+/* ---------- Life in the rooms: ambient details, props, commentary, jukebox, trophy shelf ---------- */
+// windows follow the visitor's own clock; some visits it rains in the city
+const SKY = { day: ["#2a6fd1", "#8fd0ff"], dusk: ["#3b1a6b", "#ff8a5b"], night: ["#090a24", "#3a1550"] };
+const skyPhase = () => { const h = new Date().getHours(); return h >= 7 && h < 17 ? "day" : h >= 17 && h < 20 ? "dusk" : "night"; };
+const RAIN = Math.random() < 0.35;
+// dust drifting through the light
+function drawAmbient(t) {
+  if (lights.on) return;
+  for (let i = 0; i < 26; i++) {
+    const x = (i * 137 + (reduceMotion ? 0 : t * (6 + i % 4))) % (W - 60) + 30, y = WALL + 20 + ((i * 89 + (reduceMotion ? 0 : Math.sin(t * 0.4 + i) * 18)) % (H - WALL - 60));
+    ctx.globalAlpha = 0.12 + 0.12 * Math.sin(t * 1.5 + i); rect(x, y, 2, 2, i % 3 ? "#bff7ff" : "#ff9fd2");
+  }
+  ctx.globalAlpha = 1;
+  if (ROOMS[state.room].id === "about" && !reduceMotion) for (let i = 0; i < 3; i++) { // moths around the lamp
+    const a = t * (2.2 + i * 0.7) + i * 2, mx = 230 + Math.cos(a) * (10 + i * 4), my = 470 + Math.sin(a * 1.3) * (6 + i * 3);
+    rect(mx - 1, my, 3, 1, "#e9e3ff"); rect(mx, my - 1, 1, 3, "rgba(233,227,255,0.6)");
+  }
+}
+// a robot vacuum doing laps in the Skills room
+const vac = { x: 300, y: 480, vx: 34, vy: 22 };
+function drawVacuum(t) {
+  underglow(vac.x, vac.y + 2, 18, GLOW.cyan, 0.2);
+  ctx.fillStyle = "#1c1748"; ctx.beginPath(); ctx.ellipse(vac.x, vac.y - 3, 13, 7, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = "#2f2566"; ctx.beginPath(); ctx.ellipse(vac.x, vac.y - 5, 10, 5, 0, 0, 7); ctx.fill();
+  glow("#7dff9a", 8, () => rect(vac.x - 1, vac.y - 7, 3, 2, (reduceMotion || Math.sin(t * 4) > 0) ? "#7dff9a" : "#2a5a3a"));
+}
+// Byte, the studio cat on the About couch
+const cat = { awake: 0, pet: 0 };
+// figurines: one per game, tap one for a fact
+const FIGS = (() => {
+  const pj = k => DATA.projects.find(p => p.title.includes(k)), lb = k => DATA.library.find(p => p.title.includes(k));
+  const cut = s => s && s.length > 150 ? s.slice(0, 147).replace(/\s+\S*$/, "") + "…" : s;
+  return [
+    ["Sorry! World", "pawn", "#ff3ea5", cut(pj("Sorry")?.highlights?.[0])],
+    ["Orange Season", "orange", "#ff8a3d", cut(pj("Orange")?.highlights?.[0])],
+    ["Pizza Tycoon", "pizza", "#ffe14d", cut(pj("Pizza")?.highlights?.[0])],
+    ["Jessika", "film", "#a46bff", cut(pj("Jessika")?.highlights?.[0])],
+    ["Vision", "orb", "#22e6ff", cut(pj("Vision")?.highlights?.[0])],
+    ["Krystopia", "crystal", "#7dff9a", cut(lb("Krystopia")?.text)],
+    ["Godspeed Cricket League", "bat", "#ff9fd2", cut(lb("Cricket")?.text)]
+  ].filter(f => f[3]).map(([title, shape, color, fact], i) => ({ title, shape, color, fact, i, bump: 0 }));
+})();
+let figI = 0;
+const figRect = f => { const l = ALL_LM.find(x => x.id === "figs"), step = (l.w - 16) / FIGS.length; return { x: l.x + 8 + f.i * step, y: l.y + 2, w: step, h: 30 }; };
+function drawFig(f, x, y, t) {
+  const b = f.bump > 0 ? -Math.sin(f.bump * Math.PI) * 6 : 0, c = f.color; y += b;
+  glow(c, 8, () => {
+    ctx.fillStyle = c;
+    if (f.shape === "pawn") { ctx.beginPath(); ctx.arc(x, y - 18, 4, 0, 7); ctx.fill(); rect(x - 3, y - 14, 6, 8, c); rect(x - 6, y - 6, 12, 4, c); }
+    else if (f.shape === "orange") { ctx.beginPath(); ctx.arc(x, y - 9, 7, 0, 7); ctx.fill(); rect(x - 1, y - 19, 2, 4, "#7dff9a"); rect(x + 1, y - 19, 4, 2, "#7dff9a"); }
+    else if (f.shape === "pizza") { ctx.beginPath(); ctx.moveTo(x - 8, y - 18); ctx.lineTo(x + 8, y - 18); ctx.lineTo(x, y - 2); ctx.closePath(); ctx.fill(); rect(x - 3, y - 14, 3, 3, "#ff4d4d"); rect(x + 1, y - 11, 3, 3, "#ff4d4d"); }
+    else if (f.shape === "film") { rect(x - 8, y - 16, 16, 12, c); rect(x + 8, y - 13, 4, 6, c); ctx.fillStyle = "#0a0818"; ctx.beginPath(); ctx.arc(x - 3, y - 10, 2.5, 0, 7); ctx.fill(); }
+    else if (f.shape === "orb") { ctx.beginPath(); ctx.arc(x, y - 10, 7, 0, 7); ctx.fill(); }
+    else if (f.shape === "crystal") { ctx.beginPath(); ctx.moveTo(x, y - 22); ctx.lineTo(x + 6, y - 10); ctx.lineTo(x, y - 2); ctx.lineTo(x - 6, y - 10); ctx.closePath(); ctx.fill(); }
+    else if (f.shape === "bat") { ctx.save(); ctx.translate(x, y - 10); ctx.rotate(0.5); rect(-2, -10, 4, 16, c); rect(-1, 6, 2, 5, "#e9e3ff"); ctx.restore(); ctx.fillStyle = "#ff4d4d"; ctx.beginPath(); ctx.arc(x + 6, y - 4, 2.5, 0, 7); ctx.fill(); }
+  });
+  if (f.shape === "orb") { rect(x - 3, y - 11, 2, 2, "#07081a"); rect(x + 1, y - 11, 2, 2, "#07081a"); }
+}
+function showFigurine(f) {
+  f = f || FIGS[figI++ % FIGS.length]; f.bump = 1; sfx("blip");
+  toast(`${f.title} figurine`, f.fact, 7000);
+}
+function readWhiteboard() { sfx("blip"); toast("Whiteboard: save system sketch", "How I plan a save system before coding it: each farm tile, NPC and season serializes into one slot file, loaded back on boot. Orange Season saves every tile this way.", 8000); }
+function feedFish() { fish.excite = 2.2; sfx("bubble"); toast("The fish tank", "The fish are called Unity, Godot and Unreal. They share a tank but never agree on anything.", 6000); }
+function petCat() {
+  cat.pet = 1.6; cat.awake = 3; sfx("purr");
+  for (let i = 0; i < 6; i++) state.particles.push({ x: 150 + (Math.random() * 20 - 10), y: 500 - Math.random() * 10, life: 0.9, heart: true });
+  toast("Byte purrs", "The studio cat. Byte approves of your portfolio-reading habits.", 4000);
+}
+function openTrophyShelf() {
+  const n = ACH.filter(([id]) => achState.has(id)).length;
+  panel("About · Trophy shelf", `Achievements ${n}/${ACH.length}`, `<p class="lede">These are the portfolio's own achievements. Each one you unlock puts a trophy on this shelf, and it remembers them for your next visit.</p>
+    <div class="ach-grid">${ACH.map(([id, t, d]) => `<div class="ach ${achState.has(id) ? "on" : ""}"><div class="ach-icon">${TROPHY}</div><div><strong>${achState.has(id) ? esc(t) : "Locked"}</strong><span>${esc(d)}</span></div></div>`).join("")}</div>`, { noNext: true });
+}
+// jukebox: three synth moods
+function nextTrack() {
+  trackI = (trackI + 1) % TRACKS.length; const tr = TRACKS[trackI];
+  BPM = tr.bpm; S16 = 60 / BPM / 4; PROG = tr.prog;
+  if (audio.ctx) { audio.step = 0; audio.nextT = audio.ctx.currentTime + 0.1; if (audio.delay) audio.delay.delayTime.setValueAtTime(S16 * 3, audio.ctx.currentTime); }
+  juke.flash = 1; sfx("blip");
+  toast(`Now playing: ${tr.name}`, audio.muted ? "Sound is muted: press M or the speaker button to hear it." : `Track ${trackI + 1} of ${TRACKS.length}. Tap the jukebox again to switch.`, 4000);
+}
+const juke = { flash: 0 };
+const fish = { excite: 0 };
+// developer commentary nodes
+const NODES = [
+  { id: "classic", room: 0, x: 600, y: 380, title: "Why it opens on the classic page", text: "Not every visitor wants to play, so the site opens as a normal page and the game is opt-in. Respecting a recruiter's time is part of the design." },
+  { id: "tutorial", room: 0, x: 300, y: 270, title: "The tutorial is a rehearsal", text: "Sparks teach moving, the sign teaches interacting, and the tour pass teaches the carry-and-insert you'll use for cassettes in the arcade." },
+  { id: "astar", room: 1, x: 300, y: 430, title: "Click-to-walk uses A*", text: "The character plans a route with A* on a 16 px grid, then string-pulls it into straight lines so it doesn't zig-zag. The dev build (find the cheat code) draws the grid." },
+  { id: "arrive", room: 1, x: 720, y: 420, title: "Panels wait for you", text: "A panel only opens once you've arrived, never mid-walk. Opening early felt like the game was skipping your input." },
+  { id: "orbi", room: 2, x: 300, y: 300, title: "Orbi comes from Vision", text: "Orbi is one of the orby kids from Vision, my BYOG 2022 jam game. Reusing my own characters keeps the world personal and consistent." },
+  { id: "swap", room: 2, x: 690, y: 330, title: "Body swap and the ghost", text: "The goon references Brovenger's body swap. The ghost run even records which body you were in, so the replay swaps at the same moments." },
+  { id: "cassettes", room: 3, x: 250, y: 420, title: "Why cassettes", text: "One machine, many cassettes: a physical metaphor that makes picking a project a game action instead of a menu, and it grows as I ship more games." },
+  { id: "honest", room: 3, x: 760, y: 410, title: "Honest numbers", text: "The Switch build demo caps the frame rate to mirror the real numbers, about 10 to 25–27 FPS. A portfolio demo shouldn't oversell." },
+  { id: "vision", room: 3, x: 330, y: 175, title: "Vision in a few hundred lines", text: "The lights-out level rebuilds Vision's core loop in canvas code: your light radius is the resource, and the kids power the platforms." }
+];
+const COMMENT_KEY = "rks-commentary-v1";
+const heard = new Set((() => { try { return JSON.parse(localStorage.getItem(COMMENT_KEY) || "[]"); } catch { return []; } })());
+let nodeNear = null;
+function playNode(n) {
+  heard.add(n.id); try { localStorage.setItem(COMMENT_KEY, JSON.stringify([...heard])); } catch {}
+  clearTimeout(sayTimer); sfx("near");
+  $("guideText").textContent = n.text; $("guide").classList.add("dev"); $("guide").hidden = false;
+  $("guide").classList.remove("pop"); void $("guide").offsetWidth; $("guide").classList.add("pop");
+  $("guideWho").textContent = `Developer commentary · ${n.title} · ${heard.size}/${NODES.length}`;
+  sayTimer = setTimeout(() => { $("guide").hidden = true; $("guide").classList.remove("dev"); }, 14000);
+  renderCommentLine();
+  if (heard.size === NODES.length) unlock("curious");
+}
+function renderCommentLine() {
+  const el = $("commentLine"); if (!el) return;
+  el.hidden = !state.started; el.textContent = `🎧 Developer commentary ${heard.size}/${NODES.length}`;
+}
+function drawNodes(t) {
+  if (lights.on) return;
+  for (const n of NODES) if (n.room === state.room) {
+    const done = heard.has(n.id), b = reduceMotion ? 0 : Math.sin(t * 2.5 + n.x) * 3, y = n.y - 22 + b, c = done ? "#7a6fb0" : "#ff3ea5";
+    underglow(n.x, n.y, 16, done ? GLOW.violet : GLOW.pink, done ? 0.15 : 0.35);
+    glow(c, done ? 4 : 14, () => { ctx.strokeStyle = c; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(n.x, y, 7, Math.PI, 0); ctx.stroke(); rect(n.x - 9, y - 1, 4, 7, c); rect(n.x + 5, y - 1, 4, 7, c); });
+    if (!done && !reduceMotion) { ctx.globalAlpha = 0.5 + 0.5 * Math.sin(t * 4); rect(n.x - 1, y - 16, 2, 4, "#ffe14d"); ctx.globalAlpha = 1; }
+  }
+}
+function tapAmbient(wx, wy) {
+  const room = ROOMS[state.room].id;
+  if (room === "about") for (const f of FIGS) { const r = figRect(f); if (wx >= r.x && wx <= r.x + r.w && wy >= r.y - 6 && wy <= r.y + r.h) { showFigurine(f); return true; } }
+  for (const n of NODES) if (n.room === state.room && !lights.on && Math.hypot(wx - n.x, wy - (n.y - 20)) < 18) {
+    if (Math.hypot(state.px - n.x, state.py - n.y) < 60) playNode(n); else setDestination({ x: n.x, y: n.y + 6 }, null);
+    return true;
+  }
+  return false;
+}
+function lifeTick(dt) {
+  if (juke.flash > 0) juke.flash -= dt;
+  if (fish.excite > 0) fish.excite -= dt;
+  if (cat.pet > 0) cat.pet -= dt;
+  FIGS.forEach(f => { if (f.bump > 0) f.bump = Math.max(0, f.bump - dt * 3); });
+  if (!state.started) return;
+  if (ROOMS[state.room].id === "about") { const d = Math.hypot(state.px - 150, state.py - 520); cat.awake = d < 80 ? 2 : Math.max(0, cat.awake - dt); }
+  if (state.room === 2 && !reduceMotion) { // vacuum laps, bouncing off walls and the shrine
+    const nx = vac.x + vac.vx * dt, ny = vac.y + vac.vy * dt;
+    if (nx < 50 || nx > W - 50 || (nx > 420 && nx < 540 && vac.y > 230 && vac.y < 330)) vac.vx *= -1; else vac.x = nx;
+    if (ny < WALL + 40 || ny > H - 40 || (ny > 230 && ny < 330 && vac.x > 420 && vac.x < 540)) vac.vy *= -1; else vac.y = ny;
+  }
+  // walking onto an unheard commentary node plays it
+  if (!state.paused && !state.transit && !lights.on) {
+    const n = NODES.find(n => n.room === state.room && Math.hypot(state.px - n.x, state.py - n.y) < 20);
+    if (n && n !== nodeNear && !heard.has(n.id)) playNode(n);
+    nodeNear = n || null;
+  }
+}
+function drawProp(l, t) {
+  const { x, y, w, h } = l;
+  if (l.kind === "jukebox") {
+    const jx = x, jy = y, jw = w, jh = h, f = Math.max(0, juke.flash); underglow(jx + jw / 2, jy + jh, 40, GLOW.yellow, 0.25 + f * 0.3);
+    rect(jx, jy + 12, jw, jh - 12, "#1b1440"); ctx.fillStyle = "#1b1440"; ctx.beginPath(); ctx.arc(jx + jw / 2, jy + 16, jw / 2, Math.PI, 0); ctx.fill();
+    glow("#ffe14d", 12 + f * 14, () => { ctx.strokeStyle = "#ffe14d"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(jx + jw / 2, jy + 16, jw / 2 - 4, Math.PI, 0); ctx.stroke(); });
+    const speed = TRACKS[trackI].bpm / 16;
+    for (let i = 0; i < 4; i++) { const hgt = reduceMotion ? 8 : 4 + Math.abs(Math.sin(t * speed + i * 1.3)) * 14; glow(i % 2 ? "#ff3ea5" : "#22e6ff", 8, () => rect(jx + 10 + i * 9, jy + 46 - hgt, 6, hgt, i % 2 ? "#ff3ea5" : "#22e6ff")); }
+    rect(jx + 6, jy + 50, jw - 12, 12, "#0c0a1e");
+    ctx.font = "700 7px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.fillText(TRACKS[trackI].name.toUpperCase(), jx + jw / 2, jy + 58);
+  } else if (l.kind === "fishtank") {
+    rect(x - 4, y + h - 6, w + 8, 10, "#1b1440");
+    const wg = ctx.createLinearGradient(0, y, 0, y + h); wg.addColorStop(0, "rgba(34,230,255,0.35)"); wg.addColorStop(1, "rgba(20,40,110,0.6)");
+    ctx.fillStyle = wg; ctx.fillRect(x, y, w, h - 6);
+    for (let i = 0; i < 4; i++) { const sx = x + 12 + i * 24, sw = reduceMotion ? 0 : Math.sin(t * 1.5 + i) * 3; ctx.strokeStyle = "#2fd18a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(sx, y + h - 6); ctx.quadraticCurveTo(sx + sw, y + h - 18, sx + sw * 1.5, y + h - 26); ctx.stroke(); }
+    const ex = fish.excite > 0;
+    [["#ff8a3d", 0], ["#ffe14d", 2.1], ["#ff3ea5", 4.2]].forEach(([c, ph], i) => {
+      const fx = ex ? x + w / 2 + Math.sin(t * 6 + ph) * 10 : x + w / 2 + Math.sin(t * (0.6 + i * 0.15) + ph) * (w / 2 - 12), fy = ex ? y + h - 16 + Math.cos(t * 7 + ph) * 4 : y + 12 + i * 10 + Math.sin(t * 1.3 + ph) * 3;
+      const dir = ex ? 1 : Math.cos(t * (0.6 + i * 0.15) + ph) >= 0 ? 1 : -1;
+      glow(c, 6, () => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(fx, fy, 5, 3, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(fx - dir * 4, fy); ctx.lineTo(fx - dir * 9, fy - 3); ctx.lineTo(fx - dir * 9, fy + 3); ctx.closePath(); ctx.fill(); });
+    });
+    for (let i = 0; i < (ex ? 8 : 3); i++) { const by = y + h - 8 - ((t * 20 + i * 17) % (h - 10)); ctx.strokeStyle = "rgba(191,247,255,0.6)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + 20 + (i * 29) % (w - 30), by, 1.5, 0, 7); ctx.stroke(); }
+    neonRect(x, y, w, h - 6, "#22e6ff", 1.5, 10);
+  } else if (l.kind === "whiteboard") {
+    rect(x + 10, y + h - 4, 4, 20, "#2a1f5c"); rect(x + w - 14, y + h - 4, 4, 20, "#2a1f5c");
+    rect(x, y, w, h, "#d8d4f0"); rect(x + 3, y + 3, w - 6, h - 6, "#eeeaff");
+    ctx.strokeStyle = "#3a6fd1"; ctx.lineWidth = 1.5;
+    [[8, 10, "TILE"], [44, 10, "SAVE"], [80, 10, "SLOT"]].forEach(([bx, by, lab]) => { ctx.strokeRect(x + bx, y + by, 26, 14); ctx.font = "700 7px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#3a6fd1"; ctx.fillText(lab, x + bx + 13, y + by + 10); });
+    ctx.beginPath(); ctx.moveTo(x + 34, y + 17); ctx.lineTo(x + 44, y + 17); ctx.moveTo(x + 70, y + 17); ctx.lineTo(x + 80, y + 17); ctx.stroke();
+    ctx.strokeStyle = "#ff3ea5"; ctx.beginPath(); ctx.moveTo(x + 93, y + 26); ctx.quadraticCurveTo(x + 60, y + 52, x + 21, y + 26); ctx.stroke();
+    ctx.fillStyle = "#ff3ea5"; ctx.font = "700 7px 'Atkinson Hyperlegible', sans-serif"; ctx.fillText("load on boot", x + 57, y + 50);
+    ctx.strokeStyle = "#555"; ctx.beginPath(); for (let i = 0; i < 3; i++) { ctx.moveTo(x + 10, y + 58 + i * 0); } ctx.stroke();
+    rect(x + 8, y + h - 8, 18, 3, "#ff3ea5"); rect(x + 30, y + h - 8, 18, 3, "#3a6fd1");
+  } else if (l.kind === "figshelf") {
+    rect(x, y + 30, w, 6, "#2a1f5c"); neonLine(x, y + 30, x + w, y + 30, "#a46bff", 1.5, 8);
+    rect(x + 8, y + 36, 4, 8, "#1b1440"); rect(x + w - 12, y + 36, 4, 8, "#1b1440");
+    FIGS.forEach(f => { const r = figRect(f); drawFig(f, r.x + r.w / 2, y + 30, t); });
+  } else if (l.kind === "trophyshelf") {
+    rect(x, y, w, h, "#100c28"); rect(x + 3, y + 3, w - 6, h - 6, "#160f38");
+    const per = Math.ceil(ACH.length / 2), sp = (w - 16) / per;
+    ACH.forEach(([id], i) => { const r = Math.floor(i / per), cx = x + 8 + (i % per) * sp + sp / 2, cy = y + 6 + r * 20, on = achState.has(id);
+      if (on) glow("#ffe14d", 8, () => { rect(cx - 4, cy, 8, 6, "#ffe14d"); rect(cx - 1, cy + 6, 2, 3, "#e0b92a"); rect(cx - 3, cy + 9, 6, 2, "#e0b92a"); });
+      else { rect(cx - 4, cy, 8, 6, "#2a2558"); rect(cx - 1, cy + 6, 2, 3, "#2a2558"); rect(cx - 3, cy + 9, 6, 2, "#2a2558"); } });
+    neonLine(x + 3, y + 24, x + w - 3, y + 24, "#a46bff", 1, 6);
+    neonRect(x + 1, y + 1, w - 2, h - 2, "#ffe14d", 1.2, 8);
+  } else if (l.kind === "cat") {
+    const cx = x + 20, cy = y + 16, awake = cat.awake > 0 || cat.pet > 0;
+    ctx.fillStyle = "#2b2140"; ctx.beginPath(); ctx.ellipse(cx, cy, 13, 7, 0, 0, 7); ctx.fill(); // body
+    if (awake) {
+      ctx.beginPath(); ctx.arc(cx + 10, cy - 7, 6, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(cx + 5, cy - 11); ctx.lineTo(cx + 7, cy - 17); ctx.lineTo(cx + 10, cy - 12); ctx.fill(); ctx.beginPath(); ctx.moveTo(cx + 11, cy - 12); ctx.lineTo(cx + 14, cy - 17); ctx.lineTo(cx + 15, cy - 11); ctx.fill();
+      glow("#7dff9a", 6, () => { rect(cx + 8, cy - 8, 2, 2, "#7dff9a"); rect(cx + 12, cy - 8, 2, 2, "#7dff9a"); });
+      const tw = reduceMotion ? 0 : Math.sin(t * 5) * 4; ctx.strokeStyle = "#2b2140"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 12, cy); ctx.quadraticCurveTo(cx - 20, cy - 6, cx - 18 + tw, cy - 14); ctx.stroke();
+    } else {
+      ctx.beginPath(); ctx.arc(cx + 9, cy - 2, 5, 0, 7); ctx.fill();
+      ctx.strokeStyle = "#2b2140"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 12, cy + 2); ctx.quadraticCurveTo(cx - 4, cy + 10, cx + 6, cy + 6); ctx.stroke();
+      if (!reduceMotion) { const ph = (t * 0.5) % 1; ctx.globalAlpha = 1 - ph; ctx.font = "700 9px 'Pixelify Sans', monospace"; ctx.fillStyle = "#bff7ff"; ctx.textAlign = "center"; ctx.fillText("z", cx + 14 + ph * 6, cy - 10 - ph * 14); ctx.globalAlpha = 1; }
+    }
+  }
+}
+
+
+/* Objectives: minimise / maximise (remembered). Starts minimised where the panel would cover the room. */
+const OBJ_MIN_KEY = "rks-obj-min-v1";
+function setObjMin(min, save = true) {
+  $("objectives").classList.toggle("obj-collapsed", min);
+  $("objMin").textContent = min ? "+" : "–"; $("objMin").setAttribute("aria-expanded", String(!min));
+  $("objMin").setAttribute("aria-label", min ? "Show objectives" : "Minimise objectives"); $("objMin").title = min ? "Show" : "Minimise";
+  if (save) try { localStorage.setItem(OBJ_MIN_KEY, min ? "1" : "0"); } catch {}
+}
+$("objMin").addEventListener("click", e => { e.stopPropagation(); setObjMin(!$("objectives").classList.contains("obj-collapsed")); sfx("blip"); if (e.detail) canvas.focus?.(); });
+(() => { let saved = null; try { saved = localStorage.getItem(OBJ_MIN_KEY); } catch {}
+  setObjMin(saved != null ? saved === "1" : !(innerWidth >= 1500 && innerHeight >= 900), false); })(); // only very large screens have room for it open
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

@@ -1027,7 +1027,8 @@ const ALL_LM = [
   { id: "whiteboard", room: "about", kind: "whiteboard", prop: true, label: "Whiteboard", x: 110, y: 196, w: 112, h: 70, open: () => readWhiteboard() },
   { id: "figs", room: "about", kind: "figshelf", prop: true, label: "Figurines", x: 660, y: 150, w: 180, h: 40, open: () => showFigurine() },
   { id: "trophies", room: "about", kind: "trophyshelf", prop: true, label: "Trophy shelf", x: 640, y: 520, w: 200, h: 46, open: () => openTrophyShelf() },
-  { id: "cat", room: "about", kind: "cat", prop: true, label: "Byte the cat", x: 128, y: 500, w: 40, h: 22, open: () => petCat() }
+  { id: "cat", room: "about", kind: "cat", prop: true, label: "Byte the cat", x: 120, y: 504, w: 44, h: 24, open: () => petCat() },
+  { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
 
@@ -1046,7 +1047,7 @@ const DECOR_SOLIDS = {
 function buildSolids() {
   solids.length = 0;
   solids.push({ x: 0, y: 0, w: W, h: WALL }, { x: 0, y: 0, w: 16, h: H }, { x: W - 16, y: 0, w: 16, h: H }, { x: 0, y: H - 16, w: W, h: 16 },
-    { x: 890, y: 130, w: 40, h: 40 }, { x: 30, y: 130, w: 40, h: 40 }, ...(DECOR_SOLIDS[ROOMS[state.room]?.id] || []), ...landmarks);
+    { x: 890, y: 130, w: 40, h: 40 }, { x: 30, y: 130, w: 40, h: 40 }, ...(DECOR_SOLIDS[ROOMS[state.room]?.id] || []), ...landmarks.filter(l => !l.moving));
 }
 
 const hot = window.claude?.hot;
@@ -1236,7 +1237,7 @@ function update(dt) {
     if (farm.pending && !s.target) { const ft = farm.pending; farm.pending = null; if (inReach(ft)) useTool(ft); }
   }
   if (sw.on) updateNPCs(dt);
-  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt); polishTick(dt); lifeTick(dt);
+  goonUpdate(dt); runUpdate(dt); hintsUpdate(dt); crownUpdate(); orbiUpdate(dt); machineUpdate(dt); ftueTick(dt); polishTick(dt); lifeTick(dt); dogUpdate(dt);
   if (lights.on) updateLights(dt);
   if (farm.on && (farm.saveT += dt) > 0.5) { farm.saveT = 0; renderFarmSave(); }
   if (pad.on) updatePadBar();
@@ -1331,7 +1332,7 @@ function drawRoom(t) {
   }
 }
 
-const KIND_GLOW = { jukebox: "#ffe14d", fishtank: "#22e6ff", whiteboard: "#bff7ff", figshelf: "#a46bff", trophyshelf: "#ffe14d", cat: "#ff9fd2", reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
+const KIND_GLOW = { dog: "#ffd27a", jukebox: "#ffe14d", fishtank: "#22e6ff", whiteboard: "#bff7ff", figshelf: "#a46bff", trophyshelf: "#ffe14d", cat: "#ff9fd2", reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
 const toGlow = hex => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},ALPHA)`; };
 function drawLandmark(l, t) {
   const { x, y, w, h } = l, seen = state.visited.has(l.id);
@@ -2851,6 +2852,7 @@ function setMusicMood(mood) {
 }
 const SFX = {
   purr: t => { for (let k = 0; k < 7; k++) noise(t + k * 0.11, 0.09, "lowpass", 170, 0.32); },
+  bark: t => [0, 0.18].forEach(d => { const o = osc("square", 420, t + d, 0.1, 0.09, audio.sfx); o.frequency.exponentialRampToValueAtTime(230, t + d + 0.09); noise(t + d, 0.06, "bandpass", 900, 0.12); }),
   bubble: t => [0, 0.08, 0.15].forEach((d, i) => { const o = osc("sine", 500 + i * 180, t + d, 0.09, 0.08, audio.sfx); o.frequency.exponentialRampToValueAtTime(1100 + i * 200, t + d + 0.08); }),
   step: t => noise(t, 0.035, "bandpass", 1500 + Math.random() * 600, 0.09),
   near: t => osc("sine", 880, t, 0.09, 0.05, audio.sfx),
@@ -3870,19 +3872,31 @@ function drawProp(l, t) {
       else { rect(cx - 4, cy, 8, 6, "#2a2558"); rect(cx - 1, cy + 6, 2, 3, "#2a2558"); rect(cx - 3, cy + 9, 6, 2, "#2a2558"); } });
     neonLine(x + 3, y + 24, x + w - 3, y + 24, "#a46bff", 1, 6);
     neonRect(x + 1, y + 1, w - 2, h - 2, "#ffe14d", 1.2, 8);
+  } else if (l.kind === "dog") { drawDog(t);
   } else if (l.kind === "cat") {
-    const cx = x + 20, cy = y + 16, awake = cat.awake > 0 || cat.pet > 0;
-    ctx.fillStyle = "#2b2140"; ctx.beginPath(); ctx.ellipse(cx, cy, 13, 7, 0, 0, 7); ctx.fill(); // body
-    if (awake) {
-      ctx.beginPath(); ctx.arc(cx + 10, cy - 7, 6, 0, 7); ctx.fill();
-      ctx.beginPath(); ctx.moveTo(cx + 5, cy - 11); ctx.lineTo(cx + 7, cy - 17); ctx.lineTo(cx + 10, cy - 12); ctx.fill(); ctx.beginPath(); ctx.moveTo(cx + 11, cy - 12); ctx.lineTo(cx + 14, cy - 17); ctx.lineTo(cx + 15, cy - 11); ctx.fill();
-      glow("#7dff9a", 6, () => { rect(cx + 8, cy - 8, 2, 2, "#7dff9a"); rect(cx + 12, cy - 8, 2, 2, "#7dff9a"); });
-      const tw = reduceMotion ? 0 : Math.sin(t * 5) * 4; ctx.strokeStyle = "#2b2140"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 12, cy); ctx.quadraticCurveTo(cx - 20, cy - 6, cx - 18 + tw, cy - 14); ctx.stroke();
-    } else {
-      ctx.beginPath(); ctx.arc(cx + 9, cy - 2, 5, 0, 7); ctx.fill();
-      ctx.strokeStyle = "#2b2140"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(cx - 12, cy + 2); ctx.quadraticCurveTo(cx - 4, cy + 10, cx + 6, cy + 6); ctx.stroke();
-      if (!reduceMotion) { const ph = (t * 0.5) % 1; ctx.globalAlpha = 1 - ph; ctx.font = "700 9px 'Pixelify Sans', monospace"; ctx.fillStyle = "#bff7ff"; ctx.textAlign = "center"; ctx.fillText("z", cx + 14 + ph * 6, cy - 10 - ph * 14); ctx.globalAlpha = 1; }
-    }
+    // Byte: an orange tabby, outlined and lit so it reads on the dark couch
+    const cx = x + 20, cy = y + 14, awake = cat.awake > 0 || cat.pet > 0, fur = "#ff9a4d", dark = "#c4621f";
+    underglow(cx, cy + 8, 30, "rgba(255,154,77,ALPHA)", 0.45);
+    const bodyPath = () => { ctx.beginPath(); ctx.ellipse(cx, cy, 16, 9, 0, 0, 7); };
+    glow("#ffb070", 10, () => { ctx.fillStyle = fur; bodyPath(); ctx.fill(); });
+    ctx.strokeStyle = "#fff1e0"; ctx.lineWidth = 1.2; bodyPath(); ctx.stroke();
+    for (let i = -1; i <= 1; i++) rect(cx - 6 + i * 7, cy - 8, 3, 6, dark); // stripes
+    rect(cx - 2, cy + 2, 8, 6, "#fff1e0"); // belly
+    const tw = reduceMotion ? 0 : Math.sin(t * (awake ? 6 : 1.5)) * (awake ? 5 : 2);
+    ctx.strokeStyle = fur; ctx.lineWidth = 4; ctx.lineCap = "round"; ctx.beginPath();
+    if (awake) { ctx.moveTo(cx - 14, cy); ctx.quadraticCurveTo(cx - 26, cy - 6, cx - 22 + tw, cy - 18); }
+    else { ctx.moveTo(cx - 14, cy + 2); ctx.quadraticCurveTo(cx - 6 + tw, cy + 14, cx + 8, cy + 8); }
+    ctx.stroke(); ctx.lineCap = "butt";
+    const hx = awake ? cx + 13 : cx + 12, hy = awake ? cy - 9 : cy - 2;
+    glow("#ffb070", 8, () => { ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(hx, hy, 7.5, 0, 7); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(hx - 7, hy - 3); ctx.lineTo(hx - 5, hy - 12); ctx.lineTo(hx - 1, hy - 6); ctx.fill();
+      ctx.beginPath(); ctx.moveTo(hx + 1, hy - 6); ctx.lineTo(hx + 5, hy - 12); ctx.lineTo(hx + 7, hy - 3); ctx.fill(); });
+    rect(hx - 5, hy - 9, 2, 3, "#ffc9d9"); rect(hx + 3, hy - 9, 2, 3, "#ffc9d9"); // inner ears
+    if (awake) { glow("#7dff9a", 6, () => { rect(hx - 4, hy - 2, 2, 3, "#7dff9a"); rect(hx + 2, hy - 2, 2, 3, "#7dff9a"); }); }
+    else { rect(hx - 4, hy - 1, 3, 1, "#5a2a0a"); rect(hx + 1, hy - 1, 3, 1, "#5a2a0a"); } // closed eyes
+    rect(hx - 1, hy + 2, 2, 1, "#ff6f9f"); // nose
+    if (!awake && !reduceMotion) { const ph = (t * 0.5) % 1; ctx.globalAlpha = 1 - ph; ctx.font = "700 11px 'Pixelify Sans', monospace"; ctx.fillStyle = "#bff7ff"; ctx.textAlign = "center"; ctx.fillText("z", hx + 8 + ph * 8, hy - 10 - ph * 16); ctx.globalAlpha = 1; }
+
   }
 }
 
@@ -3898,6 +3912,50 @@ function setObjMin(min, save = true) {
 $("objMin").addEventListener("click", e => { e.stopPropagation(); setObjMin(!$("objectives").classList.contains("obj-collapsed")); sfx("blip"); if (e.detail) canvas.focus?.(); });
 (() => { let saved = null; try { saved = localStorage.getItem(OBJ_MIN_KEY); } catch {}
   setObjMin(saved != null ? saved === "1" : !(innerWidth >= 1500 && innerHeight >= 900), false); })(); // only very large screens have room for it open
+
+
+/* Pixel the dog: chases the robot vacuum in Skills, runs to you, sits to be petted */
+const dog = { x: 600, y: 470, face: 1, walk: 0, moving: false, sit: 0, wag: 0 };
+function dogUpdate(dt) {
+  const l = ALL_LM.find(z => z.id === "dog"); if (!l) return;
+  if (dog.sit > 0) dog.sit -= dt;
+  const nearYou = state.started && ROOMS[state.room].id === "skills" && Math.hypot(state.px - dog.x, state.py - dog.y) < 130;
+  let tx, ty;
+  if (nearYou) { tx = state.px + (dog.x < state.px ? -30 : 30); ty = state.py + 4; dog.wag = 1; }
+  else { tx = vac.x - vac.vx * 1.1; ty = vac.y - vac.vy * 1.1 + 4; dog.wag = Math.max(0, dog.wag - dt); }
+  const dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy);
+  dog.moving = dog.sit <= 0 && d > 6 && !reduceMotion;
+  if (dog.moving) {
+    const sp = Math.min(d, (nearYou ? 120 : 70) * dt), nx = dog.x + dx / d * sp, ny = dog.y + dy / d * sp;
+    if (!(nx > 430 && nx < 530 && ny > 240 && ny < 330)) { dog.x = nx; dog.y = ny; } else { dog.y += (ny < 285 ? -1 : 1) * sp; }
+    dog.walk += dt * 12; if (Math.abs(dx) > 2) dog.face = dx > 0 ? 1 : -1;
+  }
+  dog.x = Math.max(40, Math.min(W - 40, dog.x)); dog.y = Math.max(WALL + 40, Math.min(H - 30, dog.y));
+  l.x = dog.x - 17; l.y = dog.y - 22;
+}
+function petDog() {
+  dog.sit = 2.2; dog.wag = 2; sfx("bark");
+  for (let i = 0; i < 6; i++) state.particles.push({ x: dog.x + (Math.random() * 20 - 10), y: dog.y - 22 - Math.random() * 8, life: 0.9, heart: true });
+  toast("Pixel wags", "The studio dog. Pixel's main job is chasing the vacuum; second job is greeting visitors.", 4000);
+}
+function drawDog(t) {
+  const x = dog.x, y = dog.y, f = dog.face, fur = "#e8a85a", dark = "#a8692a", sitting = dog.sit > 0 || (!dog.moving && dog.wag > 0);
+  underglow(x, y + 2, 24, "rgba(255,210,122,ALPHA)", 0.4);
+  const leg = dog.moving ? Math.sin(dog.walk) * 3 : 0;
+  if (!sitting) { rect(x - 9, y - 7 + leg * 0.3, 4, 8 - leg * 0.3, dark); rect(x + 6, y - 7 - leg * 0.3, 4, 8 + leg * 0.3, dark); rect(x - 4, y - 7 - leg * 0.3, 4, 8, fur); rect(x + 1, y - 7 + leg * 0.3, 4, 8, fur); }
+  else { rect(x - 6, y - 5, 5, 6, fur); rect(x + 2, y - 5, 5, 6, fur); }
+  glow("#ffd27a", 8, () => { ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(x, y - (sitting ? 12 : 11), sitting ? 10 : 13, sitting ? 9 : 7, sitting ? -0.4 * f : 0, 0, 7); ctx.fill(); });
+  rect(x + f * 4 - 3, y - 13, 6, 6, "#fff4e0"); // chest
+  const wag = reduceMotion ? 0 : Math.sin(t * (dog.wag > 0 ? 18 : 4)) * (dog.wag > 0 ? 6 : 2);
+  ctx.strokeStyle = fur; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - f * 12, y - 13); ctx.quadraticCurveTo(x - f * 18, y - 18, x - f * 17 + wag * 0.4, y - 24 + Math.abs(wag) * 0.3); ctx.stroke(); ctx.lineCap = "butt";
+  const hx = x + f * (sitting ? 6 : 13), hy = y - (sitting ? 25 : 19);
+  glow("#ffd27a", 8, () => { ctx.fillStyle = fur; ctx.beginPath(); ctx.arc(hx, hy, 7.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.ellipse(hx + f * 6, hy + 2, 5, 3.5, 0, 0, 7); ctx.fill(); });
+  ctx.fillStyle = dark; ctx.beginPath(); ctx.ellipse(hx - f * 5, hy - 2, 3, 7, f * 0.4, 0, 7); ctx.fill(); // ear
+  rect(hx + f * 10 - 1.5, hy, 3, 3, "#2a1608"); // nose
+  rect(hx + f * 2 - 1, hy - 3, 2, 3, "#2a1608"); // eye
+  if (dog.wag > 0 && !dog.moving) rect(hx + f * 7, hy + 5, 3, 4, "#ff6f9f"); // tongue
+  glow("#ff3ea5", 8, () => rect(hx - 6, hy + 6, 10, 2.5, "#ff3ea5")); // neon collar
+}
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

@@ -632,6 +632,12 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 .learned h4, .era-head { margin: 4px 0 6px; font-size: 12px; letter-spacing: 1.2px; text-transform: uppercase; color: var(--cyan); }
 .era { display: flex; flex-direction: column; gap: 8px; }
 .era + .era { margin-top: 8px; }
+.dev-btn { font: 700 13px/1 ui-monospace, Menlo, Consolas, monospace; color: #7dff9a; border-color: rgba(125,255,154,0.6); }
+@media (max-width: 700px) {
+  body:has(#devBtn:not([hidden])) #namecard { max-width: calc(100vw - 262px); }
+  #topright .btn { padding: 6px 8px; }
+}
+.dev-btn.on { background: rgba(125,255,154,0.18); box-shadow: 0 0 12px rgba(125,255,154,0.6); }
 </style>
 
 
@@ -645,6 +651,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
   <div class="hud" id="topright">
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <button class="btn" id="langBtn" hidden></button>
+      <button class="btn icon-btn dev-btn" id="devBtn" aria-pressed="false" aria-label="Dev build" title="Dev build on/off" hidden>&lt;/&gt;</button>
       <button class="btn icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound (M)"></button>
       <button class="btn" id="objToggle" aria-controls="objectives" aria-label="Objectives"><span aria-hidden="true">☰</span> <span id="objCountSmall"></span></button>
       <button class="btn" id="classicBtn"><span class="lg">Classic view</span><span class="sm">Classic</span></button>
@@ -1672,7 +1679,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
-  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine();
+  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -1744,9 +1751,18 @@ function eggKeys(k) {
 function toggleDev() {
   eggs.dev = !eggs.dev; $("devHud").hidden = !eggs.dev; spkReset(); if (!eggs.dev) spkSetOpen(false);
   if (eggs.dev) unlock("hacker");
-  if (eggs.dev) foundSecret("dev", "Dev build", "Hitboxes, the A* pathfinding grid and live stats: the real systems running this room. Click the </> sign again to switch it off.");
+  if (eggs.dev) foundSecret("dev", "Dev build", "Hitboxes, the A* pathfinding grid and live stats: the real systems running this room. Switch it off with the </> button in the top bar, from any room.");
   else { toast("Dev build off", "", 2000); sfx("blip"); }
+  renderDevBtn();
 }
+// once you've found the dev build, a </> switch in the top bar toggles it from any room
+function renderDevBtn() {
+  const b = $("devBtn"); if (!b) return;
+  b.hidden = !(state.started && eggs.found.has("dev"));
+  b.setAttribute("aria-pressed", String(eggs.dev)); b.classList.toggle("on", eggs.dev);
+  b.setAttribute("aria-label", eggs.dev ? "Turn the dev build off" : "Turn the dev build on");
+}
+$("devBtn").addEventListener("click", e => { if (state.started && !state.transit) { toggleDev(); if (e.detail) canvas.focus?.(); } });
 function updateDevHud() {
   const s = state, ls = eggs.lastSearch;
   $("devText").textContent =

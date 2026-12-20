@@ -53,6 +53,10 @@
 html, body { height: 100%; }
 body { background: radial-gradient(120% 90% at 50% 0%, var(--night-2), var(--night) 70%); color: var(--ink); font-family: var(--font-body); font-size: 16px; overflow: hidden; }
 #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
+#game3d, #game3dLbl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
+#game3d[hidden], #game3dLbl[hidden] { display: none; }
+.v3-btn { font: 700 13px "Atkinson Hyperlegible", sans-serif; letter-spacing: 0.04em; min-width: 38px; }
+@media (max-width: 519px) and (orientation: portrait) { #v3Btn { display: none; } }
 #game { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
@@ -721,6 +725,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 @media (prefers-reduced-motion: reduce) { .bug-note span { transition: none; } }
 .cta-btns { display: flex; flex-wrap: wrap; gap: 10px; }
 .auto-btn { width: 100%; margin-top: 8px; justify-content: center; font-size: 13px; }
+.finale-btn { border-color: #ffe14d; color: #ffe14d; box-shadow: 0 0 10px rgba(255,225,77,0.35); }
 #autoCap { left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: min(640px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; border: 1px solid rgba(255,225,77,0.7); box-shadow: 0 0 18px rgba(255,225,77,0.25); z-index: 12; }
 #autoCap p { margin: 0; color: #fff; font-size: 15px; line-height: 1.4; }
 .auto-step { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--yellow); white-space: nowrap; }
@@ -753,6 +758,7 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
 </head>
 <body>
 <div id="stage">
+  <canvas id="game3d" hidden aria-hidden="true"></canvas><canvas id="game3dLbl" hidden aria-hidden="true"></canvas>
   <canvas id="game" aria-label="A top-down studio room you can walk around. Each glowing object opens a portfolio section."></canvas>
 
   <div class="hud glass" id="namecard" role="button" tabindex="0" aria-label="Open player card" title="Open player card"><strong id="hudName"></strong><span id="hudRole"></span><span class="pc-hint">▸ Player card</span></div>
@@ -762,6 +768,7 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
       <button class="btn" id="langBtn" hidden></button>
       <button class="btn icon-btn fs-btn" id="fsBtn" aria-label="Full screen" title="Full screen" hidden>⛶</button>
       <button class="btn icon-btn dev-btn" id="devBtn" aria-pressed="false" aria-label="Dev build" title="Dev build on/off" hidden>&lt;/&gt;</button>
+      <button class="btn icon-btn v3-btn" id="v3Btn" aria-label="Switch to the 3D view (beta)" aria-pressed="false" title="3D view (beta)">3D</button>
       <button class="btn icon-btn" id="photoBtn" aria-label="Photo mode (P)" title="Photo mode (P)" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="btn icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound (M)"></button>
       <button class="btn" id="objToggle" aria-controls="objectives" aria-label="Objectives"><span aria-hidden="true">☰</span> <span id="objCountSmall"></span></button>
@@ -773,6 +780,7 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
       <ol id="objList"></ol>
       <button id="secrets" class="secrets-btn" hidden></button>
       <p id="commentLine" class="comment-line" hidden></p>
+      <button class="btn auto-btn finale-btn" id="finaleBtn" hidden>🏆 Your results, leaderboard &amp; contact</button>
       <button class="btn auto-btn" id="autoObjBtn">⏱ Watch the 60-second tour</button>
       <p id="runTime" class="run-time"></p>
       <div class="social-line"><button class="like-btn" data-like aria-pressed="false">❤ <span class="like-n">…</span></button><span class="visit-line" data-visits></span></div>
@@ -1756,6 +1764,22 @@ $("panelWrap").addEventListener("click", e => {
   }
 });
 
+const FINALE_KEY = "rks-finale-v1";
+// the end-of-tour screen (postcard, time, leaderboard, likes, contact); reopenable from the objectives panel and the mailbox
+function openFinale(res, again = false) {
+  if (res === undefined) { try { res = JSON.parse(LS.get(FINALE_KEY) || "null"); } catch { res = null; } }
+  photo.kicker = crowned ? "SECRET HUNTER · I VISITED" : "I VISITED"; photo.shot = snapRoom(600, 403, 2);
+  panel(again ? "Your results · 100% explored" : "Achievement unlocked · 100% explored", again ? "Your visit" : "Thanks for exploring!", `
+    <p class="lede">You've walked the whole studio: who I am, what I know, and every featured game in the arcade.</p>
+    <div class="done-postcard"><h3 class="section-h">Your postcard · share your visit</h3>${postcardBlock(`Want another? Press ${TOUCH.matches ? "the 📷 camera button" : "<kbd>P</kbd> or the 📷 button"} anywhere in the studio.`)}</div>
+    ${res ? `<p class="run-result">Your time: <b>${fmtTime(res.t)}</b>${res.prev ? (res.t < res.prev ? ` · new best, ${fmtTime(res.prev - res.t)} faster than your ghost` : ` · your ghost's best is ${fmtTime(res.prev)}`) : " · come back and race your ghost"}</p>` : ""}
+    ${res && LS.get("rks-run-posted") !== String(Math.round(res.t)) ? R.leaderboardForm(res.t) : `<div class="gb-form lb-form"><h3 class="section-h">Leaderboard · fastest tours</h3><ol class="lb-list" data-leaders><li class="sample">Loading…</li></ol></div>`}
+    <div class="social-line done-like"><span>Enjoyed it?</span><button class="like-btn" data-like aria-pressed="false">❤ <span class="like-n">…</span></button></div>
+    <p>If you liked what you saw, I'd love to hear from you.</p>
+    ${R.contact()}${R.visitorNote()}`, { noNext: true }); renderPostcard(); bindPostcard(); refreshSocial(); loadLeaderboard();
+}
+const hasFinale = () => state.celebrated || !!LS.get(FINALE_KEY); // finished now, or on an earlier visit
+function renderFinaleBtn() { const b = $("finaleBtn"); if (b) b.hidden = !hasFinale(); }
 function celebrate() {
   state.celebrated = true; save(); sfx("fanfare"); unlock("completionist");
   const res = runFinish();
@@ -1763,14 +1787,9 @@ function celebrate() {
     const r = canvas.getBoundingClientRect(), cols = ["#ff3ea5", "#22e6ff", "#a46bff", "#ffe14d", "#ffffff"];
     for (let i = 0; i < 160; i++) state.confetti.push({ x: r.width / 2, y: r.height * 0.35, vx: (Math.random() - 0.5) * 700, vy: -Math.random() * 520 - 120, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: cols[i % cols.length], life: 2.5 + Math.random() });
   }
-  setTimeout(() => { photo.kicker = crowned ? "SECRET HUNTER · I VISITED" : "I VISITED"; photo.shot = snapRoom(600, 403, 2); panel("Achievement unlocked · 100% explored", "Thanks for exploring!", `
-    <p class="lede">You've walked the whole studio: who I am, what I know, and every featured game in the arcade.</p>
-    <div class="done-postcard"><h3 class="section-h">Your postcard · share your visit</h3>${postcardBlock(`Want another? Press ${TOUCH.matches ? "the 📷 camera button" : "<kbd>P</kbd> or the 📷 button"} anywhere in the studio.`)}</div>
-    ${res ? `<p class="run-result">Your time: <b>${fmtTime(res.t)}</b>${res.prev ? (res.t < res.prev ? ` · new best, ${fmtTime(res.prev - res.t)} faster than your ghost` : ` · your ghost's best is ${fmtTime(res.prev)}`) : " · come back and race your ghost"}</p>` : ""}
-    ${res ? R.leaderboardForm(res.t) : ""}
-    <div class="social-line done-like"><span>Enjoyed it?</span><button class="like-btn" data-like aria-pressed="false">❤ <span class="like-n">…</span></button></div>
-    <p>If you liked what you saw, I'd love to hear from you.</p>
-    ${R.contact()}${R.visitorNote()}`, { noNext: true }); renderPostcard(); bindPostcard(); refreshSocial(); loadLeaderboard(); }, reduceMotion ? 0 : 700); // the postcard comes up by itself
+  if (res) LS.set(FINALE_KEY, JSON.stringify(res));
+  renderFinaleBtn();
+  setTimeout(() => openFinale(res), reduceMotion ? 0 : 700); // the postcard comes up by itself
 }
 
 /* ---------- Classic view ---------- */
@@ -1823,7 +1842,8 @@ $("introClassic").addEventListener("click", showClassic);
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
   enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false; socialStart();
-  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
+  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets(); renderFinaleBtn();
+  if (LS.get(V3_KEY) === "1" && !v3.on) setView3d(true, false);
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
 $("startBtn").addEventListener("click", start);
@@ -1878,7 +1898,8 @@ canvas.addEventListener("pointerup", touchUp); canvas.addEventListener("pointerc
 canvas.addEventListener("contextmenu", e => { if (TOUCH.matches) e.preventDefault(); });
 function canvasTap(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
-  const wx = (clientX - r.left) / state.scale + state.cam.x, wy = (clientY - r.top) / state.scale + state.cam.y;
+  let wx = (clientX - r.left) / state.scale + state.cam.x, wy = (clientY - r.top) / state.scale + state.cam.y;
+  if (v3Active()) { const p = v3Pick(clientX, clientY); if (!p) return; wx = p.x; wy = p.y; }
   if (overSign(wx, wy)) { // the </> sign toggles the dev build
     toggleDev(); return;
   }
@@ -3978,7 +3999,7 @@ function drawFloorDecor(room, t) {
   }
 }
 function openMailbox() {
-  panel("Arcade · Mailbox", "Say hello", `${R.contact()}<p class="psst">Thanks for playing all the way to the arcade.</p>`, { noNext: true });
+  panel("Arcade · Mailbox", "Say hello", `${R.contact()}${R.visitorNote()}${hasFinale() ? `<div class="sw-actions"><button class="btn primary" data-finale>🏆 See your results &amp; the leaderboard</button></div>` : ""}<p class="psst">Thanks for playing all the way to the arcade.</p>`, { noNext: true });
   unlock("curious");
 }
 const FACTS = [
@@ -4605,6 +4626,8 @@ function stopAutopilot(finished) {
   if (!finished) say("You're in control now. Walk around, open things, find the secrets.", 6000);
 }
 $("autoStop").addEventListener("click", () => stopAutopilot(false));
+document.addEventListener("click", e => { if (e.target.closest("[data-finale]")) openFinale(undefined, true); });
+$("finaleBtn").addEventListener("click", () => { if (COMPACT.matches) $("objectives").dataset.collapsed = "true"; openFinale(undefined, true); });
 $("autoObjBtn").addEventListener("click", () => { if (COMPACT.matches) $("objectives").dataset.collapsed = "true"; runAutopilot(); });
 // taking over: movement keys or touching the room hand control back
 addEventListener("keydown", e => { if (auto.on && ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "escape"].includes(e.key.toLowerCase())) stopAutopilot(false); }, true);
@@ -4755,9 +4778,9 @@ function boot(d = {}) {
     const cap = sw.on ? SW_CAP[sw.phase] : 0;
     if (!$("classic").hidden) {} // the classic page covers the game: skip drawing it
     else if (!$("panelWrap").hidden && !$("panel").classList.contains("pc-mode") && now - lastRender < 100) {} // a panel covers the room: redraw it slowly
-    else if (!cap) { lastRender = now; render(now / 1000); eggs.renders++; }
+    else if (!cap) { lastRender = now; drawFrame(now / 1000); eggs.renders++; }
     else if (now - lastRender >= 1000 / cap - 1) { // keep an average cadence even on 60 Hz ticks
-      lastRender = Math.max(lastRender + 1000 / cap, now - 1000 / cap); render(now / 1000); eggs.renders++;
+      lastRender = Math.max(lastRender + 1000 / cap, now - 1000 / cap); drawFrame(now / 1000); eggs.renders++;
     }
     if (now - eggs.fpsT >= 500) {
       eggs.fps = Math.round(eggs.renders * 1000 / (now - eggs.fpsT)); eggs.renders = 0; eggs.fpsT = now;
@@ -4769,6 +4792,245 @@ function boot(d = {}) {
   });
 }
 hot?.ready ? hot.ready(boot) : boot(hot?.data ?? {});
+
+/* ---------- 3D view (beta): the same world, drawn with Three.js in a cozy low-poly style ----------
+   Game logic, movement, pathfinding, prompts and panels are shared with the 2D view; only drawing differs.
+   World x (0..960) → X = (x-480)/64, world y (112..624 floor) → Z = (y-368)/64, height is Y. */
+const v3 = { on: false, ready: false, failed: false, T: null, r: null, scene: null, cam: null, built: -1, dyn: {}, pick: [], t: 0, follow: { x: 0, z: 0 } };
+const U3 = 64, X3 = x => (x - 480) / U3, Z3 = y => (y - 368) / U3;
+const V3_KEY = "rks-3d-v1";
+const C3 = { lobby: 0x8a6658, about: 0x8a5e6a, hall: 0x6e5a86, skills: 0x5f7a7c, arcade: 0x705082 }; // warm, cozy floors per room
+async function v3Load() {
+  if (v3.T) return true;
+  try {
+    v3.T = await import("./vendor/three.module.min.js");
+    const T = v3.T, cv = $("game3d");
+    v3.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
+    v3.r.shadowMap.enabled = true; v3.r.shadowMap.type = T.PCFSoftShadowMap; v3.r.outputColorSpace = T.SRGBColorSpace;
+    v3.cam = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 200);
+    v3.ray = new T.Raycaster(); v3.ready = true; return true;
+  } catch (e) { v3.failed = true; console.warn("3D view unavailable", e); return false; }
+}
+function v3Mat(c, o = {}) { const T = v3.T; return new T.MeshStandardMaterial({ color: c, roughness: 0.88, metalness: 0.04, flatShading: true, ...o }); }
+function v3Glow(c, k = 1.6) { const T = v3.T; return new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.6 }); }
+function v3Box(w, h, d, m, x, y, z, parent) { const T = v3.T, me = new T.Mesh(new T.BoxGeometry(w, h, d), m); me.position.set(x, y, z); me.castShadow = me.receiveShadow = true; (parent || v3.scene).add(me); return me; }
+function v3Group(x, z, parent) { const g = new v3.T.Group(); g.position.set(x, 0, z); (parent || v3.scene).add(g); return g; }
+function v3TextTex(text, { w = 512, h = 128, color = "#ffffff", glowC = "#ff3ea5", bg = null, font = "400 72px 'Tilt Neon', sans-serif" } = {}) {
+  const c = document.createElement("canvas"); c.width = w; c.height = h; const g = c.getContext("2d");
+  if (bg) { g.fillStyle = bg; g.fillRect(0, 0, w, h); }
+  g.font = font; g.textAlign = "center"; g.textBaseline = "middle"; g.shadowColor = glowC; g.shadowBlur = 18; g.fillStyle = color; g.fillText(text, w / 2, h / 2); g.fillText(text, w / 2, h / 2);
+  const t = new v3.T.CanvasTexture(c); t.colorSpace = v3.T.SRGBColorSpace; return t;
+}
+function v3ImgTex(src) { const t = new v3.T.TextureLoader().load(src); t.colorSpace = v3.T.SRGBColorSpace; return t; }
+function v3Plane(w, h, tex, x, y, z, ry = 0, emissive = 0.85, parent) { const T = v3.T, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: emissive, transparent: true })); m.position.set(x, y, z); m.rotation.y = ry; (parent || v3.scene).add(m); return m; }
+// the characters
+function v3Person(kind) {
+  const g = new v3.T.Group(), body = kind === "goon" ? 0x4a2a8a : 0x1f1b4a, skin = kind === "goon" ? 0x5b36a8 : 0xd9a184;
+  g.userData.legL = v3Box(0.16, 0.42, 0.18, v3Mat(kind === "goon" ? 0x2b1f55 : 0x1c1a3e), -0.12, 0.21, 0, g); g.userData.legR = v3Box(0.16, 0.42, 0.18, v3Mat(kind === "goon" ? 0x2b1f55 : 0x1c1a3e), 0.12, 0.21, 0, g);
+  v3Box(0.5, 0.5, 0.3, v3Mat(body), 0, 0.68, 0, g);
+  if (kind === "goon") { v3Box(0.42, 0.38, 0.36, v3Mat(skin), 0, 1.13, 0, g); v3Box(0.34, 0.08, 0.04, v3Glow(0xff4d4d, 2.5), 0, 1.16, 0.19, g); v3Box(0.04, 0.2, 0.04, v3Mat(0xa46bff), 0, 1.42, 0, g); v3Box(0.08, 0.08, 0.08, v3Glow(0xffe14d, 2), 0, 1.54, 0, g); }
+  else { v3Box(0.04, 0.5, 0.32, v3Glow(0x22e6ff, 1.6), 0, 0.68, 0, g); v3Box(0.42, 0.4, 0.38, v3Mat(skin), 0, 1.16, 0, g); v3Box(0.46, 0.12, 0.42, v3Mat(0x1a1230), 0, 1.4, 0, g);
+    v3Box(0.07, 0.22, 0.22, v3Glow(0xff3ea5, 2), -0.25, 1.16, 0, g); v3Box(0.07, 0.22, 0.22, v3Glow(0xff3ea5, 2), 0.25, 1.16, 0, g);
+    v3Box(0.06, 0.06, 0.02, v3Mat(0x07081a), -0.08, 1.2, 0.2, g); v3Box(0.06, 0.06, 0.02, v3Mat(0x07081a), 0.08, 1.2, 0.2, g); }
+  g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  return g;
+}
+const FACE_RY = [Math.PI, 0, Math.PI / 2, -Math.PI / 2]; // up, down, right, left
+function v3PlaceChar(g, x, y, face, walk, moving) {
+  g.position.set(X3(x), 0, Z3(y)); g.rotation.y = FACE_RY[face] ?? 0;
+  const s = moving ? Math.sin(walk) * 0.5 : 0; g.userData.legL.rotation.x = s; g.userData.legR.rotation.x = -s; g.position.y = moving ? Math.abs(Math.sin(walk)) * 0.04 : 0;
+}
+// a model for each kind of landmark / prop
+function v3Model(l) {
+  const T = v3.T, cx = X3(l.x + l.w / 2), cz = Z3(l.y + l.h / 2), g = v3Group(cx, cz), wid = l.w / U3, dep = Math.max(0.3, l.h / U3);
+  g.userData.lm = l.id;
+  const K = l.kind;
+  if (K === "desk") {
+    v3Box(wid, 0.08, dep * 0.9, v3Mat(0x9c6b4a), 0, 0.78, 0, g); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => v3Box(0.08, 0.76, 0.08, v3Mat(0x3a2a20), a * (wid / 2 - 0.1), 0.38, b * (dep * 0.4), g));
+    [-0.45, 0.45].forEach((x, i) => { v3Box(0.8, 0.5, 0.05, v3Mat(0x15122e), x, 1.18, -dep * 0.25, g); g.userData["scr" + i] = v3Box(0.72, 0.42, 0.02, v3Glow(i ? 0x9a5ad8 : 0x2ec8e0, 1.4), x, 1.18, -dep * 0.25 + 0.03, g); v3Box(0.08, 0.2, 0.08, v3Mat(0x15122e), x, 0.92, -dep * 0.25, g); });
+    v3Box(0.7, 0.03, 0.22, v3Mat(0x2f2566), 0, 0.83, 0.12, g); v3Box(0.12, 0.14, 0.12, v3Mat(0xf2ecff), wid / 2 - 0.25, 0.89, 0.1, g);
+  } else if (K === "shrine") {
+    v3Box(0.9, 0.18, 0.9, v3Mat(0x3a3170), 0, 0.09, 0, g); v3Box(0.6, 0.5, 0.6, v3Mat(0x4a3f8a), 0, 0.43, 0, g); v3Box(0.62, 0.05, 0.62, v3Glow(0x7dff9a, 1.2), 0, 0.7, 0, g);
+    const cr = new T.Mesh(new T.OctahedronGeometry(0.32), v3Glow(0x7ff0ff, 1.5)); cr.position.y = 1.25; cr.castShadow = true; g.add(cr); g.userData.spin = cr;
+    const pl = new T.PointLight(0x7ff0ff, 3, 4, 2); pl.position.y = 1.3; g.add(pl);
+  } else if (K === "machine") {
+    v3Box(1.05, 1.8, 0.8, v3Mat(0x2a2258), 0, 0.9, 0, g); v3Box(1.07, 0.24, 0.82, v3Glow(0xffe14d, 1.3), 0, 1.72, 0, g);
+    g.userData.scr = v3Box(0.82, 0.55, 0.04, v3Glow(0x1a3a6a, 1.2), 0, 1.25, 0.41, g); v3Box(0.9, 0.12, 0.35, v3Mat(0x15122e), 0, 0.85, 0.5, g);
+    v3Box(0.08, 0.08, 0.08, v3Glow(0xff3ea5, 2.5), -0.2, 0.94, 0.55, g); v3Box(0.08, 0.08, 0.08, v3Glow(0x22e6ff, 2.5), 0.1, 0.94, 0.55, g);
+    const pl = new T.PointLight(0xffe14d, 2.5, 4, 2); pl.position.set(0, 1.4, 0.9); g.add(pl);
+  } else if (K === "rack") {
+    v3Box(wid, 0.9, 0.5, v3Mat(0x4a3a6a), 0, 0.45, 0, g); [0.32, 0.7].forEach((y, row) => { const list = CASSETTES.filter(c => (row ? c.kind !== "featured" : c.kind === "featured")); list.forEach((c, i) => v3Box(0.28, 0.2, 0.06, v3Glow(new T.Color(c.color).getHex(), 0.7), -wid / 2 + 0.3 + i * ((wid - 0.6) / Math.max(1, list.length - 1)), y, 0.27, g)); });
+  } else if (K === "mail") {
+    v3Box(0.1, 0.9, 0.1, v3Mat(0x3a2a20), 0, 0.45, 0, g); v3Box(0.55, 0.4, 0.35, v3Mat(0xd8387f), 0, 1.05, 0, g); v3Box(0.05, 0.28, 0.05, v3Glow(0xffe14d, 1.5), 0.32, 1.15, 0, g);
+  } else if (K === "sign") {
+    v3Box(0.12, 1.0, 0.12, v3Mat(0x3a3170), 0, 0.5, 0, g); g.userData.board = v3Box(1.8, 0.6, 0.1, v3Mat(0x241c55), 0, 1.25, 0, g);
+    g.userData.text = v3Plane(1.7, 0.42, v3TextTex("START HERE", { glowC: "#22e6ff", font: "700 64px 'Pixelify Sans', monospace" }), 0, 1.25, 0.06, 0, 1.2, g);
+  } else if (K === "reader") {
+    v3Box(0.35, 0.45, 0.12, v3Mat(0x2a2258), 0, 1.1, 0, g); g.userData.led = v3Box(0.12, 0.12, 0.04, v3Glow(0xff4d6d, 2), 0, 1.15, 0.08, g);
+  } else if (K === "guestbook") {
+    v3Box(wid, 0.9, 0.06, v3Mat(0xa8743c), 0, 1.4, 0, g); v3Box(0.08, 1.0, 0.08, v3Mat(0x3a2a20), -wid / 2 + 0.1, 0.5, 0, g); v3Box(0.08, 1.0, 0.08, v3Mat(0x3a2a20), wid / 2 - 0.1, 0.5, 0, g);
+    g.userData.notes = []; for (let i = 0; i < 6; i++) g.userData.notes.push(v3Box(0.36, 0.3, 0.02, v3Mat(0xffffff), -wid / 2 + 0.35 + (i % 3) * 0.5, 1.6 - Math.floor(i / 3) * 0.38, 0.04, g));
+  } else if (K === "jukebox") {
+    v3Box(0.8, 1.1, 0.55, v3Mat(0x3a2a6a), 0, 0.55, 0, g); const top = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.55, 16, 1, false, 0, Math.PI), v3Mat(0x3a2a6a)); top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.y = 1.1; g.add(top);
+    g.userData.bars = [0, 1, 2, 3].map(i => v3Box(0.1, 0.3, 0.04, v3Glow(i % 2 ? 0xff3ea5 : 0x22e6ff, 1.8), -0.24 + i * 0.16, 0.75, 0.29, g));
+  } else if (K === "fishtank") {
+    v3Box(wid, 0.5, 0.15, v3Mat(0x3a3170), 0, 0.25, 0, g); const glass = v3Box(wid, 0.65, 0.7, new T.MeshStandardMaterial({ color: 0x4fc7ff, transparent: true, opacity: 0.35, roughness: 0.1, emissive: 0x1a5f8a, emissiveIntensity: 0.6 }), 0, 0.83, 0, g); glass.castShadow = false;
+    g.userData.fish = [0xff8a3d, 0xffe14d, 0xff3ea5].map((c, i) => v3Box(0.14, 0.08, 0.06, v3Glow(c, 1.2), 0, 0.8, 0, g));
+  } else if (K === "whiteboard") {
+    v3Box(wid, 0.9, 0.05, v3Mat(0xeeeaff), 0, 1.3, 0, g); v3Box(0.06, 0.9, 0.06, v3Mat(0x3a3170), -wid / 2 + 0.15, 0.45, 0, g); v3Box(0.06, 0.9, 0.06, v3Mat(0x3a3170), wid / 2 - 0.15, 0.45, 0, g);
+    v3Plane(wid * 0.9, 0.6, v3TextTex("TILE → SAVE → SLOT", { glowC: "transparent", color: "#3a6fd1", font: "700 44px 'Atkinson Hyperlegible', sans-serif" }), 0, 1.35, 0.03, 0, 0.2, g);
+  } else if (K === "figshelf") {
+    v3Box(wid, 0.06, 0.3, v3Mat(0x4a3f8a), 0, 1.5, 0, g); FIGS.forEach((f, i) => v3Box(0.16, 0.22, 0.16, v3Glow(new T.Color(f[2]).getHex(), 0.6), -wid / 2 + 0.2 + i * ((wid - 0.4) / (FIGS.length - 1)), 1.64, 0, g));
+  } else if (K === "trophyshelf") {
+    v3Box(wid, 0.6, 0.4, v3Mat(0x3a3170), 0, 0.3, 0, g); g.userData.cups = ACH.map(([id], i) => { const per = Math.ceil(ACH.length / 2); return v3Box(0.12, 0.16, 0.12, v3Mat(0x2a2558), -wid / 2 + 0.2 + (i % per) * ((wid - 0.4) / (per - 1)), 0.7 + Math.floor(i / per) * 0.22, 0, g); });
+  } else if (K === "cat") {
+    g.userData.cat = true; v3Box(0.5, 0.26, 0.3, v3Mat(0xff9a4d), 0, 0.62, 0, g); g.userData.head = v3Box(0.24, 0.22, 0.22, v3Mat(0xff9a4d), 0.3, 0.74, 0, g); v3Box(0.05, 0.08, 0.05, v3Mat(0xff9a4d), 0.24, 0.9, -0.06, g); v3Box(0.05, 0.08, 0.05, v3Mat(0xff9a4d), 0.24, 0.9, 0.06, g);
+  } else if (K === "lamp") {
+    v3Box(0.05, 1.7, 0.05, v3Mat(0x3a3170), 0, 0.85, 0, g); v3Box(0.3, 0.05, 0.3, v3Mat(0x3a3170), 0, 0.03, 0, g); g.userData.shade = v3Box(0.36, 0.26, 0.36, v3Glow(0xffe9b0, 1.6), 0, 1.75, 0, g);
+    const pl = new T.PointLight(0xffd9a0, 8, 6, 2); pl.position.set(0, 1.6, 0); g.add(pl); g.userData.light = pl;
+  } else if (K === "dog") { /* dynamic, built separately */ }
+  else v3Box(wid, 0.8, dep, v3Mat(0x4a3f8a), 0, 0.4, 0, g);
+  v3.pick.push(g); return g;
+}
+function v3Build(room) {
+  const T = v3.T, S = new T.Scene(); v3.scene = S; v3.pick = []; v3.dyn = {}; v3.built = room;
+  const R = ROOMS[room], col = C3[R.id] || 0x6b4f7a, acc = new T.Color(R.color).getHex();
+  S.background = new T.Color(0x2a1b3d);
+  S.add(new T.HemisphereLight(0xffeedd, 0x4a3560, 1.45)); S.add(new T.AmbientLight(0xffd9c0, 0.25));
+  const sun = new T.DirectionalLight(0xffd9a8, 1.6); sun.position.set(6, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8 }); S.add(sun);
+  // floor, back + left walls (a cut-away diorama), neon trims in the room's colour
+  const FW = 15, FD = 8; v3Box(FW, 0.2, FD, v3Mat(col), 0, -0.1, 0);
+  for (let i = 0; i < 15; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) v3Box(1, 0.01, 1, v3Mat(new T.Color(col).offsetHSL(0, 0, -0.04).getHex()), -FW / 2 + 0.5 + i, 0.005, -FD / 2 + 0.5 + j);
+  v3Box(FW, 3.6, 0.2, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.06).getHex()), 0, 1.8, -FD / 2 - 0.1);
+  v3Box(0.2, 3.6, FD, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.03).getHex()), -FW / 2 - 0.1, 1.8, 0);
+  v3Box(FW, 0.05, 0.05, v3Glow(0xff3ea5, 1.8), 0, 0.04, -FD / 2 + 0.03); v3Box(0.05, 0.05, FD, v3Glow(0xff3ea5, 1.8), -FW / 2 + 0.03, 0.04, 0); v3Box(FW, 0.05, 0.05, v3Glow(0x22e6ff, 1.2), 0, 3.6, -FD / 2 + 0.03);
+  // windows with the city outside, the room sign, game-art posters
+  const sky = SKY[skyPhase()];
+  [322, 750].forEach(px => { const x = X3(px); v3Box(1.7, 1.1, 0.06, v3Glow(new T.Color(sky[1]).getHex(), 0.5), x, 2.6, -FD / 2 + 0.02); let bx = x - 0.82; for (let b = 0; bx < x + 0.8; b++) { const bw = 0.2 + (b * 53 % 4) * 0.06, bh = 0.3 + (b * 37 % 5) * 0.11; v3Box(Math.min(bw, x + 0.82 - bx), bh, 0.03, v3Mat(0x1c1438), bx + Math.min(bw, x + 0.82 - bx) / 2, 2.06 + bh / 2, -FD / 2 + 0.06); for (let wy = 0.1; wy < bh - 0.08; wy += 0.12) if ((b + wy * 10) % 3 < 1.6) v3Box(0.04, 0.04, 0.01, v3Glow(0xffd27a, 1.4), bx + 0.07, 2.06 + wy, -FD / 2 + 0.08); bx += bw; }
+    v3Box(1.8, 0.06, 0.1, v3Glow(0xa46bff, 1.2), x, 3.18, -FD / 2 + 0.05); v3Box(1.8, 0.06, 0.1, v3Glow(0xa46bff, 1.2), x, 2.02, -FD / 2 + 0.05); });
+  v3Plane(3.2, 0.8, v3TextTex(R.sign, { glowC: R.color }), X3(487), 3.05, -FD / 2 + 0.02, 0, 1.3);
+  for (const [px, src, c] of WALL_ART[R.id] || []) { v3Box(1.42, 0.98, 0.04, v3Glow(new T.Color(c).getHex(), 0.8), X3(px + 42), 2.6, -FD / 2 + 0.01); v3Plane(1.32, 0.88, v3ImgTex(src), X3(px + 42), 2.6, -FD / 2 + 0.04, 0, 0.75); }
+  // plants in the back corners
+  if (R.id !== "hall") [-6.6, 6.4].forEach(x => { v3Box(0.5, 0.45, 0.5, v3Mat(0x3a2a6a), x, 0.23, -3.3); for (let i = 0; i < 5; i++) { const lf = new T.Mesh(new T.ConeGeometry(0.15, 0.9, 5), v3Mat(0x2a9a7a)); lf.position.set(x + Math.cos(i * 1.3) * 0.15, 0.85, -3.3 + Math.sin(i * 1.3) * 0.15); lf.rotation.z = Math.cos(i * 1.3) * 0.35; lf.rotation.x = Math.sin(i * 1.3) * 0.35; lf.castShadow = true; S.add(lf); } });
+  // doors: an open doorway on the left wall, a doorframe at the right edge
+  if (room > 0) { v3Box(0.25, 1.6, 1.4, v3Glow(0x22e6ff, 0.5), -FW / 2 + 0.02, 0.8, Z3(DOOR.y + DOOR.h / 2)); }
+  if (room < ARCADE) { const open = doorOpen(room), c = open ? 0x22e6ff : 0xff4d6d, g = v3Group(FW / 2 - 0.2, Z3(DOOR.y + DOOR.h / 2)); v3Box(0.12, 1.8, 0.12, v3Glow(c, 1.2), 0, 0.9, -0.7, g); v3Box(0.12, 1.8, 0.12, v3Glow(c, 1.2), 0, 0.9, 0.7, g); v3Box(0.12, 0.12, 1.52, v3Glow(c, 1.2), 0, 1.8, 0, g); if (!open) v3Box(0.05, 1.6, 1.3, new T.MeshStandardMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.25 }), 0, 0.85, 0, g); v3.dyn.door = { g, open }; }
+  // room furniture
+  if (R.id === "about") { v3Box(2.0, 0.42, 0.62, v3Mat(0x6a3f9a), X3(135), 0.21, Z3(545)); v3Box(2.0, 0.5, 0.18, v3Mat(0x5a2f8a), X3(135), 0.55, Z3(523)); v3Box(0.34, 0.16, 0.3, v3Mat(0xff9fd2), X3(103), 0.5, Z3(540)); v3Box(0.34, 0.16, 0.3, v3Mat(0x9ff4ff), X3(161), 0.5, Z3(540)); }
+  if (R.id === "arcade") [[132, 0xff3ea5], [178, 0x22e6ff]].forEach(([px, c]) => { const g = v3Group(X3(px), Z3(233)); v3Box(0.62, 1.35, 0.6, v3Mat(0x2a2258), 0, 0.68, 0, g); v3Box(0.5, 0.36, 0.03, v3Glow(c, 1.2), 0, 1.0, 0.31, g); });
+  if (R.id === "hall") { v3Box(FW, 2.6, 0.2, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.05).getHex()), 0, 1.3, Z3(284) - 0.1); HALL.forEach((m, i) => { const tex = v3TextTex(m.year, { w: 256, h: 128, glowC: "#a46bff", font: "700 54px 'Atkinson Hyperlegible', sans-serif" }); v3.dyn["plaque" + i] = v3Plane(1.3, 0.65, tex, X3(m.x), 1.5, Z3(284) + 0.02, 0, 0.5); v3Box(1.4, 0.75, 0.04, v3Mat(0x241c55), X3(m.x), 1.5, Z3(284) - 0.01); }); }
+  for (const l of landmarks) v3.dyn[l.id] = v3Model(l);
+  // characters
+  v3.dyn.player = v3Person("ritik"); S.add(v3.dyn.player);
+  v3.dyn.orbi = new T.Mesh(new T.SphereGeometry(0.17, 20, 14), v3Glow(0x7ff0ff, 1.5)); S.add(v3.dyn.orbi);
+  if (R.id === "skills") { v3.dyn.goon = v3Person("goon"); S.add(v3.dyn.goon); v3.dyn.dogM = v3Dog(); S.add(v3.dyn.dogM); const vac = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.1, 18), v3Mat(0x2f2566)); vac.castShadow = true; S.add(vac); v3.dyn.vac = vac; }
+  if (run.ghost) { const gh = v3Person("ritik"); gh.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; } }); S.add(gh); v3.dyn.ghost = gh; }
+}
+function v3Dog() { const g = new v3.T.Group(), f = 0xe8a85a; v3Box(0.5, 0.24, 0.24, v3Mat(f), 0, 0.36, 0, g); g.userData.head = v3Box(0.22, 0.22, 0.22, v3Mat(f), 0.3, 0.5, 0, g); v3Box(0.12, 0.08, 0.12, v3Mat(f), 0.44, 0.46, 0, g); v3Box(0.06, 0.16, 0.06, v3Mat(0xa8692a), 0.26, 0.56, -0.12, g); v3Box(0.02, 0.06, 0.24, v3Glow(0xff3ea5, 2), 0.22, 0.42, 0, g);
+  g.userData.legs = [[-0.18, -0.08], [-0.18, 0.08], [0.16, -0.08], [0.16, 0.08]].map(([x, z]) => v3Box(0.07, 0.24, 0.07, v3Mat(0xa8692a), x, 0.12, z, g)); g.userData.tail = v3Box(0.18, 0.05, 0.05, v3Mat(f), -0.32, 0.48, 0, g); return g; }
+function v3Resize() {
+  const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, COMPACT.matches ? 1.5 : 2);
+  v3.r.setPixelRatio(dpr); v3.r.setSize(r.width, r.height, false);
+  const asp = r.width / Math.max(1, r.height), small = r.width < 520 && r.height > r.width; // portrait phones zoom in and follow
+  const c = v3.cam; c.position.set(10.6, 11, 13.2); c.lookAt(0.6, 0.8, 0.2); c.updateMatrixWorld();
+  let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const v = new v3.T.Vector3();
+  for (const X of [-7.6, 7.6]) for (const Y of [-0.2, 3.7]) for (const Z of [-4.2, 4.1]) { v.set(X, Y, Z).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  const top = r.height < 500 ? 0.1 : 0.06; // room for the top bar
+  if (small) { const h = 4.2; c.left = -h * asp; c.right = h * asp; c.top = h; c.bottom = -h; }
+  else { const h = Math.max((y1 - y0) / 2 * (1 + top + 0.03), (x1 - x0) / 2 * 1.03 / asp), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + h * top * 0.9;
+    c.left = cx - h * asp; c.right = cx + h * asp; c.top = cy + h; c.bottom = cy - h; }
+  c.updateProjectionMatrix(); v3.small = small;
+}
+function render3d(t) {
+  if (!v3.ready) return;
+  if (v3.built !== state.room || v3.builtDoor !== doorOpen(state.room) || v3.builtSky !== skyPhase()) { v3Build(state.room); v3.builtDoor = doorOpen(state.room); v3.builtSky = skyPhase(); v3Resize(); }
+  const D = v3.dyn;
+  // camera: an isometric view from the front-right; small screens follow the player
+  if (v3.small) { const px = X3(state.px), pz = Z3(state.py); v3.follow.x += (px * 0.85 - v3.follow.x) * 0.12; v3.follow.z += (pz * 0.6 - v3.follow.z) * 0.12;
+    v3.cam.position.set(v3.follow.x + 10, 11, v3.follow.z + 13); v3.cam.lookAt(v3.follow.x, 0.8, v3.follow.z); }
+  // characters
+  v3PlaceChar(D.player, state.px, state.py, state.face, state.walk, state.moving);
+  D.player.visible = true;
+  D.orbi.position.set(X3(orbi.x), 1.5 + (reduceMotion ? 0 : Math.sin(t * 3) * 0.08), Z3(orbi.y + 42));
+  if (D.goon) { D.goon.visible = !goonHidden(); if (state.swapped) { // the bodies are swapped: you walk as the goon, it walks as you
+      if (!D.player.userData.isGoon) { v3.scene.remove(D.player); D.player = v3Person("goon"); D.player.userData.isGoon = true; v3.scene.add(D.player); v3.scene.remove(D.goon); D.goon = v3Person("ritik"); D.goon.userData.isRitik = true; v3.scene.add(D.goon); }
+    } else if (D.player.userData.isGoon) { v3.scene.remove(D.player); D.player = v3Person("ritik"); v3.scene.add(D.player); v3.scene.remove(D.goon); D.goon = v3Person("goon"); v3.scene.add(D.goon); }
+    v3PlaceChar(D.player, state.px, state.py, state.face, state.walk, state.moving); v3PlaceChar(D.goon, goon.x, goon.y, goon.face, goon.walk, goon.moving); }
+  if (D.dogM) { D.dogM.position.set(X3(dog.x), 0, Z3(dog.y)); D.dogM.rotation.y = dog.face > 0 ? 0 : Math.PI; const s = dog.moving ? Math.sin(dog.walk) * 0.5 : 0; D.dogM.userData.legs.forEach((lg, i) => (lg.rotation.z = i % 2 ? s : -s)); D.dogM.userData.tail.rotation.y = Math.sin(t * (dog.wag > 0 ? 18 : 4)) * 0.5; D.dogM.scale.y = dog.sit > 0 ? 0.9 : 1; }
+  if (D.vac) D.vac.position.set(X3(vac.x), 0.06, Z3(vac.y));
+  if (D.ghost) { const g = ghostPos(); D.ghost.visible = !!g && g.room === state.room; if (g) v3PlaceChar(D.ghost, g.x, g.y, g.face, t * 10, g.moving); }
+  // living props
+  const sh = D.shrine?.userData.spin; if (sh && !reduceMotion) { sh.rotation.y = t; sh.position.y = 1.25 + Math.sin(t * 2) * 0.08; }
+  const lm = D.lamp; if (lm) { lm.userData.light.intensity = lamp.on ? 8 : 0; lm.userData.shade.material.emissiveIntensity = lamp.on ? 1.6 : 0.05; }
+  const ct = D.cat; if (ct) { const awake = cat.awake > 0 || cat.pet > 0; ct.userData.head.position.y = awake ? 0.82 : 0.66; }
+  const jb = D.jukebox; if (jb) jb.userData.bars.forEach((b, i) => (b.scale.y = reduceMotion ? 1 : 0.4 + Math.abs(Math.sin(t * TRACKS[trackI].bpm / 16 + i * 1.3)) * 1.4));
+  const ft = D.fishtank; if (ft) ft.userData.fish.forEach((f, i) => { const w = ft.userData; const fx = Math.sin(t * (0.6 + i * 0.15) + i * 2) * 0.55; f.position.set(fx, 0.62 + i * 0.14, Math.cos(t * 0.5 + i) * 0.15); f.rotation.y = X3(state.px) > ft.position.x + fx ? 0 : Math.PI; });
+  const tb = D.trophies; if (tb) tb.userData.cups.forEach((c, i) => { const on = achState.has(ACH[i][0]); c.material = on ? (v3.gold ||= v3Glow(0xffe14d, 0.9)) : (v3.dim ||= v3Mat(0x2a2558)); });
+  const gb = D.guestbook; if (gb) gb.userData.notes.forEach((n, i) => { const note = social.notes[i]; n.visible = !!note || i < 3; n.material = v3Mat(note ? new v3.T.Color(NOTE_COLS[note.color] || NOTE_COLS[0]).getHex() : 0xd8d0c0); });
+  const sg = D.welcome; if (sg) sg.userData.text.material.emissiveIntensity = signPowered() ? 1.2 : 0.05;
+  const rd = D.reader; if (rd) rd.userData.led.material.color.set(doorOpen(0) ? 0x7dff9a : state.carry === PASS ? 0xffe14d : 0xff4d6d), rd.userData.led.material.emissive.copy(rd.userData.led.material.color);
+  const mc = D.machine; if (mc) { const c = (mach.anim && mach.anim.c) || mach.loaded; if (c && mc.userData.scrFor !== c.id) { mc.userData.scrFor = c.id; const art = c.image ? v3ImgTex(c.image) : null; mc.userData.scr.material = art ? new v3.T.MeshStandardMaterial({ map: art, emissiveMap: art, emissive: 0xffffff, emissiveIntensity: 0.8 }) : v3Glow(new v3.T.Color(c.color).getHex(), 1.2); } }
+  if (state.room === RI("hall")) HALL.forEach((m, i) => { const p = D["plaque" + i]; if (p) p.material.emissiveIntensity = hallActive() === i ? 1.4 : hallSeen.has(i) ? 0.75 : 0.35; });
+  v3.r.render(v3.scene, v3.cam);
+  v3Labels(t);
+}
+// labels and prompts drawn on a 2D overlay at the projected positions
+function v3Project(x, y, h) { const v = new v3.T.Vector3(X3(x), h, Z3(y)).project(v3.cam), cv = $("game3d"); return { x: (v.x + 1) / 2 * cv.clientWidth, y: (1 - v.y) / 2 * cv.clientHeight }; }
+function v3Labels(t) {
+  const o = $("game3dLbl"), g = o.getContext("2d"), dpr = Math.min(window.devicePixelRatio || 1, 2), w = o.clientWidth, h = o.clientHeight;
+  if (o.width !== Math.round(w * dpr)) { o.width = Math.round(w * dpr); o.height = Math.round(h * dpr); }
+  g.setTransform(dpr, 0, 0, dpr, 0, 0); g.clearRect(0, 0, w, h);
+  const pillAt = (text, sx, sy, edge, mark) => { g.font = "700 13px 'Atkinson Hyperlegible', sans-serif"; const tw = g.measureText(text).width + 18, x = sx - tw / 2, y = sy - 24;
+    g.fillStyle = "rgba(20,12,40,0.88)"; g.beginPath(); g.roundRect(x, y, tw, 22, 7); g.fill(); g.strokeStyle = edge; g.lineWidth = 1.5; g.stroke(); g.fillStyle = "#fff"; g.textAlign = "center"; g.textBaseline = "middle"; g.fillText(text, sx, y + 11.5);
+    if (mark) { g.fillStyle = mark === "!" ? "#ffe14d" : "#22e6ff"; g.beginPath(); g.arc(x + tw + 10, y + 11 + (mark === "!" && !reduceMotion ? Math.sin(t * 5) * 2 : 0), 8, 0, 7); g.fill(); g.fillStyle = "#1a1000"; g.fillText(mark, x + tw + 10, y + 12); } };
+  for (const l of landmarks) {
+    const near = state.near === l, seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(oo => oo.room === ARCADE).every(objDone) : state.visited.has(l.id);
+    if (l.prop && (!near || l.noLabel)) continue;
+    if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) continue;
+    if (l.id === "guestbook" && ftue.step < 4 && !near) continue;
+    const hgt = { desk: 1.8, machine: 2.1, sign: 1.8, shrine: 1.8, guestbook: 2.0, mail: 1.5, rack: 1.2, reader: 1.6, figshelf: 1.9, whiteboard: 1.9 }[l.kind] || 1.3;
+    const p = v3Project(l.x + l.w / 2, l.y + l.h / 2, hgt); pillAt(L(l), p.x, p.y, near ? "#ff3ea5" : seen ? "#22e6ff" : "#a46bff", l.prop ? null : seen ? "✓" : "!");
+  }
+  // doors
+  if (state.room > 0) { const p = v3Project(40, DOOR.y + DOOR.h / 2, 2.0); pillAt("← " + ROOMS[state.room - 1].name, p.x + 30, p.y, "#22e6ff"); }
+  if (state.room < ARCADE) { const open = doorOpen(state.room), p = v3Project(W - 30, DOOR.y + DOOR.h / 2, 2.1); pillAt(open ? ROOMS[state.room + 1].name + " →" : "Locked · " + ROOMS[state.room + 1].name, p.x - 30, p.y, open ? "#22e6ff" : "#ff4d6d"); }
+  // commentary nodes and sparks as glowing markers
+  for (const n of NODES) if (n.room === state.room) { const p = v3Project(n.x, n.y, 0.9); g.fillStyle = heard.has(n.id) ? "rgba(122,111,176,0.8)" : "#ff3ea5"; g.font = "16px sans-serif"; g.textAlign = "center"; g.fillText("🎧", p.x, p.y); }
+  if (state.room === 0) { for (const sp of ftue.sparks) if (!sp.got) { const p = v3Project(sp.x, sp.y, 0.5 + Math.sin(t * 3) * 0.1); g.fillStyle = "#ffe14d"; g.shadowColor = "#ffe14d"; g.shadowBlur = 14; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); g.shadowBlur = 0; }
+    if (ftue.pass) { const p = v3Project(ftue.pass.x, ftue.pass.y, 0.4); g.fillStyle = "#ffe14d"; g.fillRect(p.x - 10, p.y - 7, 20, 14); pillAt("Tour pass", p.x, p.y - 12, "#ffe14d"); } }
+  if (state.carry) { const p = v3Project(state.px, state.py, 1.85); g.fillStyle = state.carry.color; g.fillRect(p.x - 11, p.y - 8, 22, 14); }
+  if (state.target) { const p = v3Project(state.target.x, state.target.y, 0.02); g.strokeStyle = "#ff3ea5"; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x, p.y, 12, 6, 0, 0, 7); g.stroke(); }
+  if (crowned) { const p = v3Project(state.px, state.py, 1.7); g.font = "18px sans-serif"; g.textAlign = "center"; g.fillText("👑", p.x, p.y); }
+}
+// picking: what the pointer hits (a landmark, else a point on the floor) in world coordinates
+function v3Pick(clientX, clientY) {
+  const cv = $("game3d"), r = cv.getBoundingClientRect(), T = v3.T;
+  const ndc = new T.Vector2((clientX - r.left) / r.width * 2 - 1, -((clientY - r.top) / r.height) * 2 + 1);
+  v3.ray.setFromCamera(ndc, v3.cam);
+  const hits = v3.ray.intersectObjects(v3.pick, true);
+  if (hits.length) { let o = hits[0].object; while (o && !o.userData.lm) o = o.parent; const l = o && landmarks.find(x => x.id === o.userData.lm); if (l) return { x: l.x + l.w / 2, y: l.y + l.h / 2 }; }
+  const p = new T.Vector3(); if (!v3.ray.ray.intersectPlane(new T.Plane(new T.Vector3(0, 1, 0), 0), p)) return null;
+  return { x: p.x * U3 + 480, y: p.z * U3 + 368 };
+}
+// the switch
+async function setView3d(on, save = true) {
+  if (on && !(await v3Load())) { toast("3D view isn't available here", "This browser couldn't start WebGL, so the 2D view stays on.", 4000); on = false; }
+  v3.on = on; document.body.classList.toggle("view3d", on); $("game3d").hidden = !on; $("game3dLbl").hidden = !on;
+  $("v3Btn").textContent = on ? "2D" : "3D"; $("v3Btn").setAttribute("aria-label", on ? "Switch to the 2D view" : "Switch to the 3D view (beta)"); $("v3Btn").setAttribute("aria-pressed", String(on));
+  if (save) LS.set(V3_KEY, on ? "1" : "0");
+  if (on) { v3.built = -1; v3Resize(); }
+}
+addEventListener("resize", () => { if (v3.on && v3.ready) v3Resize(); });
+const v3Portrait = () => innerWidth < 520 && innerHeight > innerWidth; // narrow portrait phones keep the 2D view (too small for the 3D room)
+const v3Active = () => v3.on && v3.ready && !lights.on && !farm.on && !sw.on && !eggs.dev && !v3Portrait();
+let v3Was = false;
+function drawFrame(t) {
+  const a = v3Active();
+  if (a !== v3Was) { v3Was = a; canvas.style.opacity = a ? "0" : ""; $("game3d").hidden = !a; $("game3dLbl").hidden = !a; }
+  if (a) { try { render3d(t); return; } catch (e) { console.warn("3D render failed, back to 2D", e); v3.ready = false; setView3d(false, false); } }
+  render(t);
+}
+$("v3Btn").addEventListener("click", () => { setView3d(!v3.on); canvas.focus && canvas.focus({ preventScroll: true }); });
 </script>
 
 </body>

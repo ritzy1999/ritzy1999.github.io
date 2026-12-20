@@ -106,7 +106,8 @@ kbd { font-family: var(--font-display); background: rgba(34,230,255,0.1); color:
 }
 
 /* Overlays */
-.overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(4, 3, 14, 0.62); backdrop-filter: blur(3px); }
+.overlay { position: absolute; inset: 0; z-index: 20; display: grid; place-items: center; padding: 16px; padding-top: calc(16px + env(safe-area-inset-top, 0px)); padding-bottom: calc(16px + env(safe-area-inset-bottom, 0px)); background: rgba(4, 3, 14, 0.74); }
+.card { transform: translateZ(0); -webkit-overflow-scrolling: touch; overscroll-behavior: contain; }
 .card {
   width: min(640px, 100%); max-height: 100%; overflow: auto; border-radius: 14px;
   background: linear-gradient(180deg, rgba(26, 18, 64, 0.96), rgba(9, 9, 28, 0.97)) padding-box;
@@ -389,7 +390,7 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 .run-result { color: var(--cyan); } .run-result b { color: #fff; font-size: 18px; }
 .mini-egg { padding: 0; border: 0; background: none; border-radius: 6px; cursor: pointer; }
 .mini-egg:hover img { box-shadow: 0 0 12px rgba(255,225,77,0.6); }
-#aweOverlay { left: 50%; top: 30%; transform: translateX(-50%); z-index: 28; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; transition: opacity .4s; }
+#aweOverlay { left: 50%; top: 50%; transform: translate(-50%, -50%); z-index: 28; display: flex; flex-direction: column; align-items: center; gap: 10px; pointer-events: none; transition: opacity .4s; }
 #aweOverlay.out { opacity: 0; }
 #aweOverlay small { font-family: var(--font-body); letter-spacing: 6px; color: #d9d9e6; font-size: 14px; }
 .awe-tiles { display: flex; gap: 6px; }
@@ -397,6 +398,7 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 .awe-tile.on { transform: none; opacity: 1; }
 #aweOverlay.glow .awe-tile { box-shadow: 0 3px 0 #9a9a9a, 0 0 18px rgba(255,225,77,0.8); }
 @media (max-width: 420px) { .awe-tile { width: 32px; height: 40px; font-size: 20px; } }
+@media (max-height: 500px) { .awe-tile { width: 30px; height: 36px; font-size: 18px; } #aweOverlay { gap: 6px; } }
 /* Numbers always use a legible face: the pixel font's "2" reads like "8" */
 .kicker, .pc-top { font-family: var(--font-body) !important; font-weight: 700; letter-spacing: 1.5px; }
 kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, .pc-top span:last-child { font-family: var(--font-body) !important; font-weight: 700; }
@@ -1027,8 +1029,8 @@ const ALL_LM = [
   { id: "whiteboard", room: "about", kind: "whiteboard", prop: true, label: "Whiteboard", x: 110, y: 196, w: 112, h: 70, open: () => readWhiteboard() },
   { id: "figs", room: "about", kind: "figshelf", prop: true, label: "Figurines", x: 660, y: 150, w: 180, h: 40, open: () => showFigurine() },
   { id: "trophies", room: "about", kind: "trophyshelf", prop: true, label: "Trophy shelf", x: 640, y: 520, w: 200, h: 46, open: () => openTrophyShelf() },
-  { id: "cat", room: "about", kind: "cat", prop: true, label: "Byte the cat", x: 120, y: 504, w: 44, h: 24, open: () => petCat() },
-  { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
+  { id: "cat", room: "about", kind: "cat", prop: true, noLabel: true, reach: 84, label: "Byte the cat", x: 120, y: 504, w: 44, h: 24, open: () => petCat() },
+  { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, noLabel: true, reach: 84, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
 
@@ -1211,8 +1213,12 @@ function update(dt) {
       const analog = s.stick && !k.size ? Math.max(0.35, Math.min(1, Math.hypot(s.stick.x, s.stick.y))) : 1;
       const run = (k.has("shift") && !s.target) ? 1.6 : 1, len = Math.hypot(dx, dy), sp = Math.min(190 * dt * analog * run, stepCap);
       const mx = dx / len * sp, my = dy / len * sp, ox = s.px, oy = s.py;
-      if (!blocked(s.px + mx, s.py)) s.px += mx;
-      if (!blocked(s.px, s.py + my)) s.py += my;
+      const slide = (ax, ay) => { // move as far as possible along one axis, so you end up flush against what you hit
+        if (!blocked(s.px + ax, s.py + ay)) { s.px += ax; s.py += ay; return; }
+        let lo = 0, hi = 1; for (let i = 0; i < 5; i++) { const m = (lo + hi) / 2; if (blocked(s.px + ax * m, s.py + ay * m)) hi = m; else lo = m; }
+        s.px += ax * lo; s.py += ay * lo;
+      };
+      slide(mx, 0); slide(0, my);
       const moved = Math.hypot(s.px - ox, s.py - oy);
       if (moved > 0.1) {
         s.moving = true; s.walk += dt * 10;
@@ -1226,8 +1232,8 @@ function update(dt) {
     doorCheck(dt);
     ftueUpdate();
     // proximity
-    let best = null, bd = 36;
-    for (const l of landmarks) { const d = distToRect(l, s.px, s.py); if (d < bd) { bd = d; best = l; } }
+    let best = null, bd = Infinity;
+    for (const l of landmarks) { const d = distToRect(l, s.px, s.py); if (d < (l.reach || 36) && d < bd) { bd = d; best = l; } }
     if (best && best !== s.lastNear) sfx("near");
     s.lastNear = best; s.near = best;
     // Clicked a landmark: open it only once the walk has finished (or stopped close by), never mid-walk
@@ -1436,7 +1442,7 @@ function shade(hex, amt) {
 function drawLabel(l, t) {
   const seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(o => o.room === ARCADE).every(objDone) : state.visited.has(l.id), near = state.near === l;
   if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) return; // not yet: the tutorial points at one thing at a time
-  if (l.prop && !near) return;
+  if (l.prop && (!near || l.noLabel)) return;
   const top = l.kind === "reader" ? l.y - 4 : l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
   const fs = labelSize(15), k = fs / 15;
   ctx.font = /\d/.test(L(l)) ? `700 ${fs}px 'Atkinson Hyperlegible', system-ui, sans-serif` : `700 ${fs}px 'Pixelify Sans', monospace`; // pixel digits read badly ("2" looks like "8")
@@ -1662,13 +1668,14 @@ function buildClassic() {
   </div>`;
 }
 function showClassic() {
+  if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
   buildClassic();
   // remove controls that only work inside the game
   $("classic").querySelectorAll(".demo-row, .psst, .sticky, [data-demo], [data-mini]").forEach(el => el.remove());
   $("classic").querySelectorAll("[data-egg]").forEach(b => b.replaceWith(...b.childNodes));
   $("classic").hidden = false; state.paused = true;
   if (state.started) $("backToGame").focus();
-  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else { state.paused = !$("panelWrap").hidden; checkRotate(); } });
+  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else { state.paused = !$("panelWrap").hidden; checkRotate(); audio.ctx?.resume().catch(() => {}); } });
 }
 $("classic").addEventListener("click", e => {
   const c = e.target.closest("[data-copy]"); if (!c) return;
@@ -1686,6 +1693,8 @@ function start() {
 }
 $("startBtn").addEventListener("click", start);
 canvas.tabIndex = 0;
+// a mouse click on a button shouldn't leave it holding keyboard focus (keyboard users keep focus as normal)
+document.addEventListener("click", e => { if (!e.detail) return; const b = e.target.closest("button"); if (b) setTimeout(() => { if (document.activeElement === b) b.blur(); }, 0); }, true);
 addEventListener("keydown", e => {
   const k = e.key.toLowerCase();
   if (mini.keys && !$("panelWrap").hidden && mini.keys(k, true)) { e.preventDefault(); return; }
@@ -1698,8 +1707,9 @@ addEventListener("keydown", e => {
   if (farm.on && ["1", "2", "3"].includes(k)) { farm.tool = TOOLS[+k - 1][0]; updateFarmHud(); return; }
   if (k === "f" && (farm.on || lights.on)) { padUse(); return; }
   if (k === "e" && (typed.endsWith("awe") || typed === "awesome" || typed === "")) return; // typing "awesome" must not open things
-  if ((k === "e" || k === "enter" || k === " ") && goonFirst() && document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); swapBodies(); return; }
-  if ((k === "e" || k === "enter" || k === " ") && state.near && document.activeElement?.tagName !== "BUTTON") { e.preventDefault(); openLandmark(state.near); return; }
+  const onButton = document.activeElement?.tagName === "BUTTON"; // Enter/Space press a focused button; E never does
+  if ((k === "e" || ((k === "enter" || k === " ") && !onButton)) && goonFirst()) { e.preventDefault(); swapBodies(); return; }
+  if ((k === "e" || ((k === "enter" || k === " ") && !onButton)) && state.near) { e.preventDefault(); openLandmark(state.near); return; }
   if (["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "shift"].includes(k)) { e.preventDefault(); state.keys.add(k); }
 });
 addEventListener("keyup", e => { const k = e.key.toLowerCase(); state.keys.delete(k); if (mini.keys) mini.keys(k, false); });
@@ -1720,7 +1730,7 @@ canvas.addEventListener("pointerdown", e => {
   }
   if (tapAmbient(wx, wy)) return;
   if (!goonHidden() && Math.hypot(wx - goon.x, wy - (goon.y - 14)) < 22) { if (goonNear()) swapBodies(); else setDestination({ x: goon.x, y: goon.y + 4 }, null); return; }
-  const l = landmarks.find(l => wx > l.x - 12 && wx < l.x + l.w + 12 && wy > l.y - 60 && wy < l.y + l.h + 10);
+  const l = landmarks.find(l => { const pad = l.reach ? 26 : 12; return wx > l.x - pad && wx < l.x + l.w + pad && wy > l.y - (l.reach ? 40 : 60) && wy < l.y + l.h + pad; });
   if (l) { if (state.near === l) openLandmark(l); else walkTo(l); }
   else if (lights.on && lightsClick(wx, wy)) {}
   else if (farm.on && farmClick(wx, wy)) {}
@@ -2898,7 +2908,7 @@ renderMute();
 addEventListener("pointerdown", () => { if (state.started) audioInit(); }, { capture: true });
 document.addEventListener("visibilitychange", () => {
   if (!audio.ctx) return;
-  if (document.hidden) audio.ctx.suspend().catch(() => {}); else if (state.started) audio.ctx.resume().catch(() => {});
+  if (document.hidden) audio.ctx.suspend().catch(() => {}); else if (state.started && $("classic").hidden) audio.ctx.resume().catch(() => {});
 });
 
 /* ---------- Player card (esports-style, opens from the name card) ---------- */
@@ -2941,9 +2951,18 @@ function openPlayerCard() {
   const card = $("pcard"); if (reduceMotion) return;
   const tilt = (x, y, amt = 10) => { x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
     card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * amt}deg) rotateX(${(0.5 - y) * amt}deg)`; card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%"); };
-  // desktop: follow the mouse
-  card.addEventListener("pointermove", e => { if (e.pointerType !== "mouse") return; const r = card.getBoundingClientRect(); tilt((e.clientX - r.left) / r.width, (e.clientY - r.top) / r.height); });
-  card.addEventListener("pointerleave", e => { if (e.pointerType === "mouse") card.style.transform = ""; });
+  // desktop: follow the mouse anywhere on screen (over the card it tracks exactly, outside it leans toward the pointer)
+  if (pcMotion.mouse) removeEventListener("pointermove", pcMotion.mouse);
+  pcMotion.mouse = e => {
+    if (!card.isConnected || $("panelWrap").hidden) { removeEventListener("pointermove", pcMotion.mouse); pcMotion.mouse = null; return; }
+    if (e.pointerType !== "mouse") return;
+    const r = card.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2;
+    const nx = (e.clientX - cx) / Math.max(r.width / 2, (innerWidth - r.width) / 2 + r.width / 2), ny = (e.clientY - cy) / Math.max(r.height / 2, (innerHeight - r.height) / 2 + r.height / 2);
+    const inside = e.clientX >= r.left && e.clientX <= r.right && e.clientY >= r.top && e.clientY <= r.bottom;
+    tilt(inside ? (e.clientX - r.left) / r.width : 0.5 + Math.max(-1, Math.min(1, nx)) / 2, inside ? (e.clientY - r.top) / r.height : 0.5 + Math.max(-1, Math.min(1, ny)) / 2);
+  };
+  addEventListener("pointermove", pcMotion.mouse);
+  document.addEventListener("mouseleave", () => { if (card.isConnected && !pcMotion.on) card.style.transform = ""; }, { once: true });
   if (!phone) return;
   // phones: tilt the phone itself (gyro)
   const hint = txt => { const h = $("pcTiltMsg"); if (h) { h.textContent = txt; fitPlayerCard(); } };
@@ -3409,9 +3428,10 @@ function ftueTick(dt) {
   if (!$("guide").classList.contains("dev") && $("guideWho").textContent !== who) $("guideWho").textContent = who;
 }
 function useReader() {
+  if (ftue.step >= 4 || ftue.inserting) { state.visited.add("reader"); return; } // already in (or going in): nothing to undo
   if (state.carry === PASS) {
-    state.carry = null; ftue.readerT = 1; sfx("attach"); hop();
-    setTimeout(() => { sfx("powerup"); ftue.step = 4; state.doorJustOpened = false; state.shake = 0.3; renderObjectives();
+    state.carry = null; ftue.readerT = 1; ftue.inserting = true; sfx("attach"); hop();
+    setTimeout(() => { ftue.inserting = false; sfx("powerup"); ftue.step = 4; state.visited.add("reader"); state.doorJustOpened = false; state.shake = 0.3; renderObjectives();
       for (let i = 0; i < 26; i++) state.particles.push({ x: W - 40 + Math.random() * 20, y: DOOR.y + Math.random() * DOOR.h, life: 0.8 });
       ftueSay("Door unlocked! Every room has one thing to see, and its door opens once you've seen it. Walk through →"); }, reduceMotion ? 0 : 450);
     return;
@@ -3915,22 +3935,33 @@ $("objMin").addEventListener("click", e => { e.stopPropagation(); setObjMin(!$("
 
 
 /* Pixel the dog: chases the robot vacuum in Skills, runs to you, sits to be petted */
-const dog = { x: 600, y: 470, face: 1, walk: 0, moving: false, sit: 0, wag: 0 };
+const dog = { x: 600, y: 470, face: 1, walk: 0, moving: false, sit: 0, wag: 0, woof: 0, barkT: 0 };
 function dogUpdate(dt) {
   const l = ALL_LM.find(z => z.id === "dog"); if (!l) return;
   if (dog.sit > 0) dog.sit -= dt;
-  const nearYou = state.started && ROOMS[state.room].id === "skills" && Math.hypot(state.px - dog.x, state.py - dog.y) < 130;
+  if (dog.woof > 0) dog.woof -= dt;
+  const inSkills = state.started && ROOMS[state.room].id === "skills";
+  // the human: after a body swap that's the body the goon now walks around in
+  const hx = state.swapped ? goon.x : state.px, hy = state.swapped ? goon.y : state.py;
+  const g = inSkills ? ghostPos() : null, ghostNear = g && g.room === state.room && Math.hypot(g.x - dog.x, g.y - dog.y) < 170;
+  const nearYou = inSkills && Math.hypot(hx - dog.x, hy - dog.y) < 130;
   let tx, ty;
-  if (nearYou) { tx = state.px + (dog.x < state.px ? -30 : 30); ty = state.py + 4; dog.wag = 1; }
+  if (ghostNear) { // stand your ground and bark at the ghost
+    tx = dog.x; ty = dog.y; dog.face = g.x > dog.x ? 1 : -1;
+    if ((dog.barkT = (dog.barkT || 0) - dt) <= 0) { dog.barkT = 1.4; dog.woof = 0.5; if (Math.hypot(state.px - dog.x, state.py - dog.y) < 320) sfx("bark"); }
+  } else if (nearYou) { tx = hx + (dog.x < hx ? -30 : 30); ty = hy + 4; dog.wag = 1; }
   else { tx = vac.x - vac.vx * 1.1; ty = vac.y - vac.vy * 1.1 + 4; dog.wag = Math.max(0, dog.wag - dt); }
   const dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy);
-  dog.moving = dog.sit <= 0 && d > 6 && !reduceMotion;
-  if (dog.moving) {
-    const sp = Math.min(d, (nearYou ? 120 : 70) * dt), nx = dog.x + dx / d * sp, ny = dog.y + dy / d * sp;
-    if (!(nx > 430 && nx < 530 && ny > 240 && ny < 330)) { dog.x = nx; dog.y = ny; } else { dog.y += (ny < 285 ? -1 : 1) * sp; }
-    dog.walk += dt * 12; if (Math.abs(dx) > 2) dog.face = dx > 0 ? 1 : -1;
+  let moved = 0;
+  if (dog.sit <= 0 && d > 6 && !reduceMotion) {
+    const sp = Math.min(d, (nearYou ? 120 : 70) * dt), mx = dx / d * sp, my = dy / d * sp, ox = dog.x, oy = dog.y;
+    if (!blocked(dog.x + mx, dog.y)) dog.x += mx; // same collision as the player; blocked → just stop, no jitter
+    if (!blocked(dog.x, dog.y + my)) dog.y += my;
+    moved = Math.hypot(dog.x - ox, dog.y - oy);
+    if (Math.abs(dx) > 4) dog.face = dx > 0 ? 1 : -1;
   }
-  dog.x = Math.max(40, Math.min(W - 40, dog.x)); dog.y = Math.max(WALL + 40, Math.min(H - 30, dog.y));
+  dog.moving = moved > 0.3 * Math.min(1, (nearYou ? 120 : 70) * dt);
+  if (dog.moving) dog.walk += dt * 14;
   l.x = dog.x - 17; l.y = dog.y - 22;
 }
 function petDog() {
@@ -3941,11 +3972,12 @@ function petDog() {
 function drawDog(t) {
   const x = dog.x, y = dog.y, f = dog.face, fur = "#e8a85a", dark = "#a8692a", sitting = dog.sit > 0 || (!dog.moving && dog.wag > 0);
   underglow(x, y + 2, 24, "rgba(255,210,122,ALPHA)", 0.4);
-  const leg = dog.moving ? Math.sin(dog.walk) * 3 : 0;
-  if (!sitting) { rect(x - 9, y - 7 + leg * 0.3, 4, 8 - leg * 0.3, dark); rect(x + 6, y - 7 - leg * 0.3, 4, 8 + leg * 0.3, dark); rect(x - 4, y - 7 - leg * 0.3, 4, 8, fur); rect(x + 1, y - 7 + leg * 0.3, 4, 8, fur); }
+  const a = dog.moving ? Math.sin(dog.walk) : 0, bA = dog.moving ? Math.sin(dog.walk + Math.PI) : 0; // diagonal leg pairs swing in turn
+  const legAt = (lx, ph, col) => { const lift = Math.max(0, ph) * 3, swing = ph * 2.5; rect(lx + swing, y - 7 - lift, 4, 8, col); };
+  if (!sitting) { legAt(x - 9, a, dark); legAt(x + 6, bA, dark); legAt(x - 4, bA, fur); legAt(x + 1, a, fur); }
   else { rect(x - 6, y - 5, 5, 6, fur); rect(x + 2, y - 5, 5, 6, fur); }
   glow("#ffd27a", 8, () => { ctx.fillStyle = fur; ctx.beginPath(); ctx.ellipse(x, y - (sitting ? 12 : 11), sitting ? 10 : 13, sitting ? 9 : 7, sitting ? -0.4 * f : 0, 0, 7); ctx.fill(); });
-  rect(x + f * 4 - 3, y - 13, 6, 6, "#fff4e0"); // chest
+  rect(x + f * 4 - 3, y - (sitting ? 15 : 13), 6, 6, "#fff4e0"); // chest
   const wag = reduceMotion ? 0 : Math.sin(t * (dog.wag > 0 ? 18 : 4)) * (dog.wag > 0 ? 6 : 2);
   ctx.strokeStyle = fur; ctx.lineWidth = 3.5; ctx.lineCap = "round"; ctx.beginPath(); ctx.moveTo(x - f * 12, y - 13); ctx.quadraticCurveTo(x - f * 18, y - 18, x - f * 17 + wag * 0.4, y - 24 + Math.abs(wag) * 0.3); ctx.stroke(); ctx.lineCap = "butt";
   const hx = x + f * (sitting ? 6 : 13), hy = y - (sitting ? 25 : 19);
@@ -3955,6 +3987,7 @@ function drawDog(t) {
   rect(hx + f * 2 - 1, hy - 3, 2, 3, "#2a1608"); // eye
   if (dog.wag > 0 && !dog.moving) rect(hx + f * 7, hy + 5, 3, 4, "#ff6f9f"); // tongue
   glow("#ff3ea5", 8, () => rect(hx - 6, hy + 6, 10, 2.5, "#ff3ea5")); // neon collar
+  if (dog.woof > 0) { ctx.font = "700 11px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; glow("#ffe14d", 8, () => { ctx.fillStyle = "#ffe14d"; ctx.fillText("WOOF!", hx + f * 6, hy - 14 - (0.5 - dog.woof) * 10); }); }
 }
 
 /* ---------- Keep progress across live updates ---------- */
@@ -3976,6 +4009,7 @@ function boot(d = {}) {
     if (spk.burn) { const ms = spk.burn; spk.burn = 0; spkBurn(ms); }
     const cap = sw.on ? SW_CAP[sw.phase] : 0;
     if (!$("classic").hidden) {} // the classic page covers the game: skip drawing it
+    else if (!$("panelWrap").hidden && !$("panel").classList.contains("pc-mode") && now - lastRender < 100) {} // a panel covers the room: redraw it slowly
     else if (!cap) { lastRender = now; render(now / 1000); eggs.renders++; }
     else if (now - lastRender >= 1000 / cap - 1) { // keep an average cadence even on 60 Hz ticks
       lastRender = Math.max(lastRender + 1000 / cap, now - 1000 / cap); render(now / 1000); eggs.renders++;

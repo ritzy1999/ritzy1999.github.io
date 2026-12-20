@@ -1147,11 +1147,12 @@ const ALL_LM = [
   { id: "whiteboard", room: "about", kind: "whiteboard", prop: true, label: "Whiteboard", x: 110, y: 196, w: 112, h: 70, open: () => readWhiteboard() },
   { id: "figs", room: "about", kind: "figshelf", prop: true, label: "Figurines", x: 660, y: 150, w: 180, h: 40, open: () => showFigurine() },
   { id: "trophies", room: "about", kind: "trophyshelf", prop: true, label: "Trophy shelf", x: 640, y: 520, w: 200, h: 46, open: () => openTrophyShelf() },
+  { id: "lamp", room: "about", kind: "lamp", prop: true, reach: 46, label: "Floor lamp", x: 218, y: 506, w: 24, h: 54, open: () => toggleLamp() },
   { id: "cat", room: "about", kind: "cat", prop: true, noLabel: true, reach: 84, label: "Byte the cat", x: 120, y: 504, w: 44, h: 24, open: () => petCat() },
   { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, noLabel: true, reach: 84, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
-const VERBS = { guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
+const VERBS = { lamp: () => (lamp.on ? "Switch off" : "Switch on"), guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
 
 const OBJECTIVES = [
   { id: "about", label: "Meet the developer", room: RI("about"), lm: ["desk"] },
@@ -1163,7 +1164,7 @@ const OBJECTIVES = [
 const solids = [];
 const DECOR_SOLIDS = {
   hall: [{ x: 16, y: 112, w: W - 32, h: 172 }, { x: 16, y: 456, w: W - 32, h: H - 472 }], // a narrow corridor
-  about: [{ x: 70, y: 520, w: 130, h: 40 }, { x: 222, y: 510, w: 16, h: 50 }],           // couch, floor lamp
+  about: [{ x: 70, y: 520, w: 130, h: 40 }],           // couch, floor lamp
   arcade: [{ x: 112, y: 190, w: 40, h: 86 }, { x: 158, y: 190, w: 40, h: 86 }] // spare cabinets
 };
 function buildSolids() {
@@ -1685,12 +1686,12 @@ const goonFirst = () => goonNear() && (!state.near || goonDist() < distToRect(st
 function updatePrompt() {
   const gf = state.started && !state.paused && goonFirst();
   const show = state.started && !state.paused && (state.near || gf);
-  const key = gf ? "goon" + state.swapped + pad.on : show ? state.near.id + pad.on : "";
+  const key = gf ? "goon" + state.swapped + pad.on : show ? state.near.id + pad.on + (state.near.id === "lamp" ? lamp.on : "") : "";
   if (key !== lastPrompt) {
     lastPrompt = key;
     $("prompt").hidden = !show;
     if (gf) $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${state.swapped ? "Swap back" : "Swap bodies"}`;
-    else if (show) { const v = VERBS[state.near.id]; // the right word for the thing: you pet a cat, you don't open it
+    else if (show) { const v = typeof VERBS[state.near.id] === "function" ? VERBS[state.near.id]() : VERBS[state.near.id]; // the right word for the thing: you pet a cat, you don't open it
       $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${TOUCH.matches && !pad.on ? (v ? "Tap to " + v.toLowerCase() : T("tapOpen", "Tap to open")) : (v || T("open", "Open"))} · ${esc(L(state.near))}`; }
   }
   $("hint").hidden = true; // Orbi teaches the controls now
@@ -3952,10 +3953,11 @@ function drawFloorDecor(room, t) {
     rect(70, 520, 130, 16, "#3a1f63"); rect(70, 534, 130, 22, "#4a2a8a"); rect(64, 524, 12, 34, "#3a1f63"); rect(194, 524, 12, 34, "#3a1f63");
     glow("#ff3ea5", 8, () => rect(76, 532, 118, 2, "#ff3ea5"));
     rect(92, 526, 22, 10, "#ff9fd2"); rect(150, 526, 22, 10, "#9ff4ff");
-    // floor lamp
+    // floor lamp (switchable)
     rect(229, 470, 3, 86, "#2a1f5c"); rect(222, 552, 16, 6, "#2a1f5c");
-    glow("#ffe9b0", 22, () => { ctx.fillStyle = "#ffe9b0"; ctx.beginPath(); ctx.moveTo(218, 478); ctx.lineTo(242, 478); ctx.lineTo(236, 462); ctx.lineTo(224, 462); ctx.closePath(); ctx.fill(); });
-    underglow(230, 520, 60, "rgba(255,233,176,ALPHA)", 0.12);
+    const shade = () => { ctx.beginPath(); ctx.moveTo(218, 478); ctx.lineTo(242, 478); ctx.lineTo(236, 462); ctx.lineTo(224, 462); ctx.closePath(); ctx.fill(); };
+    if (lamp.on) { glow("#ffe9b0", 22, () => { ctx.fillStyle = "#ffe9b0"; shade(); }); underglow(230, 520, 60, "rgba(255,233,176,ALPHA)", 0.12); }
+    else { ctx.fillStyle = "#4a4060"; shade(); }
   } else if (room.id === "skills") {
     // neon tool glyphs orbiting the shrine
     const cx = 480, cy = 268, glyphs = [["{ }", "#22e6ff"], ["C#", "#a46bff"], ["Go", "#7dff9a"], ["⚙", "#ffe14d"], ["▶", "#ff3ea5"], ["AI", "#22e6ff"]];
@@ -4031,7 +4033,8 @@ function drawAmbient(t) {
     ctx.globalAlpha = 0.12 + 0.12 * Math.sin(t * 1.5 + i); rect(x, y, 2, 2, i % 3 ? "#bff7ff" : "#ff9fd2");
   }
   ctx.globalAlpha = 1;
-  if (ROOMS[state.room].id === "about" && !reduceMotion) for (let i = 0; i < 3; i++) { // moths around the lamp
+  if (ROOMS[state.room].id === "about" && !lamp.on) { ctx.fillStyle = "rgba(4,3,16,0.38)"; ctx.fillRect(0, 0, W, H); } // lamp off: the room dims
+  if (ROOMS[state.room].id === "about" && lamp.on && !reduceMotion) for (let i = 0; i < 3; i++) { // moths around the lamp
     const a = t * (2.2 + i * 0.7) + i * 2, mx = 230 + Math.cos(a) * (10 + i * 4), my = 470 + Math.sin(a * 1.3) * (6 + i * 3);
     rect(mx - 1, my, 3, 1, "#e9e3ff"); rect(mx, my - 1, 1, 3, "rgba(233,227,255,0.6)");
   }
@@ -4215,6 +4218,7 @@ function drawProp(l, t) {
       else { rect(cx - 4, cy, 8, 6, "#2a2558"); rect(cx - 1, cy + 6, 2, 3, "#2a2558"); rect(cx - 3, cy + 9, 6, 2, "#2a2558"); } });
     neonLine(x + 3, y + 24, x + w - 3, y + 24, "#a46bff", 1, 6);
     neonRect(x + 1, y + 1, w - 2, h - 2, "#ffe14d", 1.2, 8);
+  } else if (l.kind === "lamp") { // drawn with the room; this only marks where to stand
   } else if (l.kind === "dog") { drawDog(t);
   } else if (l.kind === "guestbook") { drawGuestbook(l, t);
   } else if (l.kind === "cat") {
@@ -4723,6 +4727,13 @@ function drawGuestbook(l, t) {
 }
 // when the game starts: count the visit, load counts and notes
 function socialStart() { refreshSocial().then(countVisit); loadNotes(); }
+
+
+const lamp = { on: true };
+function toggleLamp() {
+  lamp.on = !lamp.on; sfx("blip");
+  if (!lamp.on) toast("Click.", "Byte approves. Cats prefer the dark.", 2500);
+}
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

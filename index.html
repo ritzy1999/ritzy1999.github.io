@@ -455,7 +455,7 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
 
 /* Virtual joystick (touch screens only) */
 .for-touch { display: none; }
-#stick { left: max(20px, calc(env(safe-area-inset-left, 0px) + 12px)); bottom: calc(20px + env(safe-area-inset-bottom, 0px)); width: 116px; height: 116px; border-radius: 50%;
+#stick { left: 0; top: 0; transform: translate(-50%, -50%); pointer-events: none; z-index: 6; width: 116px; height: 116px; border-radius: 50%;
   border: 2px solid rgba(34,230,255,0.6); background: radial-gradient(circle, rgba(34,230,255,0.10), rgba(10,8,30,0.6) 70%);
   box-shadow: 0 0 16px rgba(34,230,255,0.35), inset 0 0 18px rgba(34,230,255,0.15); touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none; }
 #stick::before { content: ""; position: absolute; inset: 14px; border-radius: 50%; border: 1px dashed rgba(164,107,255,0.45); }
@@ -466,14 +466,13 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
 @media (pointer: fine), (hover: hover) and (pointer: fine) { #stick { display: none !important; } }
 @media (pointer: coarse) {
   .for-touch { display: inline; } .for-mouse { display: none; }
-  body #prompt, body #hint { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); transform: none; max-width: calc(100vw - 172px); white-space: normal; text-align: center; }
+  body #prompt, body #hint { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); transform: none; max-width: calc(100vw - 24px); white-space: normal; text-align: center; }
   body #hint { bottom: calc(52px + env(safe-area-inset-bottom, 0px)); }
   body #toast { bottom: calc(152px + env(safe-area-inset-bottom, 0px)); }
   body #devHud { left: auto; right: max(12px, env(safe-area-inset-right, 0px)); top: auto; bottom: calc(110px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (pointer: coarse) and (max-height: 500px) {
-  #stick { left: auto; right: max(20px, calc(env(safe-area-inset-right, 0px) + 12px)); }
-  body #prompt, body #hint, body #toast { right: calc(150px + env(safe-area-inset-right, 0px)); max-width: calc(56vw - 170px); }
+  body #prompt, body #hint, body #toast { right: max(12px, env(safe-area-inset-right, 0px)); max-width: calc(52vw - 24px); }
   body #hint { bottom: calc(18px + env(safe-area-inset-bottom, 0px)); }
   body #toast { bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
   body #devHud { left: max(12px, env(safe-area-inset-left, 0px)); right: auto; top: auto; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); }
@@ -528,8 +527,8 @@ kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, 
 .classic-wrap section { scroll-margin-top: 16px; }
 @media (max-width: 560px) { .hero { flex-direction: column; align-items: flex-start; gap: 14px; } .hero-photo { width: 96px; height: 96px; } .play-cta .btn.big { width: 100%; } }
 @media (pointer: coarse) {
-  body #guide { left: 50%; transform: translateX(-50%); width: calc(100vw - 24px); bottom: calc(150px + env(safe-area-inset-bottom, 0px)); }
-  body #toast { bottom: calc(250px + env(safe-area-inset-bottom, 0px)); }
+  body #guide { left: 50%; transform: translateX(-50%); width: calc(100vw - 24px); bottom: calc(70px + env(safe-area-inset-bottom, 0px)); }
+  body #toast { bottom: calc(170px + env(safe-area-inset-bottom, 0px)); }
 }
 @media (pointer: coarse) and (max-height: 500px) {
   body #guide { left: max(12px, env(safe-area-inset-left, 0px)); transform: none; bottom: calc(12px + env(safe-area-inset-bottom, 0px)); width: min(380px, calc(100vw - 340px)); padding: 8px 36px 8px 10px; }
@@ -737,7 +736,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
     </nav>
   </div>
 
-  <div class="hud" id="hint" hidden><span class="for-mouse">Walk with <kbd>WASD</kbd> or arrows · click anywhere to walk there</span><span class="for-touch">Drag the stick, or tap anywhere to walk there</span></div>
+  <div class="hud" id="hint" hidden><span class="for-mouse">Walk with <kbd>WASD</kbd> or arrows · click anywhere to walk there</span><span class="for-touch">Drag anywhere to walk, or tap where you want to go</span></div>
   <div class="hud" id="stick" hidden aria-hidden="true"><div id="stickKnob"></div></div>
   <button class="hud" id="prompt" hidden></button>
   <div class="hud" id="toast" role="status" hidden></div>
@@ -781,7 +780,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
       <div class="card-body">
         <p class="lede" id="introLede"></p>
         <div class="controls">
-          <div><b>Move</b><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. On touch, use the joystick or tap where you want to go.</span></div>
+          <div><b>Move</b><span><kbd>W</kbd><kbd>A</kbd><kbd>S</kbd><kbd>D</kbd> or arrow keys. On touch, drag anywhere (a joystick appears under your finger) or tap where you want to go.</span></div>
           <div><b>Interact</b><span>Walk up to anything with a <span style="color:var(--yellow)">!</span> marker and press <kbd>E</kbd>, or tap it.</span></div>
           <div><b>Shortcut</b><span>Click any objective in the top-right list to walk straight there.</span></div>
         </div>
@@ -1105,6 +1104,7 @@ const ALL_LM = [
   { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, noLabel: true, reach: 84, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
+const VERBS = { cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
 
 const OBJECTIVES = [
   { id: "about", label: "Meet the developer", room: RI("about"), lm: ["desk"] },
@@ -1642,7 +1642,8 @@ function updatePrompt() {
     lastPrompt = key;
     $("prompt").hidden = !show;
     if (gf) $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${state.swapped ? "Swap back" : "Swap bodies"}`;
-    else if (show) $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${TOUCH.matches && !pad.on ? T("tapOpen", "Tap to open") : T("open", "Open")} · ${esc(L(state.near))}`;
+    else if (show) { const v = VERBS[state.near.id]; // the right word for the thing: you pet a cat, you don't open it
+      $("prompt").innerHTML = `${pad.on ? '<span class="pbtn pbtn-a">A</span> ' : TOUCH.matches ? "" : "<kbd>E</kbd> "}${TOUCH.matches && !pad.on ? (v ? "Tap to " + v.toLowerCase() : T("tapOpen", "Tap to open")) : (v || T("open", "Open"))} · ${esc(L(state.near))}`; }
   }
   $("hint").hidden = true; // Orbi teaches the controls now
 }
@@ -1659,7 +1660,7 @@ function panel(kicker, title, body, opts = {}) {
     : `<div class="next-row"><span>${doneN === OBJECTIVES.length ? "Tour complete" : `${doneN} of ${OBJECTIVES.length} tour stops done`}</span><button class="btn primary" data-close>Back to the room</button></div>`;
   $("panelBody").innerHTML = body + nextRow;
   lastFocus = document.activeElement;
-  $("panelWrap").hidden = false; state.paused = true; state.keys.clear();
+  $("panelWrap").hidden = false; state.paused = true; state.keys.clear(); if (typeof stickEnd === "function" && stick.id !== null) stickEnd();
   $("panelClose").focus();
 }
 function openLandmark(l) {
@@ -1764,7 +1765,7 @@ $("introClassic").addEventListener("click", showClassic);
 
 /* ---------- Input ---------- */
 function start() {
-  $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
+  $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
   enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
@@ -1801,8 +1802,26 @@ canvas.addEventListener("pointermove", e => {
 });
 canvas.addEventListener("pointerdown", e => {
   if (!state.started || state.paused) return;
+  if (e.pointerType === "mouse") { canvasTap(e.clientX, e.clientY); return; }
+  if (stick.id !== null) return; // one finger drives; others are ignored
+  stick.id = e.pointerId; stick.x0 = e.clientX; stick.y0 = e.clientY; stick.active = false;
+  try { canvas.setPointerCapture(e.pointerId); } catch {}
+});
+canvas.addEventListener("pointermove", e => {
+  if (e.pointerId !== stick.id) return;
+  if (!stick.active && Math.hypot(e.clientX - stick.x0, e.clientY - stick.y0) > 12) stickShow(stick.x0, stick.y0); // a drag: spawn the stick where the finger went down
+  if (stick.active) stickMove(e.clientX, e.clientY);
+});
+const touchUp = e => {
+  if (e.pointerId !== stick.id) return;
+  const wasDrag = stick.active; stickEnd();
+  if (!wasDrag && e.type === "pointerup" && state.started && !state.paused) canvasTap(stick.x0, stick.y0); // a quick tap acts like before
+};
+canvas.addEventListener("pointerup", touchUp); canvas.addEventListener("pointercancel", touchUp);
+canvas.addEventListener("contextmenu", e => { if (TOUCH.matches) e.preventDefault(); });
+function canvasTap(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
-  const wx = (e.clientX - r.left) / state.scale + state.cam.x, wy = (e.clientY - r.top) / state.scale + state.cam.y;
+  const wx = (clientX - r.left) / state.scale + state.cam.x, wy = (clientY - r.top) / state.scale + state.cam.y;
   if (overSign(wx, wy)) { // the </> sign toggles the dev build
     toggleDev(); return;
   }
@@ -1813,7 +1832,7 @@ canvas.addEventListener("pointerdown", e => {
   else if (lights.on && lightsClick(wx, wy)) {}
   else if (farm.on && farmClick(wx, wy)) {}
   else setDestination({ x: wx, y: wy }, null);
-});
+}
 
 
 /* ---------- Easter eggs: Konami dev build + Pizza Tycoon "Switch build" ---------- */
@@ -2957,7 +2976,7 @@ const TRACKS = [
 let trackI = 0, BPM = 96, S16 = 60 / BPM / 4, PROG = TRACKS[0].prog;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function audioInit() {
-  if (audio.ctx) { if (audio.ctx.state === "suspended" && !document.hidden) audio.ctx.resume().catch(() => {}); return; }
+  if (audio.ctx) { if (audio.ctx.state === "suspended" && !document.hidden && $("classic").hidden) audio.ctx.resume().catch(() => {}); return; } // never while the classic page is up
   const AC = window.AudioContext || window.webkitAudioContext; if (!AC) return;
   let c; try { c = audio.ctx = new AC(); } catch { return; }
   const comp = c.createDynamicsCompressor(); comp.connect(c.destination);
@@ -3059,7 +3078,7 @@ function setMuted(m) {
 }
 $("muteBtn").addEventListener("click", () => { audioInit(); setMuted(!audio.muted); });
 renderMute();
-addEventListener("pointerdown", () => { if (state.started) audioInit(); }, { capture: true });
+addEventListener("pointerdown", () => { if (state.started && $("classic").hidden) audioInit(); }, { capture: true });
 document.addEventListener("visibilitychange", () => {
   if (!audio.ctx) return;
   if (document.hidden) audio.ctx.suspend().catch(() => {}); else if (state.started && $("classic").hidden) audio.ctx.resume().catch(() => {});
@@ -3129,9 +3148,20 @@ function openPlayerCard() {
     pcMotion.handler = e => {
       if (!card.isConnected || $("panelWrap").hidden) { removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; return; }
       if (e.gamma == null || e.beta == null) return;
-      if (!pcMotion.base) pcMotion.base = { b: e.beta, g: e.gamma }; // however the phone is held when the card opens counts as level
+      // The sensor reports angles relative to the phone held in portrait; map them onto the screen as it is turned now
+      const raw = screen.orientation && typeof screen.orientation.angle === "number" ? screen.orientation.angle : (window.orientation || 0);
+      const ang = ((raw % 360) + 360) % 360; // iPhone reports landscape-right as -90
+      let x, y; // x: tilt left/right as the viewer sees the screen, y: tilt toward/away
+      if (ang === 90) { x = e.beta; y = -e.gamma; } else if (ang === 270) { x = -e.beta; y = e.gamma; } else if (ang === 180) { x = -e.gamma; y = -e.beta; } else { x = e.gamma; y = e.beta; }
+      const wrap = d => ((d + 540) % 360) - 180, now = performance.now();
+      if (!pcMotion.base || pcMotion.ang !== ang) { pcMotion.base = { x, y }; pcMotion.ang = ang; pcMotion.t = now; pcMotion.last = null; }
+      // "level" follows how you're holding the phone: quickly once you hold still (flat facing up, or at any angle → straight card),
+      // slowly while you're actively tilting (so the tilt doesn't fade mid-gesture)
+      const moving = pcMotion.last ? Math.hypot(wrap(x - pcMotion.last.x), wrap(y - pcMotion.last.y)) > 0.6 : true; pcMotion.last = { x, y };
+      const k = 1 - Math.exp(-Math.min(0.1, (now - pcMotion.t) / 1000) / (moving ? 2.5 : 0.35)); pcMotion.t = now;
+      pcMotion.base.x += wrap(x - pcMotion.base.x) * k; pcMotion.base.y += wrap(y - pcMotion.base.y) * k;
       if (!pcMotion.on) { pcMotion.on = true; hint("Tilt your phone to tilt the card."); }
-      tilt(0.5 + Math.max(-1, Math.min(1, (e.gamma - pcMotion.base.g) / 25)) / 2, 0.5 + Math.max(-1, Math.min(1, (e.beta - pcMotion.base.b) / 25)) / 2, 18);
+      tilt(0.5 + Math.max(-1, Math.min(1, wrap(x - pcMotion.base.x) / 25)) / 2, 0.5 + Math.max(-1, Math.min(1, wrap(y - pcMotion.base.y) / 25)) / 2, 18);
     };
     addEventListener("deviceorientation", pcMotion.handler);
     // no motion data (no sensor, or an embedded preview that blocks it): say so instead of failing silently
@@ -3393,21 +3423,20 @@ function drawCrown(x, hy) {
   rect(x - 1, hy - 7, 2, 2, "#ff3ea5");
 }
 
-/* ---------- Virtual joystick ---------- */
-(() => {
-  const base = $("stick"), knob = $("stickKnob"), R = 40; let id = null;
-  const move = e => {
-    const r = base.getBoundingClientRect(); let x = e.clientX - (r.left + r.width / 2), y = e.clientY - (r.top + r.height / 2);
-    const d = Math.hypot(x, y); if (d > R) { x = x / d * R; y = y / d * R; }
-    knob.style.transform = `translate(${x}px, ${y}px)`;
-    state.stick = Math.hypot(x, y) / R < 0.18 ? null : { x: x / R, y: y / R };
-  };
-  const end = e => { if (e.pointerId !== id) return; id = null; base.classList.remove("active"); knob.style.transform = ""; state.stick = null; };
-  base.addEventListener("pointerdown", e => { e.preventDefault(); id = e.pointerId; try { base.setPointerCapture(id); } catch {} base.classList.add("active"); move(e); });
-  base.addEventListener("pointermove", e => { if (e.pointerId === id) move(e); });
-  base.addEventListener("pointerup", end); base.addEventListener("pointercancel", end); base.addEventListener("lostpointercapture", end);
-  base.addEventListener("contextmenu", e => e.preventDefault());
-})();
+/* ---------- Dynamic virtual joystick: drag anywhere on the room; it appears under your finger ---------- */
+const stick = { id: null, x0: 0, y0: 0, active: false, R: 40 };
+function stickShow(x, y) {
+  const base = $("stick"), r = $("stage").getBoundingClientRect();
+  base.style.left = (x - r.left) + "px"; base.style.top = (y - r.top) + "px"; base.hidden = false; base.classList.add("active");
+  stick.active = true; state.target = null; state.path = []; state.pendingOpen = null;
+}
+function stickMove(x, y) {
+  let dx = x - stick.x0, dy = y - stick.y0; const d = Math.hypot(dx, dy);
+  if (d > stick.R) { dx = dx / d * stick.R; dy = dy / d * stick.R; }
+  $("stickKnob").style.transform = `translate(${dx}px, ${dy}px)`;
+  state.stick = Math.hypot(dx, dy) / stick.R < 0.18 ? null : { x: dx / stick.R, y: dy / stick.R };
+}
+function stickEnd() { stick.id = null; stick.active = false; state.stick = null; const b = $("stick"); b.hidden = true; b.classList.remove("active"); $("stickKnob").style.transform = ""; }
 
 
 /* ---------- Rooms and doors ---------- */
@@ -3545,7 +3574,7 @@ function ftueStart() {
   ftue.sparks = [[290, 450], [650, 480], [760, 250]].map(([x, y], i) => ({ x, y, got: false, ph: i * 2 }));
   if (done) { ftueSkip(true); return; }
   ftue.step = 0;
-  ftueSay(TOUCH.matches ? "Hi, I'm Orbi! The studio's power is out. Collect the 3 glowing sparks: drag the joystick, or tap where you want to walk."
+  ftueSay(TOUCH.matches ? "Hi, I'm Orbi! The studio's power is out. Collect the 3 glowing sparks: drag anywhere on the screen to walk (a joystick appears under your finger), or tap where you want to go."
     : "Hi, I'm Orbi! The studio's power is out. Collect the 3 glowing sparks: walk with WASD or the arrow keys, or click where you want to go.");
 }
 function ftueSkip(returning) {

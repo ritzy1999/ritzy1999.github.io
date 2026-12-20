@@ -705,6 +705,9 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
   body #guide .guide-skip { margin-top: 4px; padding: 2px 8px; font-size: 11px; }
   #topright .btn { padding: 5px 8px; font-size: 12px; } #namecard { padding: 4px 8px; } #namecard strong { font-size: 14px; }
 }
+.postcard-img { display: block; width: 100%; aspect-ratio: 1200 / 630; border-radius: 8px; box-shadow: 0 0 0 1px var(--line), 0 0 24px rgba(255,62,165,0.35); background: #0b0820; }
+.postcard-actions { justify-content: center; flex-wrap: wrap; }
+@media (max-width: 700px) { body:has(#devBtn:not([hidden])) #namecard { max-width: calc(100vw - 304px); } body:not(:has(#devBtn:not([hidden]))) #namecard { max-width: calc(100vw - 262px); } }
 </style>
 
 
@@ -720,6 +723,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
       <button class="btn" id="langBtn" hidden></button>
       <button class="btn icon-btn fs-btn" id="fsBtn" aria-label="Full screen" title="Full screen" hidden>⛶</button>
       <button class="btn icon-btn dev-btn" id="devBtn" aria-pressed="false" aria-label="Dev build" title="Dev build on/off" hidden>&lt;/&gt;</button>
+      <button class="btn icon-btn" id="photoBtn" aria-label="Photo mode (P)" title="Photo mode (P)" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="btn icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound (M)"></button>
       <button class="btn" id="objToggle" aria-controls="objectives" aria-label="Objectives"><span aria-hidden="true">☰</span> <span id="objCountSmall"></span></button>
       <button class="btn" id="classicBtn"><span class="lg">Classic view</span><span class="sm">Classic</span></button>
@@ -1059,8 +1063,8 @@ const R = {
 
 /* ---------- World ---------- */
 const W = 960, H = 640, WALL = 112;
-const canvas = document.getElementById("game");
-const ctx = canvas.getContext("2d");
+let canvas = document.getElementById("game"); // let: photo mode briefly points these at an offscreen canvas
+let ctx = canvas.getContext("2d");
 const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
 
 // Rooms: the tour is a row of rooms, one thing in each, joined by doors that open once you've seen it
@@ -1766,7 +1770,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
-  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro();
+  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false;
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -1779,6 +1783,7 @@ addEventListener("keydown", e => {
   if (mini.keys && !$("panelWrap").hidden && mini.keys(k, true)) { e.preventDefault(); return; }
   if (pad.on && k.startsWith("arrow") && padContext() !== "room") { e.preventDefault(); spatialNav(k.slice(5)); return; }
   if (k === "m" && !e.metaKey && !e.ctrlKey && !typed.endsWith("aweso")) { audioInit(); setMuted(!audio.muted); return; }
+  if (k === "p" && !e.metaKey && !e.ctrlKey && state.started && !state.paused && $("classic").hidden) { takePhoto(); return; }
   if (k === "escape") { if (!$("panelWrap").hidden) closePanel(); else if (pad.on && !$("classic").hidden) $("backToGame")?.click(); return; }
   if (!state.started) { if (k === "enter" && !$("introWrap").hidden && document.activeElement === document.body) start(); return; }
   if (state.paused) return;
@@ -2508,7 +2513,8 @@ const ACH = [
   ["back_room", "Back room", "Find the secret room behind the plant."],
   ["in_sync", "Back in sync", "Fix the bad-network board in the Sorry! World demo."],
   ["hitch", "Hitch hunter", "Catch a hitch that only the adaptive threshold sees."],
-  ["secret_hunter", "Secret hunter", "Find all 6 secrets."]
+  ["secret_hunter", "Secret hunter", "Find all 6 secrets."],
+  ["photo", "Say cheese", "Take a postcard in photo mode."]
 ];
 const TROPHY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
 const achState = new Set();
@@ -3034,6 +3040,7 @@ function setMusicMood(mood) {
   audio.musicFilter.frequency.setTargetAtTime(f, audio.ctx.currentTime, 0.35);
 }
 const SFX = {
+  shutter: t => { noise(t, 0.05, "highpass", 3000, 0.35); noise(t + 0.07, 0.08, "bandpass", 1800, 0.25); osc("square", 1400, t, 0.02, 0.06, audio.sfx); },
   purr: t => { for (let k = 0; k < 7; k++) noise(t + k * 0.11, 0.09, "lowpass", 170, 0.32); },
   bark: t => [0, 0.18].forEach(d => { const o = osc("square", 420, t + d, 0.1, 0.09, audio.sfx); o.frequency.exponentialRampToValueAtTime(230, t + d + 0.09); noise(t + d, 0.06, "bandpass", 900, 0.12); }),
   bubble: t => [0, 0.08, 0.15].forEach((d, i) => { const o = osc("sine", 500 + i * 180, t + d, 0.09, 0.08, audio.sfx); o.frequency.exponentialRampToValueAtTime(1100 + i * 200, t + d + 0.08); }),
@@ -4319,6 +4326,96 @@ function renderFs() {
 $("fsBtn").addEventListener("click", () => { if (inFs()) exitFullscreen(); else goFullscreen(); });
 $("rotateFs").addEventListener("click", () => { goFullscreen().then(ok => { if (ok) { portraitOk = false; setTimeout(() => { resize(); checkRotate(); }, 300); } }); });
 ["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { renderFs(); setTimeout(() => { resize(); checkRotate(); }, 150); }));
+
+
+/* ---------- Photo mode: a framed postcard of your visit, to share ---------- */
+const SITE_URL = "https://ritzy1999.github.io/";
+const PC_THEMES = [["Neon", "#ff3ea5", "#22e6ff"], ["Sunset", "#ff8a3d", "#ffe14d"], ["Mint", "#7dff9a", "#a46bff"]];
+const photo = { theme: 0, shot: null, url: "", blob: null };
+const AVATAR = new Image(); AVATAR.src = "img/ritik.jpg";
+// render the room off-screen at full resolution, centred on your character
+function snapRoom(vw, vh, k) {
+  const off = document.createElement("canvas"); off.width = Math.round(vw * k); off.height = Math.round(vh * k);
+  const keep = { canvas, ctx, scale: state.scale, dpr: state.dpr, cam: { ...state.cam }, vw: state.vw, vh: state.vh, shake: state.shake, flash: state.flash, confetti: state.confetti };
+  canvas = off; ctx = off.getContext("2d");
+  state.scale = 1; state.dpr = k; state.vw = vw; state.vh = vh; state.shake = 0; state.flash = 0; state.confetti = [];
+  state.cam.x = Math.max(-40, Math.min(W - vw + 40, state.px - vw / 2)); state.cam.y = Math.max(-10, Math.min(H - vh + 10, state.py - 30 - vh / 2));
+  try { render(performance.now() / 1000); } finally {
+    canvas = keep.canvas; ctx = keep.ctx; state.scale = keep.scale; state.dpr = keep.dpr; state.cam = keep.cam; state.vw = keep.vw; state.vh = keep.vh; state.shake = keep.shake; state.flash = keep.flash; state.confetti = keep.confetti;
+  }
+  return off;
+}
+function buildPostcard() {
+  const [tname, A, B] = PC_THEMES[photo.theme], c = document.createElement("canvas"); c.width = 1200; c.height = 630; const g = c.getContext("2d");
+  const bg = g.createLinearGradient(0, 0, 1200, 630); bg.addColorStop(0, "#0b0820"); bg.addColorStop(1, "#1f1350"); g.fillStyle = bg; g.fillRect(0, 0, 1200, 630);
+  g.globalAlpha = 0.08; g.strokeStyle = B; for (let x = 0; x < 1200; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x, 630); g.stroke(); } for (let y = 0; y < 630; y += 32) { g.beginPath(); g.moveTo(0, y); g.lineTo(1200, y); g.stroke(); } g.globalAlpha = 1;
+  const neon = (fn, col, blur) => { g.save(); g.shadowColor = col; g.shadowBlur = blur; fn(); g.restore(); };
+  neon(() => { g.strokeStyle = A; g.lineWidth = 6; g.strokeRect(18, 18, 1164, 594); }, A, 24);
+  g.strokeStyle = B; g.lineWidth = 2; g.strokeRect(30, 30, 1140, 570);
+  // the photo, as a tilted polaroid
+  g.save(); g.translate(400, 300); g.rotate(-0.025);
+  g.fillStyle = "#f4f1ff"; g.shadowColor = "rgba(0,0,0,0.6)"; g.shadowBlur = 24; g.fillRect(-340, -240, 680, 500); g.shadowBlur = 0;
+  g.drawImage(photo.shot, -322, -222, 644, 432);
+  g.fillStyle = "#2a1f5c"; g.font = "700 22px 'Atkinson Hyperlegible', sans-serif"; g.textAlign = "left"; // readable digits
+  g.fillText(`${ROOMS[state.room].name} · room ${state.room + 1} of ${ROOMS.length}`, -318, 244);
+  g.restore();
+  // right column
+  g.textAlign = "left"; g.fillStyle = B; g.font = "700 18px 'Atkinson Hyperlegible', sans-serif"; g.fillText("I VISITED", 790, 110);
+  neon(() => { g.fillStyle = "#fff"; g.font = "400 44px 'Tilt Neon', sans-serif"; g.fillText("Ritik's studio", 786, 160); }, A, 18);
+  g.fillStyle = "#cfc8ff"; g.font = "18px 'Atkinson Hyperlegible', sans-serif";
+  g.fillText(new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }), 790, 196);
+  const stats = [[`${OBJECTIVES.filter(objDone).length}/${OBJECTIVES.length}`, "tour stops"], [`${eggs.found.size}/${SECRETS_TOTAL}`, "secrets"], [`${achState.size}/${ACH.length}`, "achievements"]];
+  stats.forEach(([v, l], i) => { const x = 790 + i * 122; g.fillStyle = "rgba(164,107,255,0.14)"; g.fillRect(x, 222, 110, 70); g.fillStyle = A; g.fillRect(x, 222, 110, 3);
+    g.fillStyle = "#fff"; g.font = "700 28px 'Atkinson Hyperlegible', sans-serif"; g.fillText(v, x + 12, 262); g.fillStyle = "#a3a2d9"; g.font = "14px 'Atkinson Hyperlegible', sans-serif"; g.fillText(l, x + 12, 282); });
+  // the host
+  if (AVATAR.complete && AVATAR.naturalWidth) { g.save(); g.beginPath(); g.arc(838, 372, 46, 0, 7); g.clip(); const r = Math.max(92 / AVATAR.naturalWidth, 92 / AVATAR.naturalHeight); g.drawImage(AVATAR, 838 - AVATAR.naturalWidth * r / 2, 372 - AVATAR.naturalHeight * r / 2, AVATAR.naturalWidth * r, AVATAR.naturalHeight * r); g.restore();
+    neon(() => { g.strokeStyle = B; g.lineWidth = 3; g.beginPath(); g.arc(838, 372, 47, 0, 7); g.stroke(); }, B, 12); }
+  g.fillStyle = "#fff"; g.font = "700 24px 'Atkinson Hyperlegible', sans-serif"; g.fillText(DATA.name, 900, 364);
+  g.fillStyle = B; g.font = "17px 'Atkinson Hyperlegible', sans-serif"; g.fillText(DATA.role, 900, 390);
+  // call to action + url
+  g.fillStyle = "#cfc8ff"; g.font = "18px 'Atkinson Hyperlegible', sans-serif"; g.fillText("A playable game-dev portfolio. Your turn:", 790, 476);
+  neon(() => { g.fillStyle = "#fff"; g.font = "700 26px 'Atkinson Hyperlegible', sans-serif"; g.fillText(SITE_URL.replace(/^https:\/\//, "").replace(/\/$/, ""), 790, 512); }, B, 10);
+  // postage stamp
+  g.save(); g.translate(1112, 92); g.rotate(0.12); g.scale(0.78, 0.78);
+  g.fillStyle = "#f4f1ff"; g.fillRect(-56, -64, 112, 128); g.fillStyle = A; g.fillRect(-48, -56, 96, 112);
+  g.fillStyle = "#fff"; g.font = "400 38px 'Tilt Neon', sans-serif"; g.textAlign = "center"; g.fillText("RKS", 0, 10); g.font = "700 11px 'Atkinson Hyperlegible', sans-serif"; g.fillText(tname.toUpperCase() + " · " + new Date().getFullYear(), 0, 38);
+  g.restore();
+  g.strokeStyle = "rgba(255,255,255,0.3)"; g.lineWidth = 2; for (let i = 0; i < 3; i++) { g.beginPath(); for (let x = 1040; x <= 1150; x += 4) { const y = 168 + i * 9 + Math.sin(x / 9) * 3; x === 1040 ? g.moveTo(x, y) : g.lineTo(x, y); } g.stroke(); } // postmark
+  return c;
+}
+function renderPostcard() {
+  const c = buildPostcard(); photo.url = c.toDataURL("image/png");
+  c.toBlob(b => { photo.blob = b; }, "image/png");
+  const img = $("postcardImg"); if (img) img.src = photo.url;
+}
+function takePhoto() {
+  if (!state.started || state.transit) return;
+  sfx("shutter"); state.flash = reduceMotion ? 0 : 0.9;
+  photo.shot = snapRoom(600, 403, 2);
+  const shareOk = !!(navigator.canShare && navigator.share);
+  panel("Photo mode", "Your postcard", `
+    <img class="postcard-img" id="postcardImg" alt="A postcard: your character in ${esc(ROOMS[state.room].name)}, with your tour progress and a link to this portfolio">
+    <div class="sw-actions postcard-actions">
+      ${shareOk ? '<button class="btn primary" id="pcShare">Share…</button>' : ""}
+      <button class="btn ${shareOk ? "" : "primary"}" id="pcDownload">Download PNG</button>
+      <button class="btn" id="pcLinkedIn">Share on LinkedIn ↗</button>
+      <button class="btn" id="pcTheme">Frame: ${PC_THEMES[photo.theme][0]}</button>
+    </div>
+    <p class="psst">Tip: walk somewhere fun (pet the cat, stand by the arcade) and press ${TOUCH.matches ? "the camera button" : "<kbd>P</kbd>"} again for another shot.${shareOk ? "" : " LinkedIn's share box takes a link, so attach the downloaded postcard to your post."}</p>`, { noNext: true });
+  renderPostcard(); unlock("photo");
+  $("pcTheme").onclick = () => { photo.theme = (photo.theme + 1) % PC_THEMES.length; $("pcTheme").textContent = "Frame: " + PC_THEMES[photo.theme][0]; renderPostcard(); sfx("blip"); };
+  $("pcDownload").onclick = () => { const a = document.createElement("a"); a.href = photo.url; a.download = "ritik-studio-postcard.png"; document.body.appendChild(a); a.click(); a.remove(); };
+  $("pcLinkedIn").onclick = () => window.open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(SITE_URL), "_blank", "noopener");
+  $("pcShare")?.addEventListener("click", async () => {
+    try {
+      const blob = photo.blob || await (await fetch(photo.url)).blob(), file = new File([blob], "ritik-studio-postcard.png", { type: "image/png" });
+      const data = { title: "I visited Ritik's studio", text: `I played through ${DATA.name}'s portfolio: ${SITE_URL}`, url: SITE_URL };
+      if (navigator.canShare({ files: [file] })) data.files = [file];
+      await navigator.share(data);
+    } catch (e) { if (e && e.name !== "AbortError") toast("Couldn't open sharing", "Download the postcard instead and attach it to your post.", 4000); }
+  });
+}
+$("photoBtn").addEventListener("click", () => { if (state.started && !state.paused) takePhoto(); });
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

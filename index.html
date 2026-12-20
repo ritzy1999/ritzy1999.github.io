@@ -661,11 +661,12 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 @keyframes bootBar { to { width: 100%; } }
 @keyframes bootBlink { 0% { opacity: 0; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #boot.run .boot-logo, #boot.run .boot-name, #boot.run .boot-press { animation: none; opacity: 1; } #boot.run .boot-bar i { animation: none; width: 100%; } }
-.tree { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
-.branch { display: flex; flex-direction: column; gap: 14px; position: relative; padding-top: 2px; }
-.branch h4 { margin: 0 0 2px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--c); text-shadow: 0 0 8px var(--c); min-height: 28px; }
-.branch::before { content: ""; position: absolute; left: 50%; top: 40px; bottom: 16px; width: 2px; background: color-mix(in srgb, var(--c) 35%, transparent); }
-.tnode { position: relative; z-index: 1; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; color: #cfc8ff; padding: 9px 6px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: #120e30; transition: box-shadow .15s, transform .12s, background .15s; }
+/* one shared grid: headings on one row, each tier of skills on one row, equal-height boxes across branches */
+.tree { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); grid-template-rows: auto repeat(4, auto); column-gap: 10px; row-gap: 14px; }
+.branch { display: grid; grid-row: span 5; grid-template-rows: subgrid; position: relative; }
+.branch h4 { margin: 0; align-self: end; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--c); text-shadow: 0 0 8px var(--c); }
+.tnode + .tnode::before { content: ""; position: absolute; left: 50%; top: -15px; height: 14px; width: 2px; margin-left: -1px; background: color-mix(in srgb, var(--c) 45%, transparent); } /* link to the skill above */
+.tnode { position: relative; z-index: 1; display: flex; align-items: center; justify-content: center; text-align: center; height: 100%; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; color: #cfc8ff; padding: 9px 6px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: #120e30; transition: box-shadow .15s, transform .12s, background .15s; }
 .tnode:hover, .tnode:focus-visible { transform: translateY(-2px); outline: none; border-color: var(--c); }
 .tnode.lit { color: #07081a; background: var(--c); border-color: var(--c); box-shadow: 0 0 14px var(--c); }
 .tnode.sel { outline: 2px solid #fff; outline-offset: 2px; }
@@ -674,7 +675,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 .tree-detail strong { color: #fff; font-size: 16px; } .tree-detail span { color: #e9e3ff; }
 .tree-count { margin: -6px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
 .tree-all summary { cursor: pointer; color: var(--cyan); font-weight: 700; margin-bottom: 8px; }
-@media (max-width: 700px) { .tree { grid-template-columns: 1fr 1fr; } .branch::before { display: none; } .branch { gap: 8px; } .branch h4 { min-height: 0; } }
+@media (max-width: 700px) { .tree { grid-template-columns: 1fr 1fr; grid-template-rows: none; row-gap: 18px; } .branch { grid-row: auto; grid-template-rows: none; gap: 8px; } .tnode + .tnode::before { display: none; } }
 .cr-wrap, .pz-wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
 .cr-board { display: grid; grid-template-columns: repeat(5, 40px); grid-template-rows: repeat(5, 40px); gap: 4px; }
 .cr-sq { border-radius: 8px; background: #1b1546; border: 1px solid rgba(164,107,255,0.5); display: grid; place-items: center; position: relative; }
@@ -708,6 +709,24 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 .postcard-img { display: block; width: 100%; aspect-ratio: 1200 / 630; border-radius: 8px; box-shadow: 0 0 0 1px var(--line), 0 0 24px rgba(255,62,165,0.35); background: #0b0820; }
 .postcard-actions { justify-content: center; flex-wrap: wrap; }
 @media (max-width: 700px) { body:has(#devBtn:not([hidden])) #namecard { max-width: calc(100vw - 304px); } body:not(:has(#devBtn:not([hidden]))) #namecard { max-width: calc(100vw - 262px); } }
+.done-postcard { display: flex; flex-direction: column; gap: 10px; padding: 12px; border: 1px solid rgba(255,62,165,0.5); border-radius: 12px; background: rgba(255,62,165,0.06); }
+.bug-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.bug-note { position: relative; min-height: 112px; cursor: pointer; border: 0; padding: 0; background: none; font: inherit; perspective: 600px; transform: rotate(var(--r)); }
+.bug-note span { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 4px; padding: 10px 10px 8px; border-radius: 4px; text-align: left; font-size: 12.5px; line-height: 1.3; backface-visibility: hidden; transition: transform .35s; box-shadow: 0 4px 0 rgba(0,0,0,0.35); }
+.bug-front { background: #ffe14d; color: #2a1d00; } .bug-back { background: #7dff9a; color: #062a12; transform: rotateY(180deg); }
+.bug-note b { font-size: 11px; letter-spacing: .8px; text-transform: uppercase; }
+.bug-note.flip .bug-front { transform: rotateY(180deg); } .bug-note.flip .bug-back { transform: rotateY(360deg); }
+.bug-note:focus-visible { outline: 2px solid #fff; outline-offset: 3px; }
+.dev-term { margin: 0; min-height: 9.5em; padding: 12px 14px; border-radius: 10px; background: #05030f; border: 1px solid rgba(125,255,154,0.5); color: #7dff9a; font: 12.5px/1.55 ui-monospace, Menlo, Consolas, monospace; white-space: pre-wrap; box-shadow: inset 0 0 18px rgba(125,255,154,0.08); }
+@media (prefers-reduced-motion: reduce) { .bug-note span { transition: none; } }
+.cta-btns { display: flex; flex-wrap: wrap; gap: 10px; }
+.auto-btn { width: 100%; margin-top: 8px; justify-content: center; font-size: 13px; }
+#autoCap { left: 50%; transform: translateX(-50%); bottom: calc(18px + env(safe-area-inset-bottom, 0px)); width: min(640px, calc(100vw - 24px)); box-sizing: border-box; padding: 10px 14px; display: grid; grid-template-columns: auto 1fr auto; gap: 12px; align-items: center; border: 1px solid rgba(255,225,77,0.7); box-shadow: 0 0 18px rgba(255,225,77,0.25); z-index: 12; }
+#autoCap p { margin: 0; color: #fff; font-size: 15px; line-height: 1.4; }
+.auto-step { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--yellow); white-space: nowrap; }
+body.autopilot #guide, body.autopilot #prompt { display: none !important; }
+@media (max-width: 560px), (max-height: 500px) { #autoCap { grid-template-columns: 1fr auto; } #autoCap .auto-step { grid-column: 1 / -1; } #autoCap p { font-size: 13px; } }
+@media (max-width: 560px) { .cta-btns .btn.big { width: 100%; } }
 </style>
 
 
@@ -734,6 +753,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
       <ol id="objList"></ol>
       <button id="secrets" class="secrets-btn" hidden></button>
       <p id="commentLine" class="comment-line" hidden></p>
+      <button class="btn auto-btn" id="autoObjBtn">⏱ Watch the 60-second tour</button>
       <p id="runTime" class="run-time"></p>
       <button class="btn hint-btn" id="hintBtn" hidden>Show hint</button>
       </div>
@@ -806,6 +826,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
       <p class="rotate-ios" id="rotateIos" hidden>On iPhone: Share → <b>Add to Home Screen</b> opens this portfolio full screen, like an app.</p>
     </div>
   </div>
+  <div class="hud glass" id="autoCap" hidden role="status" aria-live="polite"><span class="auto-step" id="autoStep"></span><p id="autoText"></p><button class="btn" id="autoStop">Stop · explore myself</button></div>
   <div id="fade" aria-hidden="true"></div>
   <div id="boot" aria-hidden="true" hidden><div class="boot-logo">RKS</div><div class="boot-name">Ritik Kumar Sinha · Game Developer</div><div class="boot-bar"><i></i></div><div class="boot-press">Press any key</div></div>
   <div id="roomCard" aria-live="polite"></div>
@@ -1718,11 +1739,12 @@ function celebrate() {
     const r = canvas.getBoundingClientRect(), cols = ["#ff3ea5", "#22e6ff", "#a46bff", "#ffe14d", "#ffffff"];
     for (let i = 0; i < 160; i++) state.confetti.push({ x: r.width / 2, y: r.height * 0.35, vx: (Math.random() - 0.5) * 700, vy: -Math.random() * 520 - 120, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: cols[i % cols.length], life: 2.5 + Math.random() });
   }
-  setTimeout(() => panel("Achievement unlocked · 100% explored", "Thanks for exploring!", `
+  setTimeout(() => { photo.kicker = crowned ? "SECRET HUNTER · I VISITED" : "I VISITED"; photo.shot = snapRoom(600, 403, 2); panel("Achievement unlocked · 100% explored", "Thanks for exploring!", `
     <p class="lede">You've walked the whole studio: who I am, what I know, and every featured game in the arcade.</p>
+    <div class="done-postcard"><h3 class="section-h">Your postcard · share your visit</h3>${postcardBlock(`Want another? Press ${TOUCH.matches ? "the 📷 camera button" : "<kbd>P</kbd> or the 📷 button"} anywhere in the studio.`)}</div>
     ${res ? `<p class="run-result">Your time: <b>${fmtTime(res.t)}</b>${res.prev ? (res.t < res.prev ? ` · new best, ${fmtTime(res.prev - res.t)} faster than your ghost` : ` · your ghost's best is ${fmtTime(res.prev)}`) : " · come back and race your ghost"}</p>` : ""}
     <p>If you liked what you saw, I'd love to hear from you.</p>
-    ${R.contact()}`, { noNext: true }), reduceMotion ? 0 : 700);
+    ${R.contact()}`, { noNext: true }); renderPostcard(); bindPostcard(); }, reduceMotion ? 0 : 700); // the postcard comes up by itself
 }
 
 /* ---------- Classic view ---------- */
@@ -1734,7 +1756,7 @@ function buildClassic() {
     </header>
     <div class="play-cta">
       <div><strong>${state.started ? "Your game is paused" : "Prefer to play it?"}</strong><span>Walk through my neon studio one room at a time: about me, my skills, then an arcade where every game I've made is a cassette you can slot in and play. About 5 minutes, on desktop or phone.</span></div>
-      <button class="btn primary big" id="backToGame">${state.started ? "▶ Back to the game" : "▶ Play the portfolio"}</button>
+      <div class="cta-btns"><button class="btn primary big" id="backToGame">${state.started ? "▶ Back to the game" : "▶ Play the portfolio"}</button><button class="btn big" id="autoTourBtn">⏱ 60-second tour</button></div>
     </div>
     <nav class="classic-nav" aria-label="Sections">${["About", "Projects", "Skills", "Experience", "Achievements", "More games", "Contact"].map(n => `<a href="#cl-${n.toLowerCase().replace(/ /g, "-")}">${n}</a>`).join("")}</nav>
     <section id="cl-about"><h2>About</h2>${R.about()}</section>
@@ -1758,6 +1780,7 @@ function showClassic() {
   $("classic").querySelectorAll("[data-egg]").forEach(b => b.replaceWith(...b.childNodes));
   $("classic").hidden = false; state.paused = true;
   if (state.started) $("backToGame").focus();
+  $("autoTourBtn").addEventListener("click", () => { $("classic").hidden = true; if (state.started) { state.paused = false; audio.ctx?.resume().catch(() => {}); } runAutopilot(); });
   $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else { state.paused = !$("panelWrap").hidden; checkRotate(); audio.ctx?.resume().catch(() => {}); } });
 }
 $("classic").addEventListener("click", e => {
@@ -3321,15 +3344,44 @@ function drawBackroomHint(t) {
   if (a > 0) glow("#ffe14d", 12 * a, () => { ctx.strokeStyle = `rgba(255,225,77,${0.3 + a * 0.6})`; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(52, 112); ctx.lineTo(46, 100); ctx.lineTo(54, 92); ctx.lineTo(48, 80); ctx.stroke(); });
   if (eggs.dev) { ctx.save(); ctx.setLineDash([4, 4]); ctx.strokeStyle = "#ffe14d"; ctx.strokeRect(BACKROOM.x + 0.5, BACKROOM.y - 30.5, BACKROOM.w - 1, 40); ctx.restore(); ctx.font = "11px ui-monospace, monospace"; ctx.fillStyle = "#ffe14d"; ctx.textAlign = "center"; ctx.fillText("???", BACKROOM.x + BACKROOM.w / 2, BACKROOM.y - 14); }
 }
+// The back room: behind the scenes of this portfolio (real bugs and fixes, prototypes, how it's built)
+const BUGS = [
+  ["E stopped working after clicking any button", "Focused buttons were swallowing E. Now E never presses a button, and a mouse click hands focus back to the game."],
+  ["Spamming the door reader re-locked the lobby door", "A second press during the insert animation undid the first. The reader now ignores input while the pass is going in."],
+  ["The player popped 2 px when sliding along the desk", "Movement stopped short of colliders. It now binary-searches to rest flush against whatever you hit."],
+  ["The dog flip-flopped when level with you", "Its follow side was recomputed every frame. Now it keeps a side, with hysteresis, and only turns on a clear change of direction."],
+  ["Music came back on the classic page", "A global 'any tap resumes audio' listener ignored which screen was up. It now only resumes while the game is showing."],
+  ["Card tilt read the wrong axis in landscape", "Motion sensors report portrait angles. The tilt now maps them through the screen's current orientation."],
+  ["A stray } silently disabled a CSS rule", "Browsers drop the rule after an unbalanced brace without a warning. The build now gets a brace audit."],
+  ["Vision's platform left without the player", "It set off on a timer. Now it's an elevator: it only moves while you stand on it."],
+  ["A pixel font made 2 look like 8", "A recruiter would have read '8 studios'. Every number now uses a readable font."]
+];
 function openBackroom() {
   sfx("secret");
-  const jams = [["Awesome", "GMTK Game Jam 2019", "img/awesome.jpg", "https://ritik-sinha.itch.io/awesome"], ["Thunder Witch", "Nordic Game Jam 2020", "img/thunder-witch.jpg", "https://ritik-sinha.itch.io/thunder-witch"], ["Brovenger", "BYOG 2019 · solo", "img/brovenger-play.jpg", "https://protosys.itch.io/brovenger"], ["Vision", "BYOG 2022 · solo", "img/vision.jpg", "https://protosys.itch.io/vision-sense"]];
-  panel("??? · The back room", "You found the back room", `
-    <p class="lede">Behind every portfolio is a pile of prototypes. This is mine.</p>
-    <div><h3 class="section-h">Jam wall</h3><div class="title-grid">${jams.map(([n, d, img, url]) => `<figure><a href="${url}" target="_blank" rel="noopener"><img src="${img}" alt="${esc(n)}" loading="lazy"></a><figcaption><b>${esc(n)}</b><br><span class="mini-stat">${esc(d)}</span></figcaption></figure>`).join("")}</div></div>
-    <div><h3 class="section-h">Prototype shelf</h3><ul>${DATA.alsoMade.map(n => `<li><b>${esc(n)}</b>: an early prototype from my first portfolio</li>`).join("")}</ul></div>
-    <p class="psst">Curious about one of these? Ask me about it.</p>`, { noNext: true });
-  foundSecret("backroom", "The back room", "Prototypes and jam games live here. The dev build marks this spot with ???.");
+  const lines = document.documentElement.outerHTML.split("\n").length;
+  const facts = [
+    `$ wc -l index.html  →  ${lines.toLocaleString()} lines, one file, no framework`,
+    "$ renderer         →  Canvas 2D, drawn in code (no sprite sheets)",
+    "$ movement         →  A* on a 16 px grid + string pulling",
+    `$ rooms            →  ${ROOMS.length}, one thing each, doors that open as you go`,
+    "$ audio            →  music and sound synthesised live (Web Audio), zero audio files",
+    "$ tests            →  automated regression run after every change, desktop + phones",
+    `$ secrets          →  ${SECRETS_TOTAL}  ·  achievements → ${ACH.length}`
+  ];
+  panel("??? · The back room", "Behind the scenes", `
+    <p class="lede">You found the back room: where the portfolio's own work lives. Bugs I squashed while building it, prototypes that never shipped, and how it all runs.</p>
+    <div><h3 class="section-h">Bug wall · tap a note to see the fix</h3>
+      <div class="bug-wall">${BUGS.map(([bug, fix], i) => `<button class="bug-note" data-bug="${i}" style="--r:${((i * 37) % 7) - 3}deg" aria-label="Bug: ${esc(bug)}. Tap for the fix."><span class="bug-front"><b>🐞 Bug</b>${esc(bug)}</span><span class="bug-back"><b>✓ Fix</b>${esc(fix)}</span></button>`).join("")}</div>
+      <p class="mini-stat" id="bugCount">0/${BUGS.length} fixes read</p></div>
+    <div><h3 class="section-h">Dev terminal · how this portfolio is built</h3><pre class="dev-term" id="devTerm" aria-label="${esc(facts.join(". "))}"></pre></div>
+    <div><h3 class="section-h">Prototype shelf · never shipped</h3><ul>${DATA.alsoMade.map(n => `<li><b>${esc(n)}</b>: an early prototype from my first portfolio. Ask me about it.</li>`).join("")}</ul></div>`, { noNext: true });
+  // type the terminal out line by line
+  const term = $("devTerm"); let li = 0, ci = 0;
+  if (reduceMotion) term.textContent = facts.join("\n");
+  else { const tick = setInterval(() => { if (!term.isConnected || li >= facts.length) { clearInterval(tick); return; } ci += 3; term.textContent = facts.slice(0, li).join("\n") + (li ? "\n" : "") + facts[li].slice(0, ci) + "▌"; if (ci >= facts[li].length) { li++; ci = 0; if (li >= facts.length) term.textContent = facts.join("\n"); } }, 22); mini.cleanup = () => clearInterval(tick); }
+  const read = new Set();
+  document.querySelectorAll(".bug-note").forEach(b => b.onclick = () => { b.classList.toggle("flip"); read.add(b.dataset.bug); $("bugCount").textContent = `${read.size}/${BUGS.length} fixes read`; sfx(read.size === BUGS.length ? "objective" : "blip"); });
+  foundSecret("backroom", "The back room", "Behind the scenes: the bugs, the prototypes and how the portfolio runs.");
   unlock("back_room");
 }
 
@@ -3369,7 +3421,7 @@ const SECRET_INFO = {
   dev: { name: "Dev build", how: "The Konami code, the </> sign, or the About panel.", what: "The hitboxes, pathfinding grid and live debug stats this room really runs on.", again: "Open the dev build" },
   swap: { name: "Body swap", how: "Press E next to the wandering goon, or tap it.", what: "Brovenger's soul exchange: swap bodies with an enemy.", again: null },
   awesome: { name: "Awesome", how: "Type \"awesome\" anywhere in the room.", what: "My GMTK Game Jam 2019 word puzzle.", again: "Type it again" },
-  backroom: { name: "The back room", how: "Push the wall behind the left-hand plant.", what: "My jam games and prototypes.", again: "Go back in" },
+  backroom: { name: "The back room", how: "Push the wall behind the left-hand plant.", what: "Behind the scenes: a wall of real bugs and their fixes, unreleased prototypes, and how this portfolio runs.", again: "Go back in" },
   switch: { name: "Switch build", how: "Pizza Tycoon's cabinet, or type \"switch\".", what: "The Nintendo Switch frame-rate problem I fixed in Pizza Tycoon.", again: "Load the Switch build" },
   ghost: { name: "Ghost run", how: "Finish every objective, then come back.", what: "Your best run, replayed as a ghost for you to race.", again: null }
 };
@@ -3412,13 +3464,16 @@ function celebrateSecrets() {
     for (let i = 0; i < 180; i++) state.confetti.push({ x: r.width / 2, y: r.height * 0.3, vx: (Math.random() - 0.5) * 760, vy: -Math.random() * 560 - 120, r: Math.random() * 6, vr: (Math.random() - 0.5) * 10, c: cols[i % cols.length], life: 2.6 + Math.random() });
   }
   setTimeout(() => {
+    photo.kicker = "SECRET HUNTER · I VISITED"; photo.shot = snapRoom(600, 403, 2); // crown and all
     panel(`All ${SECRETS_TOTAL} secrets found`, "Secret hunter", `
       <div class="crown-hero" aria-hidden="true">♛</div>
       <p class="lede">You found every secret in the workshop: the dev build, the Switch build, the body swap, the "awesome" tiles, the back room and your own ghost.</p>
       <p>Most visitors never see half of them. Hiding things for players to find is one of my favourite parts of making games, so thanks for looking this closely.</p>
       <p><b>Your reward:</b> a golden crown for your character, and a Secret hunter badge on my player card. Both stay in this browser.</p>
+      <div class="done-postcard"><h3 class="section-h">Your secret hunter postcard · share it</h3>${postcardBlock(`Want another? Press ${TOUCH.matches ? "the 📷 camera button" : "<kbd>P</kbd> or the 📷 button"} anywhere in the studio.`)}</div>
       <p>Anyone who digs this deep is someone I'd like to talk to:</p>
       ${R.contact()}`, { noNext: true });
+    renderPostcard(); bindPostcard(); // the postcard comes up by itself
   }, reduceMotion ? 0 : 900);
 }
 function drawCrown(x, hy) {
@@ -4066,8 +4121,9 @@ function drawProp(l, t) {
     const ex = fish.excite > 0;
     [["#ff8a3d", 0], ["#ffe14d", 2.1], ["#ff3ea5", 4.2]].forEach(([c, ph], i) => {
       const fx = ex ? x + w / 2 + Math.sin(t * 6 + ph) * 10 : x + w / 2 + Math.sin(t * (0.6 + i * 0.15) + ph) * (w / 2 - 12), fy = ex ? y + h - 16 + Math.cos(t * 7 + ph) * 4 : y + 12 + i * 10 + Math.sin(t * 1.3 + ph) * 3;
-      const dir = ex ? 1 : Math.cos(t * (0.6 + i * 0.15) + ph) >= 0 ? 1 : -1;
+      const dir = state.px >= fx ? 1 : -1; // the fish always face you
       glow(c, 6, () => { ctx.fillStyle = c; ctx.beginPath(); ctx.ellipse(fx, fy, 5, 3, 0, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(fx - dir * 4, fy); ctx.lineTo(fx - dir * 9, fy - 3); ctx.lineTo(fx - dir * 9, fy + 3); ctx.closePath(); ctx.fill(); });
+      rect(fx + dir * 2 - 1, fy - 2, 2.5, 2.5, "#ffffff"); rect(fx + dir * 2.6 - 0.5, fy - 1.5, 1.2, 1.2, "#07081a"); // an eye, looking your way
     });
     for (let i = 0; i < (ex ? 8 : 3); i++) { const by = y + h - 8 - ((t * 20 + i * 17) % (h - 10)); ctx.strokeStyle = "rgba(191,247,255,0.6)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(x + 20 + (i * 29) % (w - 30), by, 1.5, 0, 7); ctx.stroke(); }
     neonRect(x, y, w, h - 6, "#22e6ff", 1.5, 10);
@@ -4150,20 +4206,33 @@ function dogUpdate(dt) {
   if (ghostNear) { // stand your ground and bark at the ghost
     tx = dog.x; ty = dog.y; dog.face = g.x > dog.x ? 1 : -1;
     if ((dog.barkT = (dog.barkT || 0) - dt) <= 0) { dog.barkT = 1.4; dog.woof = 0.5; if (Math.hypot(state.px - dog.x, state.py - dog.y) < 320) sfx("bark"); }
-  } else if (nearYou) { tx = hx + (dog.x < hx ? -30 : 30); ty = hy + 4; dog.wag = 1; }
+  } else if (nearYou) {
+    // keep to one side of you; only switch when you've clearly walked past (no flip-flopping when level with you)
+    if (!dog.side || (dog.side < 0 && dog.x > hx + 40) || (dog.side > 0 && dog.x < hx - 40)) dog.side = dog.x < hx ? -1 : 1;
+    tx = hx + dog.side * 30; ty = hy + 4; dog.wag = 1;
+  }
   else { tx = vac.x - vac.vx * 1.1; ty = vac.y - vac.vy * 1.1 + 4; dog.wag = Math.max(0, dog.wag - dt); }
   const dx = tx - dog.x, dy = ty - dog.y, d = Math.hypot(dx, dy);
+  // speed scales with distance: it glides into place and trails a slowly moving body at a steady gap,
+  // instead of sprinting, stopping and sprinting again (which made it jitter behind the wandering goon)
+  const top = nearYou ? 120 : 70, speed = d < 5 ? 0 : Math.min(top, d * 3);
   let moved = 0;
-  if (dog.sit <= 0 && d > 6 && !reduceMotion) {
-    const sp = Math.min(d, (nearYou ? 120 : 70) * dt), mx = dx / d * sp, my = dy / d * sp, ox = dog.x, oy = dog.y;
+  if (dog.sit <= 0 && speed > 0 && !reduceMotion) {
+    const sp = Math.min(d, speed * dt), mx = dx / d * sp, my = dy / d * sp, ox = dog.x, oy = dog.y;
     if (!blocked(dog.x + mx, dog.y)) dog.x += mx; // same collision as the player; blocked → just stop, no jitter
     if (!blocked(dog.x, dog.y + my)) dog.y += my;
     moved = Math.hypot(dog.x - ox, dog.y - oy);
-    if (Math.abs(dx) > 4) dog.face = dx > 0 ? 1 : -1;
+    if (speed > 25 && Math.abs(mx) > Math.abs(my) * 0.5 && Math.abs(dx) > 8) dog.face = mx > 0 ? 1 : -1; // turn only on clear movement
   }
-  dog.moving = moved > 0.3 * Math.min(1, (nearYou ? 120 : 70) * dt);
+  const v = moved / Math.max(dt, 1e-3);
+  dog.moving = dog.moving ? v > 8 : v > 18; // buffer zone: no flicker between walking and standing
+  if (!dog.moving && nearYou && !ghostNear) dog.face = hx > dog.x ? 1 : -1; // standing: look at you
   if (dog.moving) dog.walk += dt * 14;
-  l.x = dog.x - 17; l.y = dog.y - 22;
+  // draw order vs. you: only swap once its feet are clearly above/below yours (no flicker when level)
+  const refY = state.swapped ? goon.y : state.py; // layer against the body it's following (the goon after a swap)
+  if (dog.front === undefined || Math.abs(dog.y - refY) > 6) dog.front = dog.y > refY;
+  const sortY = Math.abs(dog.y - refY) <= 6 ? refY + (dog.front ? 0.5 : -0.5) : dog.y;
+  l.x = dog.x - 17; l.y = sortY - 22; dog.drawY = dog.y;
 }
 function petDog() {
   dog.sit = 2.2; dog.wag = 2; sfx("bark");
@@ -4360,7 +4429,7 @@ function buildPostcard() {
   g.fillText(`${ROOMS[state.room].name} · room ${state.room + 1} of ${ROOMS.length}`, -318, 244);
   g.restore();
   // right column
-  g.textAlign = "left"; g.fillStyle = B; g.font = "700 18px 'Atkinson Hyperlegible', sans-serif"; g.fillText("I VISITED", 790, 110);
+  g.textAlign = "left"; g.fillStyle = B; g.font = "700 18px 'Atkinson Hyperlegible', sans-serif"; g.fillText(photo.kicker || "I VISITED", 790, 110);
   neon(() => { g.fillStyle = "#fff"; g.font = "400 44px 'Tilt Neon', sans-serif"; g.fillText("Ritik's studio", 786, 160); }, A, 18);
   g.fillStyle = "#cfc8ff"; g.font = "18px 'Atkinson Hyperlegible', sans-serif";
   g.fillText(new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }), 790, 196);
@@ -4388,12 +4457,9 @@ function renderPostcard() {
   c.toBlob(b => { photo.blob = b; }, "image/png");
   const img = $("postcardImg"); if (img) img.src = photo.url;
 }
-function takePhoto() {
-  if (!state.started || state.transit) return;
-  sfx("shutter"); state.flash = reduceMotion ? 0 : 0.9;
-  photo.shot = snapRoom(600, 403, 2);
+function postcardBlock(tip) {
   const shareOk = !!(navigator.canShare && navigator.share);
-  panel("Photo mode", "Your postcard", `
+  return `
     <img class="postcard-img" id="postcardImg" alt="A postcard: your character in ${esc(ROOMS[state.room].name)}, with your tour progress and a link to this portfolio">
     <div class="sw-actions postcard-actions">
       ${shareOk ? '<button class="btn primary" id="pcShare">Share…</button>' : ""}
@@ -4401,8 +4467,17 @@ function takePhoto() {
       <button class="btn" id="pcLinkedIn">Share on LinkedIn ↗</button>
       <button class="btn" id="pcTheme">Frame: ${PC_THEMES[photo.theme][0]}</button>
     </div>
-    <p class="psst">Tip: walk somewhere fun (pet the cat, stand by the arcade) and press ${TOUCH.matches ? "the camera button" : "<kbd>P</kbd>"} again for another shot.${shareOk ? "" : " LinkedIn's share box takes a link, so attach the downloaded postcard to your post."}</p>`, { noNext: true });
-  renderPostcard(); unlock("photo");
+    <p class="psst">${tip}${shareOk ? "" : " LinkedIn's share box takes a link, so attach the downloaded postcard to your post."}</p>`;
+}
+function takePhoto() {
+  if (!state.started || state.transit) return;
+  photo.kicker = crowned ? "SECRET HUNTER · I VISITED" : "I VISITED";
+  sfx("shutter"); state.flash = reduceMotion ? 0 : 0.9;
+  photo.shot = snapRoom(600, 403, 2);
+  panel("Photo mode", "Your postcard", postcardBlock(`Tip: walk somewhere fun (pet the cat, stand by the arcade) and press ${TOUCH.matches ? "the camera button" : "<kbd>P</kbd>"} again for another shot.`), { noNext: true });
+  renderPostcard(); bindPostcard(); unlock("photo");
+}
+function bindPostcard() {
   $("pcTheme").onclick = () => { photo.theme = (photo.theme + 1) % PC_THEMES.length; $("pcTheme").textContent = "Frame: " + PC_THEMES[photo.theme][0]; renderPostcard(); sfx("blip"); };
   $("pcDownload").onclick = () => { const a = document.createElement("a"); a.href = photo.url; a.download = "ritik-studio-postcard.png"; document.body.appendChild(a); a.click(); a.remove(); };
   $("pcLinkedIn").onclick = () => window.open("https://www.linkedin.com/sharing/share-offsite/?url=" + encodeURIComponent(SITE_URL), "_blank", "noopener");
@@ -4416,6 +4491,53 @@ function takePhoto() {
   });
 }
 $("photoBtn").addEventListener("click", () => { if (state.started && !state.paused) takePhoto(); });
+
+
+/* ---------- Recruiter autopilot: a 60-second guided tour that walks itself, with captions ---------- */
+const AUTO = [
+  ["lobby", [480, 420], "Welcome to Ritik's studio: a portfolio you can play. This is the 60-second version: sit back."],
+  ["about", [480, 340], `${DATA.name}: Game Developer 2 at Gameberry Labs, Bengaluru, with 4+ years in game studios.`],
+  ["about", [600, 420], "At Gameberry he's a core client engineer on Sorry! World, Hasbro's licensed mobile board game, live worldwide since October 2025."],
+  ["hall", [260, 380], "Career hallway: game jams since 2019, then GodSpeed Games (2021–23) porting PC games to Switch, PlayStation and Xbox…"],
+  ["hall", [760, 380], "…then Gameberry Labs in 2024: real-time multiplayer, Android performance and AI tooling. Promoted to Game Developer 2 in 2026."],
+  ["skills", [480, 340], "Skills: Unity, C# and Go; console porting; multiplayer netcode; performance work like cutting Android cold start from 9.8 s to 6.4 s."],
+  ["arcade", [480, 270], "The arcade: every game is a cassette. Pizza Tycoon on Switch went from about 10 to 25–27 FPS after his profiling and culling."],
+  ["arcade", [800, 580], "That's the tour. Email, LinkedIn and résumé are in the mailbox. Or explore at your own pace: there are demos, minigames and 6 secrets."]
+];
+const auto = { on: false, step: 0, token: 0 };
+const autoWait = ms => new Promise(r => setTimeout(r, ms));
+async function autoArrive(tok, maxMs = 9000) { const t0 = performance.now(); while (performance.now() - t0 < maxMs) { if (tok !== auto.token) return false; if (!state.target && !state.transit) return true; await autoWait(80); } return true; }
+async function runAutopilot() {
+  if (auto.on) return;
+  if (!state.started) { $("classic").hidden = true; start(); }
+  const boot = $("boot"); if (boot && !boot.hidden) { boot.classList.add("out"); setTimeout(() => { boot.hidden = true; boot.classList.remove("run", "out"); }, 300); }
+  if (!$("panelWrap").hidden) closePanel();
+  if (ftue.step < 4) ftueSkip(false);
+  say(""); auto.on = true; const tok = ++auto.token; $("autoCap").hidden = false; document.body.classList.add("autopilot");
+  for (let i = 0; i < AUTO.length; i++) {
+    const [room, [x, y], text] = AUTO[i]; auto.step = i;
+    $("autoStep").textContent = `Tour ${i + 1}/${AUTO.length}`; $("autoText").textContent = text;
+    const ri = RI(room);
+    if (ri !== state.room) { travel(ri, ri > state.room ? "left" : "right"); await autoWait(reduceMotion ? 120 : 650); if (tok !== auto.token) return; }
+    setDestination({ x, y }, null);
+    if (!(await autoArrive(tok))) return;
+    await autoWait(Math.max(2600, text.length * 42)); // time to read
+    if (tok !== auto.token) return;
+  }
+  stopAutopilot(true);
+  const mail = landmarks.find(l => l.id === "mail"); if (mail) openLandmark(mail);
+}
+function stopAutopilot(finished) {
+  if (!auto.on) return;
+  auto.on = false; auto.token++; $("autoCap").hidden = true; document.body.classList.remove("autopilot");
+  state.target = null; state.path = [];
+  if (!finished) say("You're in control now. Walk around, open things, find the secrets.", 6000);
+}
+$("autoStop").addEventListener("click", () => stopAutopilot(false));
+$("autoObjBtn").addEventListener("click", () => { if (COMPACT.matches) $("objectives").dataset.collapsed = "true"; runAutopilot(); });
+// taking over: movement keys or touching the room hand control back
+addEventListener("keydown", e => { if (auto.on && ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "escape"].includes(e.key.toLowerCase())) stopAutopilot(false); }, true);
+canvas.addEventListener("pointerdown", () => { if (auto.on) stopAutopilot(false); }, true);
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

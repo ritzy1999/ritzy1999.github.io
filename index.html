@@ -2997,12 +2997,21 @@ const MINI = {
 const AUDIO_KEY = "rks-muted";
 const audio = { ctx: null, master: null, music: null, sfx: null, arpBus: null, musicFilter: null, muted: false, step: 0, nextT: 0, timer: 0, noiseBuf: null, stepT: 0 };
 try { audio.muted = localStorage.getItem(AUDIO_KEY) === "1"; } catch {}
+// Melody motifs: 16 steps per bar; a number k plays the chord's k-th tone (k ≥ tones wraps up an octave), null rests
+const M = (...a) => a;
 const TRACKS = [
-  { name: "Neon Night", bpm: 96, prog: [[57, [0, 3, 7]], [53, [0, 4, 7]], [48, [0, 4, 7]], [55, [0, 4, 7]]] },        // Am · F · C · G
-  { name: "Farm Morning", bpm: 112, prog: [[48, [0, 4, 7]], [55, [0, 4, 7]], [57, [0, 3, 7]], [53, [0, 4, 7]]] },    // C · G · Am · F
-  { name: "Lights Out", bpm: 80, prog: [[50, [0, 3, 7]], [46, [0, 4, 7]], [55, [0, 3, 7]], [57, [0, 4, 7]]] }         // Dm · Bb · Gm · A
+  { name: "Late Night Focus", short: "FOCUS", bpm: 78, style: "lofi", // Fmaj7 · G7 · Em7 · Am7: a gentle, slightly bittersweet loop for reading and focus
+    prog: [[53, [0, 4, 7, 11]], [55, [0, 4, 7, 10]], [52, [0, 3, 7, 10]], [57, [0, 3, 7, 10]]],
+    motifs: [M(4, null, null, 2, null, null, 1, null, null, null, 2, null, 3, null, null, null), M(5, null, null, 4, null, null, 2, null, null, 1, null, null, 2, null, null, null),
+             M(2, null, null, 3, null, null, 4, null, null, null, 6, null, 4, null, null, null), M(4, null, null, 2, null, null, 1, null, 0, null, null, null, null, null, null, null)] },
+  { name: "Neon Night", short: "NEON", bpm: 96, style: "synth", prog: [[57, [0, 3, 7]], [53, [0, 4, 7]], [48, [0, 4, 7]], [55, [0, 4, 7]]] }, // Am · F · C · G
+  { name: "Farm Morning", short: "FARM", bpm: 90, style: "lofi", // Cmaj7 · G · Am7 · Fmaj7: warm and bright
+    prog: [[48, [0, 4, 7, 11]], [55, [0, 4, 7, 14]], [57, [0, 3, 7, 10]], [53, [0, 4, 7, 11]]],
+    motifs: [M(2, null, 4, null, 5, null, null, null, 4, null, 2, null, null, null, null, null), M(4, null, null, 5, null, 4, null, null, 2, null, null, null, 1, null, null, null),
+             M(2, null, 3, null, 4, null, null, 6, null, null, 4, null, null, null, null, null), M(5, null, 4, null, 2, null, null, null, 1, null, null, null, null, null, null, null)] },
+  { name: "Lights Out", short: "LIGHTS OUT", bpm: 66, style: "ambient", prog: [[50, [0, 3, 7, 10]], [46, [0, 4, 7, 11]], [55, [0, 3, 7, 10]], [57, [0, 4, 7]]] } // Dm7 · Bbmaj7 · Gm7 · A
 ];
-let trackI = 0, BPM = 96, S16 = 60 / BPM / 4, PROG = TRACKS[0].prog;
+let trackI = 0, BPM = TRACKS[0].bpm, S16 = 60 / BPM / 4, PROG = TRACKS[0].prog;
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function audioInit() {
   if (audio.ctx) { if (audio.ctx.state === "suspended" && !document.hidden && $("classic").hidden) audio.ctx.resume().catch(() => {}); return; } // never while the classic page is up
@@ -3042,8 +3051,37 @@ function scheduleMusic() {
   if (audio.nextT < c.currentTime - 0.2) audio.nextT = c.currentTime + 0.05;
   while (audio.nextT < c.currentTime + 0.12) { playStep(audio.step, audio.nextT); audio.nextT += S16; audio.step = (audio.step + 1) % 64; }
 }
+const tone = (iv, k) => iv[k % iv.length] + 12 * Math.floor(k / iv.length);
+function pluck(f, t, dur, peak, dest) { osc("triangle", f, t, dur, peak, dest, 0.004); osc("sine", f * 2, t, dur * 0.5, peak * 0.3, dest, 0.004); } // soft, piano-ish
+function playLofi(i, t) {
+  const tr = TRACKS[trackI], bar = Math.floor(i / 16), [root, iv] = PROG[bar % PROG.length], s = i % 16, m = audio.music, c = audio.ctx;
+  const tt = t + (s % 2 ? S16 * 0.16 : 0); // a little swing on the off-beats
+  if (s === 0) { // warm pad that swells in slowly
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 950; lp.connect(m);
+    iv.forEach((x, k) => osc(k % 2 ? "sine" : "triangle", mtof(root + x), t, S16 * 16, 0.032, lp, 1.4, k % 2 ? 5 : -5));
+  }
+  if (s === 0 || s === 7 || s === 10) { // round bass
+    const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 380; lp.connect(m);
+    osc("sine", mtof(root - 12 + (s === 7 ? 7 : 0)), tt, S16 * (s === 0 ? 6 : 3), 0.24, lp, 0.02);
+  }
+  const k = tr.motifs[bar % tr.motifs.length][s]; // the melody: a short motif from the chord, a different one each bar
+  if (k != null) pluck(mtof(root + 12 + tone(iv, k)), tt, S16 * 6, 0.055, audio.arpBus);
+  if (s === 0 || s === 10) { const o = osc("sine", 92, t, 0.26, 0.3, m); o.frequency.exponentialRampToValueAtTime(46, t + 0.24); } // soft kick
+  if (s === 4 || s === 12) noise(tt, 0.1, "bandpass", 2100, 0.06, m); // brushed snare
+  if (s % 2 === 0 || s === 15) noise(tt, 0.03, "highpass", 8200, 0.02, m); // quiet hats
+}
+function playAmbient(i, t) {
+  const bar = Math.floor(i / 16), [root, iv] = PROG[bar % PROG.length], s = i % 16, m = audio.music, c = audio.ctx;
+  if (s === 0) { const lp = c.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 700; lp.connect(m);
+    iv.forEach((x, k) => osc("sine", mtof(root + x), t, S16 * 16, 0.04, lp, 2.2, k % 2 ? 7 : -7)); }
+  if (s === 0) osc("sine", mtof(root - 12), t, S16 * 16, 0.12, m, 1.5);
+  if (s === 0 || s === 6 || s === 11) osc("sine", mtof(root + 24 + tone(iv, (bar * 3 + s) % (iv.length + 2))), t, S16 * 10, 0.035, audio.arpBus, 0.01); // slow bells
+}
 function playStep(i, t) {
-  const [root, iv] = PROG[Math.floor(i / 16)], s = i % 16, m = audio.music;
+  const style = TRACKS[trackI].style;
+  if (style === "lofi") return playLofi(i, t);
+  if (style === "ambient") return playAmbient(i, t);
+  const [root, iv] = PROG[Math.floor(i / 16) % PROG.length], s = i % 16, m = audio.music;
   if (s === 0) {
     const lp = audio.ctx.createBiquadFilter(); lp.type = "lowpass"; lp.frequency.value = 1200; lp.connect(m);
     iv.forEach(x => [-9, 9].forEach(dt => osc("sawtooth", mtof(root + x), t, S16 * 16, 0.045, lp, 0.7, dt)));
@@ -4112,7 +4150,7 @@ function drawProp(l, t) {
     const speed = TRACKS[trackI].bpm / 16;
     for (let i = 0; i < 4; i++) { const hgt = reduceMotion ? 8 : 4 + Math.abs(Math.sin(t * speed + i * 1.3)) * 14; glow(i % 2 ? "#ff3ea5" : "#22e6ff", 8, () => rect(jx + 10 + i * 9, jy + 46 - hgt, 6, hgt, i % 2 ? "#ff3ea5" : "#22e6ff")); }
     rect(jx + 6, jy + 50, jw - 12, 12, "#0c0a1e");
-    ctx.font = "700 7px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.fillText(TRACKS[trackI].name.toUpperCase(), jx + jw / 2, jy + 58);
+    ctx.font = "700 7px 'Atkinson Hyperlegible', sans-serif"; ctx.textAlign = "center"; ctx.fillStyle = "#ffe14d"; ctx.fillText(TRACKS[trackI].short || TRACKS[trackI].name.toUpperCase(), jx + jw / 2, jy + 58);
   } else if (l.kind === "fishtank") {
     rect(x - 4, y + h - 6, w + 8, 10, "#1b1440");
     const wg = ctx.createLinearGradient(0, y, 0, y + h); wg.addColorStop(0, "rgba(34,230,255,0.35)"); wg.addColorStop(1, "rgba(20,40,110,0.6)");

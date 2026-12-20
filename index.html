@@ -656,6 +656,42 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 @keyframes bootBar { to { width: 100%; } }
 @keyframes bootBlink { 0% { opacity: 0; } 100% { opacity: 1; } }
 @media (prefers-reduced-motion: reduce) { #boot.run .boot-logo, #boot.run .boot-name, #boot.run .boot-press { animation: none; opacity: 1; } #boot.run .boot-bar i { animation: none; width: 100%; } }
+.tree { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 10px; }
+.branch { display: flex; flex-direction: column; gap: 14px; position: relative; padding-top: 2px; }
+.branch h4 { margin: 0 0 2px; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--c); text-shadow: 0 0 8px var(--c); min-height: 28px; }
+.branch::before { content: ""; position: absolute; left: 50%; top: 40px; bottom: 16px; width: 2px; background: color-mix(in srgb, var(--c) 35%, transparent); }
+.tnode { position: relative; z-index: 1; cursor: pointer; font: inherit; font-size: 12.5px; font-weight: 700; line-height: 1.2; color: #cfc8ff; padding: 9px 6px; border-radius: 10px; border: 1.5px solid color-mix(in srgb, var(--c) 45%, transparent); background: #120e30; transition: box-shadow .15s, transform .12s, background .15s; }
+.tnode:hover, .tnode:focus-visible { transform: translateY(-2px); outline: none; border-color: var(--c); }
+.tnode.lit { color: #07081a; background: var(--c); border-color: var(--c); box-shadow: 0 0 14px var(--c); }
+.tnode.sel { outline: 2px solid #fff; outline-offset: 2px; }
+.tree-detail { min-height: 64px; border: 1px solid var(--c, var(--line)); border-radius: 12px; padding: 10px 14px; background: rgba(164,107,255,0.06); color: var(--muted); display: flex; flex-direction: column; gap: 2px; box-shadow: 0 0 12px color-mix(in srgb, var(--c, transparent) 30%, transparent); }
+.tree-detail small { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--c); }
+.tree-detail strong { color: #fff; font-size: 16px; } .tree-detail span { color: #e9e3ff; }
+.tree-count { margin: -6px 0 0; font-size: 12px; color: var(--muted); text-align: right; }
+.tree-all summary { cursor: pointer; color: var(--cyan); font-weight: 700; margin-bottom: 8px; }
+@media (max-width: 700px) { .tree { grid-template-columns: 1fr 1fr; } .branch::before { display: none; } .branch { gap: 8px; } .branch h4 { min-height: 0; } }
+.cr-wrap, .pz-wrap { display: flex; gap: 16px; align-items: center; flex-wrap: wrap; justify-content: center; }
+.cr-board { display: grid; grid-template-columns: repeat(5, 40px); grid-template-rows: repeat(5, 40px); gap: 4px; }
+.cr-sq { border-radius: 8px; background: #1b1546; border: 1px solid rgba(164,107,255,0.5); display: grid; place-items: center; position: relative; }
+.cr-sq.hole { background: none; border: 0; }
+.cr-sq.start-you { border-color: var(--cyan); box-shadow: inset 0 0 8px rgba(34,230,255,0.5); }
+.cr-sq.start-bot { border-color: var(--pink); box-shadow: inset 0 0 8px rgba(255,62,165,0.5); }
+.pawn { width: 16px; height: 16px; border-radius: 50% 50% 40% 40%; display: block; }
+.pawn.you { background: var(--cyan); box-shadow: 0 0 10px var(--cyan); }
+.pawn.bot { background: var(--pink); box-shadow: 0 0 10px var(--pink); margin-top: -6px; }
+.cr-side, .pz-side { display: flex; flex-direction: column; gap: 10px; align-items: center; min-width: 170px; }
+.cr-card { width: 70px; height: 96px; border-radius: 10px; display: grid; place-items: center; font: 700 22px var(--font-body); color: #07081a; background: linear-gradient(160deg, #fff, #ffd1ea); box-shadow: 0 0 16px rgba(255,62,165,0.5); }
+.cr-card.flip { animation: crFlip .35s ease-out; }
+@keyframes crFlip { from { transform: rotateY(90deg); } to { transform: none; } }
+.cr-log { margin: 0; padding-left: 20px; color: var(--muted); font-size: 13px; min-height: 4.5em; }
+.pz-pizza { width: 150px; height: 150px; border-radius: 50%; position: relative; background: radial-gradient(circle, #ffcf7a 58%, #d98a3a 60%, #c4762a 70%); box-shadow: 0 0 20px rgba(255,138,61,0.5); }
+.pz-pizza i { position: absolute; width: 12px; height: 12px; border-radius: 50%; transform: translate(-50%, -50%); box-shadow: 0 0 4px rgba(0,0,0,0.4); }
+.pz-order { font-size: 14px; text-align: center; } .pz-order b { color: var(--yellow); } .pz-order b.got { color: var(--muted); text-decoration: line-through; }
+.pz-timer { width: 160px; height: 8px; border-radius: 4px; background: rgba(164,107,255,0.25); overflow: hidden; } .pz-timer i { display: block; height: 100%; width: 100%; background: linear-gradient(90deg, #ff3ea5, #ffe14d); }
+.pz-tops { display: flex; flex-wrap: wrap; gap: 8px; justify-content: center; }
+.pz-top { border-color: var(--c); text-transform: capitalize; } .pz-top:not(:disabled):hover { box-shadow: 0 0 12px var(--c); }
+.trailer { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
+.trailer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
 </style>
 
 
@@ -784,7 +820,7 @@ const DATA = {
         "Shipped private friend matches (invites, deep links, rematch), a co-op event, a season pass, a puzzle event and a cosmetics loot box with odds disclosure, from design doc to release",
         "Fixed an IL2CPP-only startup crash by replacing a recursive JSON skip with an iterative one across 1,582 generated call sites"
       ],
-      demo: ["netsync", "spike"],
+      demo: ["cardrace", "netsync", "spike"],
       links: [{ label: "App Store", url: "https://apps.apple.com/us/app/sorry-world-board-game/id6749000283" }, { label: "Google Play", url: "https://play.google.com/store/apps/details?id=com.gameberry.sorry.card.board.game" }, { label: "Launch news (GamesBeat)", url: "https://gamesbeat.com/gameberry-launches-sorry-mobile-game-in-partnership-with-hasbro/" }] },
     { title: "Fantasy Farming: Orange Season", genre: "Farming sim", year: "Studio · released Oct 2024", role: "Gameplay & tools developer", engine: "Unity · C# · XNode", platform: "PC, Switch, PS5, Xbox Series X|S", color: "#ff3ea5", image: "img/orange.jpg",
       summary: "The original was made in RPG Maker, which can't ship to consoles, so the team rebuilt it from scratch in Unity. A farming sim in the spirit of Stardew Valley.",
@@ -805,7 +841,7 @@ const DATA = {
         "Deep profiling led to the fix: run NPC pathfinding on plain Vector3 data, and only update transforms and animation for NPCs inside the camera's view radius",
         "Reached 25–27 FPS on Switch and 60 FPS on PlayStation, and the Switch build passed certification"
       ],
-      demo: "switch",
+      demo: ["pizzarush", "switch"],
       links: [{ label: "Nintendo eShop", url: "https://www.nintendo.com/us/store/products/pizza-tycoon-switch/" }, { label: "Project page", url: "https://protosys.wixsite.com/ritiksinha/pizza-tycoon" }] },
     { title: "Jessika", genre: "FMV mystery · console port", year: "Studio · Switch Aug 2021", role: "Console port developer", engine: "Unity · C# · Rewired", platform: "Nintendo Switch (from PC)", color: "#a46bff", image: "img/jessika.jpg",
       summary: "My first PC-to-console port. The game was built around keyboard and mouse, including typing search words, so it had to be redesigned for a controller.",
@@ -959,6 +995,7 @@ const R = {
       <div><dt>Platform</dt><dd>${esc(p.platform)}</dd></div>
       <div><dt>Year</dt><dd>${esc(p.year)}</dd></div>
     </dl>
+    ${p.trailer ? `<div class="trailer"><iframe src="https://www.youtube-nocookie.com/embed/${encodeURIComponent(p.trailer)}?rel=0" title="${esc(p.title)} trailer" loading="lazy" allow="accelerometer; encrypted-media; gyroscope; picture-in-picture" allowfullscreen></iframe></div>` : ""}
     <div><h3 class="section-h">Highlights</h3><ul>${p.highlights.map(h => `<li>${esc(h)}</li>`).join("")}</ul></div>
     ${[].concat(p.demo || []).map(d => `<div class="demo-row"><span>${esc(DEMO_ROWS[d][0])}</span><button class="btn primary" data-demo="${esc(d)}">${esc(DEMO_ROWS[d][1])}</button></div>`).join("")}
     <div class="links">${p.links.map(linkHTML).join("")}</div>
@@ -1025,11 +1062,11 @@ const DOOR = { y: 326, h: 88 };
 const CAS_COLS = ["#22e6ff", "#a46bff", "#ff8a3d", "#7dff9a", "#ff3ea5", "#ffe14d"];
 // Every game is a cassette; one arcade machine plays them
 const CASSETTES = [
-  ...DATA.projects.map((p, i) => ({ id: "cas-p" + i, kind: "featured", title: p.title, color: p.color, sub: p.genre,
+  ...DATA.projects.map((p, i) => ({ id: "cas-p" + i, kind: "featured", title: p.title, color: p.color, sub: p.genre, image: p.image,
     open: () => panel(`Arcade · Featured cassette ${i + 1} of ${DATA.projects.length}`, p.title, R.project(p, i)) })),
-  ...DATA.library.map((g, i) => ({ id: "cas-l" + i, kind: "library", title: g.title, color: CAS_COLS[i % CAS_COLS.length], sub: "Studio title",
+  ...DATA.library.map((g, i) => ({ id: "cas-l" + i, kind: "library", title: g.title, color: CAS_COLS[i % CAS_COLS.length], sub: "Studio title", image: g.image,
     open: () => panel("Arcade · Studio library cassette", g.title, R.libItem(g)) })),
-  ...DATA.personal.map((g, i) => ({ id: "cas-x" + i, kind: "jam", title: g.title, color: CAS_COLS[(i + 3) % CAS_COLS.length], sub: "Jam game",
+  ...DATA.personal.map((g, i) => ({ id: "cas-x" + i, kind: "jam", title: g.title, color: CAS_COLS[(i + 3) % CAS_COLS.length], sub: "Jam game", image: g.image,
     open: () => panel("Arcade · Jam game cassette", g.title, R.libItem(g)) }))
 ];
 const ALL_LM = [
@@ -1038,7 +1075,7 @@ const ALL_LM = [
   { id: "desk", room: "about", kind: "desk", label: "About me", x: 415, y: 250, w: 130, h: 56,
     open: () => panel("Your desk · About me", DATA.name, R.aboutAll()) },
   { id: "shrine", room: "skills", kind: "shrine", label: "Skills", x: 445, y: 250, w: 70, h: 60,
-    open: () => panel("Skill shrine · Skills & tools", "What I work with", R.skills()) },
+    open: () => panel("Skill shrine · Skills & tools", "Skill tree", R.skillTree()) },
   { id: "machine", room: "arcade", kind: "machine", label: "Arcade machine", x: 440, y: 128, w: 80, h: 112, open: () => machineUse() },
   { id: "rack", room: "arcade", kind: "rack", label: "Cassette rack", x: 330, y: 500, w: 300, h: 56, open: () => openRack() },
   { id: "mail", room: "arcade", kind: "mail", label: "Say hello", x: 806, y: 486, w: 40, h: 62, open: () => openMailbox() },
@@ -1628,6 +1665,7 @@ $("panelWrap").addEventListener("click", e => {
   if (e.target === $("panelWrap") || e.target.closest("[data-close]")) closePanel();
   const n = e.target.closest("[data-next]");
   if (n) { const act = n.dataset.next; closePanel(); doNext(act); return; }
+  const sk = e.target.closest("[data-skill]"); if (sk) { litSkill(sk.dataset.skill); return; }
   const cb = e.target.closest("[data-cassette]");
   if (cb) { pickCassette(cb.dataset.cassette); return; }
   const jb = e.target.closest("[data-jump]");
@@ -1952,6 +1990,8 @@ const DEMO_ROWS = {
   controller: ["Put the mouse down. Drive every panel with arrow keys or a gamepad, the way I rebuilt Jessika for consoles.", "Switch to controller mode"],
   lights: ["Turn the lights out, find the 3 orby kids and get them across the pit to the exit gate, like in the jam game.", "Turn the lights out"],
   netsync: ["Moves arriving late, shuffled or lost: watch a board fall out of sync, then switch on the fixes I used in the multiplayer layer.", "Try the network demo"],
+  cardrace: ["Draw cards, race a bot round a tiny board and bump it back to start: a 30-second homage to the card-and-bump loop.", "Play a card race"],
+  pizzarush: ["Three orders, eight seconds each: build every pizza before its timer runs out.", "Play a rush order"],
   spike: ["Run a hitch detector like my Perf Spike Monitor on this page's own frame times, then cause a spike and watch it get caught.", "Open the spike monitor"]
 };
 function stopWorldDemos(except) {
@@ -1963,7 +2003,7 @@ function runDemo(v) {
   say(""); // Orbi steps aside so the demo panel has room
   if (v === "dev") { if (!eggs.dev) toggleDev(); return; }
   if (v === "controller") { setPadMode(true); return; }
-  if (v === "netsync") { openMini("netsync"); return; }
+  if (v === "netsync" || v === "cardrace" || v === "pizzarush") { openMini(v); return; }
   if (v === "spike") { if (!eggs.dev) toggleDev(); spkSetOpen(true); return; }
   if ((v === "lights" || v === "farm") && state.room !== ARCADE) { travel(ARCADE, "left", () => runDemo(v)); return; }
   stopWorldDemos(v);
@@ -2487,6 +2527,80 @@ const BACK = '<div class="sw-actions mini-back"><button class="btn" data-mini-ba
 function openMini(name) { miniStop(); mini.name = name; MINI[name](); sfx("open"); }
 const MINI = {
   /* Sorry! World (clean-room toy): ordered event queue, sequence IDs, reconnect + resync */
+  cardrace() {
+    // a 16-square loop: you (cyan) and a bot (pink); land on the other to bump it back to start; first full lap wins
+    const pi = Math.max(0, DATA.projects.findIndex(p => [].concat(p.demo || []).includes("cardrace")));
+    const N = 16, ring = []; for (let i = 0; i < 5; i++) ring.push([0, i]); for (let i = 1; i < 5; i++) ring.push([i, 4]); for (let i = 3; i >= 0; i--) ring.push([4, i]); for (let i = 3; i >= 1; i--) ring.push([i, 0]);
+    const S = { you: { pos: 0, start: 0, run: 0 }, bot: { pos: 8, start: 8, run: 0 }, over: false, turn: "you", log: [] };
+    panel(`${DATA.projects[pi].title} · micro-game`, "Card race", `
+      <p>A tiny homage with placeholder art, not the real game or its rules. Draw a card and move; land on the bot to bump it back to its start. First to finish a full lap wins. "Bump!" cards jump you straight onto the bot.</p>
+      <div class="cr-wrap"><div class="cr-board" id="crBoard"></div><div class="cr-side"><div class="cr-card" id="crCard">?</div><button class="btn primary" id="crDraw">Draw a card</button><p class="mini-stat" id="crStat"></p></div></div>
+      <ol class="cr-log" id="crLog" aria-live="polite"></ol>
+      <div class="sw-actions mini-back"><button class="btn" data-proj-back="${pi}">← Back to ${esc(DATA.projects[pi].title)}</button></div>`, { noNext: true });
+    const board = $("crBoard");
+    board.innerHTML = Array.from({ length: 25 }, (_, k) => { const r = Math.floor(k / 5), c = k % 5, i = ring.findIndex(([rr, cc]) => rr === r && cc === c); return `<div class="cr-sq ${i < 0 ? "hole" : ""} ${i === 0 ? "start-you" : i === 8 ? "start-bot" : ""}" data-i="${i}"></div>`; }).join("");
+    const draw = () => { const r = Math.random(); return r < 0.12 ? "Bump!" : String(1 + Math.floor(Math.random() * 5)); };
+    const paint = () => {
+      board.querySelectorAll(".cr-sq").forEach(sq => { const i = +sq.dataset.i; sq.innerHTML = (i === S.you.pos ? '<i class="pawn you"></i>' : "") + (i === S.bot.pos ? '<i class="pawn bot"></i>' : ""); });
+      $("crStat").textContent = `You ${Math.min(S.you.run, N)}/${N} · Bot ${Math.min(S.bot.run, N)}/${N}`;
+      $("crLog").innerHTML = S.log.slice(-4).map(l => `<li>${esc(l)}</li>`).join("");
+    };
+    const move = (who, other, card, name) => {
+      if (card === "Bump!") { const d = (other.pos - who.pos + N) % N || N; who.run += d; who.pos = other.pos; }
+      else { who.run += +card; who.pos = (who.pos + +card) % N; }
+      let line = `${name} drew ${card === "Bump!" ? "a Bump! card" : card}`;
+      if (who.run < N && who.pos === other.pos) { other.pos = other.start; other.run = 0; line += ` and bumped ${name === "You" ? "the bot" : "you"} back to start!`; sfx(name === "You" ? "attach" : "nope"); }
+      S.log.push(line);
+      if (who.run >= N) { S.over = true; S.log.push(name === "You" ? "You finished the lap first. You win!" : "The bot finished first. Draw again to rematch."); sfx(name === "You" ? "fanfare" : "close"); if (name === "You") unlock("curious"); }
+    };
+    $("crDraw").onclick = () => {
+      if (S.over) { Object.assign(S.you, { pos: 0, run: 0 }); Object.assign(S.bot, { pos: 8, run: 0 }); S.over = false; S.log = ["New race."]; $("crDraw").textContent = "Draw a card"; paint(); return; }
+      const c = draw(); $("crCard").textContent = c; $("crCard").classList.remove("flip"); void $("crCard").offsetWidth; $("crCard").classList.add("flip"); sfx("blip");
+      move(S.you, S.bot, c, "You"); paint();
+      if (S.over) { $("crDraw").textContent = "Play again"; return; }
+      $("crDraw").disabled = true;
+      later(() => { const b = draw(); move(S.bot, S.you, b, "Bot"); $("crDraw").disabled = false; if (S.over) $("crDraw").textContent = "Play again"; paint(); }, 650);
+    };
+    S.log.push("Your pawn is cyan; the bot is pink."); paint();
+  },
+  pizzarush() {
+    const pi = Math.max(0, DATA.projects.findIndex(p => [].concat(p.demo || []).includes("pizzarush")));
+    const TOP = [["cheese", "#ffe14d"], ["tomato", "#ff4d4d"], ["olive", "#3a2a5a"], ["mushroom", "#d9c4a8"], ["pepper", "#7dff9a"], ["basil", "#2fd18a"]];
+    const S = { order: 0, served: 0, spoiled: 0, need: [], have: [], t: 0, running: false };
+    panel(`${DATA.projects[pi].title} · micro-game`, "Rush order", `
+      <p>Three customers, eight seconds each. Tap the toppings each order asks for, then serve. A tiny nod to the business-sim loop, with placeholder art.</p>
+      <div class="pz-wrap"><div class="pz-pizza" id="pzPizza"></div><div class="pz-side"><div class="pz-order" id="pzOrder">Press Start</div><div class="pz-timer"><i id="pzBar"></i></div><p class="mini-stat" id="pzStat"></p></div></div>
+      <div class="pz-tops">${TOP.map(([n, c]) => `<button class="btn pz-top" data-top="${n}" style="--c:${c}" disabled>${n}</button>`).join("")}</div>
+      <div class="sw-actions"><button class="btn primary" id="pzGo">Start</button></div>
+      <div class="sw-actions mini-back"><button class="btn" data-proj-back="${pi}">← Back to ${esc(DATA.projects[pi].title)}</button></div>`, { noNext: true });
+    const paint = () => {
+      $("pzPizza").innerHTML = S.have.map((n, k) => { const c = TOP.find(t => t[0] === n)[1]; return Array.from({ length: 5 }, (_, j) => `<i style="background:${c};left:${22 + ((j * 37 + k * 23) % 56)}%;top:${22 + ((j * 53 + k * 31) % 56)}%"></i>`).join(""); }).join("");
+      $("pzOrder").innerHTML = S.running ? `Order ${S.order}/3: ${S.need.map(n => `<b class="${S.have.includes(n) ? "got" : ""}">${n}</b>`).join(" + ")}` : S.order >= 3 ? `Shift over: ${S.served}/3 served` : "Press Start";
+      $("pzStat").textContent = `Served ${S.served} · Spoiled ${S.spoiled}`;
+      document.querySelectorAll(".pz-top").forEach(b => (b.disabled = !S.running));
+      $("pzGo").textContent = S.running ? "Serve" : S.order >= 3 ? "Play again" : "Start";
+    };
+    const nextOrder = () => {
+      if (S.order >= 3) { S.running = false; paint(); sfx(S.served === 3 ? "fanfare" : "close"); return; }
+      S.order++; S.have = []; S.need = TOP.map(t => t[0]).sort(() => Math.random() - 0.5).slice(0, 3); S.t = 8; S.running = true; paint();
+    };
+    const finish = ok => { S.running = false; if (ok) { S.served++; sfx("harvest"); } else { S.spoiled++; sfx("nope"); } paint(); later(nextOrder, 700); };
+    const tick = setInterval(() => {
+      if (!S.running) return; S.t -= 0.1; $("pzBar").style.width = Math.max(0, S.t / 8 * 100) + "%";
+      if (S.t <= 0) finish(false);
+    }, 100);
+    mini.cleanup = () => clearInterval(tick);
+    $("pzGo").onclick = () => {
+      if (!S.running) { if (S.order >= 3) { S.order = 0; S.served = 0; S.spoiled = 0; } nextOrder(); return; }
+      finish(S.need.every(n => S.have.includes(n)) && S.have.every(n => S.need.includes(n)));
+    };
+    document.querySelectorAll(".pz-top").forEach(b => b.onclick = () => {
+      if (!S.running) return; const n = b.dataset.top;
+      if (!S.need.includes(n)) { finish(false); return; }
+      if (!S.have.includes(n)) { S.have.push(n); sfx("seed"); paint(); }
+    });
+    paint();
+  },
   netsync() {
     const pi = Math.max(0, DATA.projects.findIndex(p => [].concat(p.demo || []).includes("netsync")));
     panel(`${DATA.projects[pi].title} · clean-room demo`, "Moves over a bad network", `
@@ -3579,16 +3693,24 @@ function drawMachine(l, t) {
   ctx.font = "700 10px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.textBaseline = "middle"; ctx.fillStyle = "#2a1d00"; ctx.fillText("PLAY", x + w / 2, y + 14);
   const sx = x + 9, sy = y + 25, sw2 = w - 18, sh = 38;
   rect(sx - 2, sy - 2, sw2 + 4, sh + 4, "#05030f"); rect(sx, sy, sw2, sh, "#060a1e");
-  const a = mach.anim;
+  const a = mach.anim, art = (a ? a.c : mach.loaded) && casArt((a ? a.c : mach.loaded));
+  if (art) { // the game's own art on the cabinet screen, with scanlines
+    const r = Math.max(sw2 / art.naturalWidth, sh / art.naturalHeight), cw = sw2 / r, chh = sh / r;
+    ctx.save(); ctx.globalAlpha = a ? Math.min(1, a.t / 0.6) : 0.95; ctx.drawImage(art, (art.naturalWidth - cw) / 2, (art.naturalHeight - chh) / 2, cw, chh, sx, sy, sw2, sh); ctx.restore();
+    for (let yy = sy; yy < sy + sh; yy += 3) rect(sx, yy, sw2, 1, "rgba(0,0,0,0.28)");
+  }
   if (a) { const k = Math.min(1, a.t / 0.6), flash = a.t > 0.6 ? Math.max(0, 1 - (a.t - 0.6) * 3) : 0;
-    glow(a.c.color, 14, () => rect(sx + 2, sy + 2, sw2 - 4, sh - 4, a.c.color)); ctx.globalAlpha = 1 - flash * 0.7 ; rect(sx + 2, sy + 2, sw2 - 4, sh - 4, "#060a1e"); ctx.globalAlpha = 1;
-    ctx.fillStyle = "#fff"; ctx.font = "700 8px 'Atkinson Hyperlegible', sans-serif"; ctx.fillText(k < 1 ? "LOADING" : "READY", sx + sw2 / 2, sy + sh / 2);
+    if (!art) { glow(a.c.color, 14, () => rect(sx + 2, sy + 2, sw2 - 4, sh - 4, a.c.color)); ctx.globalAlpha = 1 - flash * 0.7; rect(sx + 2, sy + 2, sw2 - 4, sh - 4, "#060a1e"); ctx.globalAlpha = 1; }
+    else if (flash > 0) { ctx.globalAlpha = flash * 0.8; rect(sx, sy, sw2, sh, "#ffffff"); ctx.globalAlpha = 1; }
+    rect(sx, sy + sh - 11, sw2, 11, "rgba(6,10,30,0.75)");
+    ctx.fillStyle = "#fff"; ctx.font = "700 8px 'Atkinson Hyperlegible', sans-serif"; ctx.fillText(k < 1 ? "LOADING" : "READY", sx + sw2 / 2, art ? sy + sh - 5 : sy + sh / 2);
   } else if (mach.loaded) {
     ctx.save(); ctx.beginPath(); ctx.rect(sx, sy, sw2, sh); ctx.clip();
-    glow(mach.loaded.color, 8, () => rect(sx + 4, sy + sh - 9, sw2 - 8, 3, mach.loaded.color));
+    if (art) rect(sx, sy + sh - 14, sw2, 14, "rgba(6,10,30,0.78)");
+    glow(mach.loaded.color, 8, () => rect(sx + 4, sy + sh - 3, sw2 - 8, 2, mach.loaded.color));
     ctx.font = "700 9px 'Atkinson Hyperlegible', sans-serif"; const tw = ctx.measureText(mach.loaded.title).width;
     const off = reduceMotion || tw < sw2 - 6 ? 0 : ((t * 22) % (tw + sw2)) - sw2 / 2;
-    ctx.fillStyle = "#fff"; ctx.textAlign = tw < sw2 - 6 || reduceMotion ? "center" : "left"; ctx.fillText(mach.loaded.title, tw < sw2 - 6 || reduceMotion ? sx + sw2 / 2 : sx + sw2 - off - tw / 2, sy + 15);
+    ctx.fillStyle = "#fff"; ctx.textAlign = tw < sw2 - 6 || reduceMotion ? "center" : "left"; ctx.fillText(mach.loaded.title, tw < sw2 - 6 || reduceMotion ? sx + sw2 / 2 : sx + sw2 - off - tw / 2, art ? sy + sh - 5 : sy + 15);
     ctx.restore();
   } else {
     const on = reduceMotion || Math.sin(t * 4) > -0.2;
@@ -4075,6 +4197,61 @@ function bootIntro() {
   setTimeout(() => { addEventListener("keydown", done, true); addEventListener("pointerdown", done, true); }, 150);
   setTimeout(done, reduceMotion ? 700 : 2300);
 }
+
+
+/* ---------- Skill tree: each node lights up and shows where I used it ---------- */
+const TREE = [
+  ["Engine & code", "#22e6ff", [
+    ["Unity", "4+ years and every studio title, from Switch ports to Sorry! World on Unity 6."],
+    ["C#", "Gameplay, systems, tools and netcode across both studios, with UniTask for async."],
+    ["Editor tooling", "RPG Maker importer, NPC schedule editor, sprite-sheet auto-slicer and a localize-all script."],
+    ["Go", "Backend work at Gameberry Labs: a plug-in multi-game architecture across the Unity client and a Go backend."]]],
+  ["Platforms & porting", "#a46bff", [
+    ["Nintendo Switch", "Pizza Tycoon, Jessika, Krystopia and Encodya on Switch; Pizza Tycoon passed certification."],
+    ["PlayStation & Xbox", "Fantasy Farming: Orange Season shipped on PS5 and Xbox Series X|S as well as Switch and PC."],
+    ["Controller UI", "Rebuilt mouse-and-keyboard games for controllers: UI navigation, input state machines, button prompts (Rewired)."],
+    ["Console saves", "Single-file console save systems, including Orange Season's per-tile save and load."]]],
+  ["Multiplayer & backend", "#ff3ea5", [
+    ["Real-time netcode", "Rebuilt Sorry! World's multiplayer layer: state machines, an ordered event queue and reconnect/resync."],
+    ["Photon", "Matchmaking for Goons: Legends & Mayhem, plus its matchmaking and character-select UI."],
+    ["Platform services", "Epic Online Services login and achievements for Dollhouse, the studio's first Epic release."],
+    ["REST APIs", "Rebuilt Godspeed Cricket League's API manager on UnityWebRequest."]]],
+  ["Performance", "#ffe14d", [
+    ["Profiling", "Pizza Tycoon on Switch went from about 10 to 25–27 FPS after profiling-led NPC culling."],
+    ["Android start-up", "Cut Sorry! World's Android cold start from 9.8 s to 6.4 s and halved its boot frame."],
+    ["Build size", "Removed ~8.5 MB from Sorry! World's base build by moving live-ops art to remote Addressables."],
+    ["Crash fixing", "Fixed an IL2CPP-only startup crash across 1,582 generated call sites."]]],
+  ["Tools & AI", "#7dff9a", [
+    ["Workflow tools", "Moved 600+ RPG Maker objects into Unity in 3 days instead of 2 weeks with tools I wrote."],
+    ["AI skills", "Published android-perf-doctor and foreman to Gameberry's internal developer marketplace."],
+    ["Perf Spike Monitor", "An on-device hitch detector with an adaptive threshold (try the one in this portfolio's dev build)."],
+    ["CI reports", "CI build-size reports and the team's build-size playbook."]]]
+];
+const treeLit = new Set();
+const TREE_TOTAL = TREE.reduce((n, b) => n + b[2].length, 0);
+R.skillTree = () => `
+  <p class="lede">My skill tree. Tap a skill to light it up and see where I used it.</p>
+  <div class="tree">${TREE.map(([name, c, nodes], bi) => `
+    <div class="branch" style="--c:${c}"><h4>${esc(name)}</h4>${nodes.map(([n], ni) => `<button class="tnode ${treeLit.has(bi + "-" + ni) ? "lit" : ""}" data-skill="${bi}-${ni}">${esc(n)}</button>`).join("")}</div>`).join("")}
+  </div>
+  <div class="tree-detail" id="treeDetail" aria-live="polite">${treeLit.size ? "" : "Pick a skill above."}</div>
+  <p class="tree-count" id="treeCount">${treeLit.size}/${TREE_TOTAL} skills explored</p>
+  <details class="tree-all"><summary>Full skills list</summary>${R.skills()}</details>`;
+function litSkill(id) {
+  const [bi, ni] = id.split("-").map(Number), [bname, c, nodes] = TREE[bi], [n, why] = nodes[ni];
+  const isNew = !treeLit.has(id); treeLit.add(id);
+  document.querySelector(`[data-skill="${id}"]`)?.classList.add("lit");
+  document.querySelectorAll(".tnode.sel").forEach(b => b.classList.remove("sel")); document.querySelector(`[data-skill="${id}"]`)?.classList.add("sel");
+  const d = $("treeDetail"); if (d) { d.style.setProperty("--c", c); d.innerHTML = `<small>${esc(bname)}</small><strong>${esc(n)}</strong><span>${esc(why)}</span>`; }
+  const ct = $("treeCount"); if (ct) ct.textContent = `${treeLit.size}/${TREE_TOTAL} skills explored`;
+  sfx(isNew ? "near" : "blip");
+  if (isNew && treeLit.size === TREE_TOTAL) { sfx("objective"); toast("Skill tree maxed", "You explored every skill. That's the whole toolbox.", 4000); }
+}
+
+
+// cassette art for the arcade machine's screen (loaded on first use)
+const CAS_ART = {};
+function casArt(c) { if (!c.image) return null; let im = CAS_ART[c.id]; if (!im) { im = CAS_ART[c.id] = new Image(); im.src = c.image; } return im.complete && im.naturalWidth ? im : null; }
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

@@ -17,6 +17,11 @@
 <meta name="twitter:image" content="https://ritzy1999.github.io/og.jpg">
 <link rel="icon" type="image/png" href="favicon.png">
 <link rel="apple-touch-icon" href="apple-touch-icon.png">
+<link rel="manifest" href="manifest.webmanifest">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Ritik's Studio">
 <style>html,body{margin:0}img{max-width:100%}[hidden]{display:none!important}</style>
 <title>Ritik Kumar Sinha · Game Developer Portfolio</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -639,6 +644,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
   body:has(#devBtn:not([hidden])) #namecard { max-width: calc(100vw - 262px); }
   #topright .btn { padding: 6px 8px; }
 }
+.fs-btn { font-size: 15px; } @media (orientation: portrait) { #fsBtn { display: none; } } .rotate-ios { margin: 4px 0 0; font-size: 13px; color: var(--muted); } .rotate-ios b { color: #fff; }
 .dev-btn.on { background: rgba(125,255,154,0.18); box-shadow: 0 0 12px rgba(125,255,154,0.6); }
 #boot { position: absolute; inset: 0; z-index: 40; background: radial-gradient(60% 50% at 50% 45%, #1a0f3a, #05030f 70%); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 14px; pointer-events: none; transition: opacity .35s; }
 #boot.out { opacity: 0; }
@@ -692,6 +698,14 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 .pz-top { border-color: var(--c); text-transform: capitalize; } .pz-top:not(:disabled):hover { box-shadow: 0 0 12px var(--c); }
 .trailer { position: relative; aspect-ratio: 16 / 9; border-radius: 10px; overflow: hidden; box-shadow: 0 0 0 1px var(--line); }
 .trailer iframe { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; }
+@media (pointer: coarse) and (max-height: 380px) { /* very short landscape (browser bars showing): keep Orbi small */
+  body #guide { width: min(300px, 40vw); padding: 5px 30px 5px 7px; gap: 6px; }
+  body #guide p { font-size: 11px; line-height: 1.3; } body #guide small { font-size: 9px; letter-spacing: .8px; }
+  body #guide .guide-orb { width: 18px; height: 18px; gap: 3px; } body #guide .guide-orb i { width: 2px; height: 4px; }
+  body #guide .guide-x { width: 22px; height: 22px; font-size: 11px; top: 4px; right: 4px; }
+  body #guide .guide-skip { margin-top: 4px; padding: 2px 8px; font-size: 11px; }
+  #topright .btn { padding: 5px 8px; font-size: 12px; } #namecard { padding: 4px 8px; } #namecard strong { font-size: 14px; }
+}
 </style>
 
 
@@ -705,6 +719,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
   <div class="hud" id="topright">
     <div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
       <button class="btn" id="langBtn" hidden></button>
+      <button class="btn icon-btn fs-btn" id="fsBtn" aria-label="Full screen" title="Full screen" hidden>⛶</button>
       <button class="btn icon-btn dev-btn" id="devBtn" aria-pressed="false" aria-label="Dev build" title="Dev build on/off" hidden>&lt;/&gt;</button>
       <button class="btn icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound (M)"></button>
       <button class="btn" id="objToggle" aria-controls="objectives" aria-label="Objectives"><span aria-hidden="true">☰</span> <span id="objCountSmall"></span></button>
@@ -784,7 +799,8 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
       <div class="rotate-phone" aria-hidden="true"><span></span></div>
       <h1 id="rotateTitle">Turn your phone sideways</h1>
       <p>The studio fits on screen in landscape.</p>
-      <div class="intro-actions"><button class="btn primary" id="rotatePlay">Play in portrait anyway</button><button class="btn" id="rotateClassic">Classic view</button></div>
+      <div class="intro-actions"><button class="btn primary" id="rotateFs" hidden>Play full screen</button><button class="btn primary" id="rotatePlay">Play in portrait anyway</button><button class="btn" id="rotateClassic">Classic view</button></div>
+      <p class="rotate-ios" id="rotateIos" hidden>On iPhone: Share → <b>Add to Home Screen</b> opens this portfolio full screen, like an app.</p>
     </div>
   </div>
   <div id="fade" aria-hidden="true"></div>
@@ -1127,6 +1143,7 @@ function resize() {
   canvas.height = Math.round(r.height * state.dpr);
   let s = Math.min(r.width / W, r.height / H); // fit the whole room (landscape phones included)
   if (r.height > r.width && r.width < 700) s = Math.max(s, 0.6); // portrait phones: zoom a little and follow the player
+  else if (r.height < 500 && r.width > r.height) s = Math.min(r.width / W, r.height / (H - 84)); // landscape phones: fit the floor, not the tall back wall
   state.scale = s; state.vw = r.width / s; state.vh = r.height / s;
 }
 // Keep the player in the part of the screen a demo panel doesn't cover (phones only)
@@ -1728,6 +1745,7 @@ function buildClassic() {
   </div>`;
 }
 function showClassic() {
+  if (typeof inFs === "function" && inFs()) exitFullscreen();
   if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
   buildClassic();
   // remove controls that only work inside the game
@@ -1747,7 +1765,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; $("stick").hidden = false; canvas.focus?.(); save();
-  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); bootIntro();
+  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -4252,6 +4270,26 @@ function litSkill(id) {
 // cassette art for the arcade machine's screen (loaded on first use)
 const CAS_ART = {};
 function casArt(c) { if (!c.image) return null; let im = CAS_ART[c.id]; if (!im) { im = CAS_ART[c.id] = new Image(); im.src = c.image; } return im.complete && im.naturalWidth ? im : null; }
+
+
+/* ---------- Full screen (Android and most browsers; iPhone uses Add to Home Screen) ---------- */
+const FS_OK = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen) && (document.fullscreenEnabled || document.webkitFullscreenEnabled);
+const IS_IOS = /iP(hone|od|ad)/.test(navigator.userAgent) || (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+const inFs = () => !!(document.fullscreenElement || document.webkitFullscreenElement);
+function goFullscreen() {
+  const el = document.documentElement, req = el.requestFullscreen || el.webkitRequestFullscreen;
+  if (!req) return Promise.resolve(false);
+  return Promise.resolve(req.call(el, { navigationUI: "hide" })).then(() => { screen.orientation?.lock?.("landscape").catch(() => {}); return true; }).catch(() => false);
+}
+function exitFullscreen() { (document.exitFullscreen || document.webkitExitFullscreen)?.call(document)?.catch?.(() => {}); }
+function renderFs() {
+  const b = $("fsBtn"); b.hidden = !(FS_OK && TOUCH.matches && state.started);
+  b.textContent = inFs() ? "✕⛶" : "⛶"; b.setAttribute("aria-label", inFs() ? "Exit full screen" : "Full screen"); b.title = b.getAttribute("aria-label");
+  $("rotateFs").hidden = !FS_OK; $("rotateIos").hidden = FS_OK || !IS_IOS || navigator.standalone;
+}
+$("fsBtn").addEventListener("click", () => { if (inFs()) exitFullscreen(); else goFullscreen(); });
+$("rotateFs").addEventListener("click", () => { goFullscreen().then(ok => { if (ok) { portraitOk = false; setTimeout(() => { resize(); checkRotate(); }, 300); } }); });
+["fullscreenchange", "webkitfullscreenchange"].forEach(ev => document.addEventListener(ev, () => { renderFs(); setTimeout(() => { resize(); checkRotate(); }, 150); }));
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

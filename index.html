@@ -727,6 +727,26 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
 body.autopilot #guide, body.autopilot #prompt { display: none !important; }
 @media (max-width: 560px), (max-height: 500px) { #autoCap { grid-template-columns: 1fr auto; } #autoCap .auto-step { grid-column: 1 / -1; } #autoCap p { font-size: 13px; } }
 @media (max-width: 560px) { .cta-btns .btn.big { width: 100%; } }
+.social-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
+.like-btn { cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; color: #ff9fd2; background: rgba(255,62,165,0.1); border: 1px solid rgba(255,62,165,0.6); border-radius: 999px; padding: 5px 12px; }
+.like-btn.liked { color: #07081a; background: #ff3ea5; box-shadow: 0 0 12px rgba(255,62,165,0.7); }
+.like-btn.pop { animation: likePop .45s ease-out; } @keyframes likePop { 40% { transform: scale(1.18); } }
+.gb-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
+.gb-note { margin: 0; padding: 10px 10px 8px; border-radius: 3px; background: var(--c); color: #2a1d00; box-shadow: 0 4px 0 rgba(0,0,0,0.3); transform: rotate(-1deg); }
+.gb-note:nth-child(even) { transform: rotate(1.2deg); }
+.gb-note blockquote { margin: 0; font-size: 14px; line-height: 1.35; overflow-wrap: anywhere; } .gb-note figcaption { margin-top: 6px; font-size: 12px; font-weight: 700; opacity: .75; }
+.gb-form { display: flex; flex-direction: column; gap: 8px; margin-top: 8px; }
+.gb-form label { display: flex; flex-direction: column; gap: 4px; font-size: 13px; color: var(--muted); }
+.gb-form input, .gb-form textarea { font: inherit; font-size: 15px; color: #fff; background: #0f0b26; border: 1px solid var(--line); border-radius: 8px; padding: 8px 10px; }
+.gb-form input:focus, .gb-form textarea:focus { outline: none; border-color: var(--cyan); box-shadow: 0 0 10px rgba(34,230,255,0.4); }
+.gb-colors { display: flex; gap: 8px; } .gb-colors label { flex-direction: row; } .gb-colors input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+.gb-colors i { width: 24px; height: 24px; border-radius: 4px; display: block; cursor: pointer; border: 2px solid transparent; } .gb-colors input:checked + i { border-color: #fff; box-shadow: 0 0 8px #fff; } .gb-colors input:focus-visible + i { outline: 2px solid var(--cyan); }
+.gb-form .btn { align-self: flex-start; } .gb-status { font-size: 13px; } .gb-status.ok { color: #7dff9a; } .gb-status.bad { color: #ff8a8a; }
+.lb-list { list-style: none; margin: 6px 0 0; padding: 0; display: flex; flex-direction: column; gap: 4px; }
+.lb-list li { display: grid; grid-template-columns: 28px 1fr auto; gap: 8px; padding: 6px 10px; border-radius: 8px; background: rgba(164,107,255,0.08); font-variant-numeric: tabular-nums; }
+.lb-list li.me { background: rgba(255,225,77,0.18); box-shadow: inset 2px 0 0 var(--yellow); } .lb-list li.sample { display: block; background: none; }
+.vn-form { padding: 12px; border: 1px solid var(--line); border-radius: 12px; background: rgba(34,230,255,0.04); }
+.done-like { margin: 0; }
 </style>
 
 
@@ -755,6 +775,7 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
       <p id="commentLine" class="comment-line" hidden></p>
       <button class="btn auto-btn" id="autoObjBtn">⏱ Watch the 60-second tour</button>
       <p id="runTime" class="run-time"></p>
+      <div class="social-line"><button class="like-btn" data-like aria-pressed="false">❤ <span class="like-n">…</span></button><span class="visit-line" data-visits></span></div>
       <button class="btn hint-btn" id="hintBtn" hidden>Show hint</button>
       </div>
     </nav>
@@ -1121,6 +1142,7 @@ const ALL_LM = [
   { id: "mail", room: "arcade", kind: "mail", label: "Say hello", x: 806, y: 486, w: 40, h: 62, open: () => openMailbox() },
   // props: things to poke at, not tour stops
   { id: "jukebox", room: "arcade", kind: "jukebox", prop: true, label: "Jukebox", x: 34, y: 462, w: 52, h: 70, open: () => nextTrack() },
+  { id: "guestbook", room: "lobby", kind: "guestbook", label: "Guestbook", x: 610, y: 190, w: 104, h: 58, open: () => openGuestbook() },
   { id: "fishtank", room: "lobby", kind: "fishtank", prop: true, label: "Fish tank", x: 780, y: 500, w: 100, h: 54, open: () => feedFish() },
   { id: "whiteboard", room: "about", kind: "whiteboard", prop: true, label: "Whiteboard", x: 110, y: 196, w: 112, h: 70, open: () => readWhiteboard() },
   { id: "figs", room: "about", kind: "figshelf", prop: true, label: "Figurines", x: 660, y: 150, w: 180, h: 40, open: () => showFigurine() },
@@ -1129,7 +1151,7 @@ const ALL_LM = [
   { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, noLabel: true, reach: 84, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
-const VERBS = { cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
+const VERBS = { guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
 
 const OBJECTIVES = [
   { id: "about", label: "Meet the developer", room: RI("about"), lm: ["desk"] },
@@ -1439,7 +1461,7 @@ function drawRoom(t) {
   }
 }
 
-const KIND_GLOW = { dog: "#ffd27a", jukebox: "#ffe14d", fishtank: "#22e6ff", whiteboard: "#bff7ff", figshelf: "#a46bff", trophyshelf: "#ffe14d", cat: "#ff9fd2", reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
+const KIND_GLOW = { guestbook: "#ffe14d", dog: "#ffd27a", jukebox: "#ffe14d", fishtank: "#22e6ff", whiteboard: "#bff7ff", figshelf: "#a46bff", trophyshelf: "#ffe14d", cat: "#ff9fd2", reader: "#ff4d6d", sign: "#22e6ff", machine: "#ffe14d", rack: "#a46bff", shelf: "#22e6ff", desk: "#22e6ff", shrine: "#22e6ff", board: "#a46bff", trophy: "#ffe14d", mail: "#ff3ea5" };
 const toGlow = hex => { const n = parseInt(hex.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},ALPHA)`; };
 function drawLandmark(l, t) {
   const { x, y, w, h } = l, seen = state.visited.has(l.id);
@@ -1524,7 +1546,7 @@ function drawLandmark(l, t) {
     rect(x, y, w, h, "#120d2c"); neonRect(x + 0.5, y + 0.5, w - 1, h - 1, c2, 1.5, 10);
     rect(x + 6, y + 6, w - 12, 4, "#05030f"); glow(c2, 12, () => { ctx.fillStyle = c2; ctx.beginPath(); ctx.arc(x + w / 2, y + 20, 4, 0, 7); ctx.fill(); });
     if (ftue.readerT > 0) { const k = 1 - ftue.readerT; rect(x + 8, y - 10 + k * 14, 12, 10 * (1 - k), "#ffe14d"); }
-  } else if (l.prop) drawProp(l, t);
+  } else if (l.prop || l.kind === "guestbook") drawProp(l, t);
   else if (l.kind === "machine") drawMachine(l, t);
   else if (l.kind === "rack") drawRack(l, t);
   else if (l.kind === "mail") {
@@ -1544,6 +1566,7 @@ function drawLabel(l, t) {
   const seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(o => o.room === ARCADE).every(objDone) : state.visited.has(l.id), near = state.near === l;
   if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) return; // not yet: the tutorial points at one thing at a time
   if (l.prop && (!near || l.noLabel)) return;
+  if (l.id === "guestbook" && ftue.step < 4 && !near) return;
   const top = l.kind === "reader" ? l.y - 4 : l.kind === "desk" ? l.y - 30 : l.kind === "shrine" ? l.y - 18 : l.kind === "mail" ? l.y - 6 : l.kind === "machine" ? l.y + 4 : l.y;
   const fs = labelSize(15), k = fs / 15;
   ctx.font = /\d/.test(L(l)) ? `700 ${fs}px 'Atkinson Hyperlegible', system-ui, sans-serif` : `700 ${fs}px 'Pixelify Sans', monospace`; // pixel digits read badly ("2" looks like "8")
@@ -1743,8 +1766,10 @@ function celebrate() {
     <p class="lede">You've walked the whole studio: who I am, what I know, and every featured game in the arcade.</p>
     <div class="done-postcard"><h3 class="section-h">Your postcard · share your visit</h3>${postcardBlock(`Want another? Press ${TOUCH.matches ? "the 📷 camera button" : "<kbd>P</kbd> or the 📷 button"} anywhere in the studio.`)}</div>
     ${res ? `<p class="run-result">Your time: <b>${fmtTime(res.t)}</b>${res.prev ? (res.t < res.prev ? ` · new best, ${fmtTime(res.prev - res.t)} faster than your ghost` : ` · your ghost's best is ${fmtTime(res.prev)}`) : " · come back and race your ghost"}</p>` : ""}
+    ${res ? R.leaderboardForm(res.t) : ""}
+    <div class="social-line done-like"><span>Enjoyed it?</span><button class="like-btn" data-like aria-pressed="false">❤ <span class="like-n">…</span></button></div>
     <p>If you liked what you saw, I'd love to hear from you.</p>
-    ${R.contact()}`, { noNext: true }); renderPostcard(); bindPostcard(); }, reduceMotion ? 0 : 700); // the postcard comes up by itself
+    ${R.contact()}${R.visitorNote()}`, { noNext: true }); renderPostcard(); bindPostcard(); refreshSocial(); loadLeaderboard(); }, reduceMotion ? 0 : 700); // the postcard comes up by itself
 }
 
 /* ---------- Classic view ---------- */
@@ -1757,8 +1782,9 @@ function buildClassic() {
     <div class="play-cta">
       <div><strong>${state.started ? "Your game is paused" : "Prefer to play it?"}</strong><span>Walk through my neon studio one room at a time: about me, my skills, then an arcade where every game I've made is a cassette you can slot in and play. About 5 minutes, on desktop or phone.</span></div>
       <div class="cta-btns"><button class="btn primary big" id="backToGame">${state.started ? "▶ Back to the game" : "▶ Play the portfolio"}</button><button class="btn big" id="autoTourBtn">⏱ 60-second tour</button></div>
+      <div class="social-line"><button class="like-btn" data-like aria-pressed="false">❤ <span class="like-n">…</span></button><span class="visit-line" data-visits></span></div>
     </div>
-    <nav class="classic-nav" aria-label="Sections">${["About", "Projects", "Skills", "Experience", "Achievements", "More games", "Contact"].map(n => `<a href="#cl-${n.toLowerCase().replace(/ /g, "-")}">${n}</a>`).join("")}</nav>
+    <nav class="classic-nav" aria-label="Sections">${["About", "Projects", "Skills", "Experience", "Achievements", "More games", "Guestbook", "Contact"].map(n => `<a href="#cl-${n.toLowerCase().replace(/ /g, "-")}">${n}</a>`).join("")}</nav>
     <section id="cl-about"><h2>About</h2>${R.about()}</section>
     <section id="cl-projects"><h2>Projects</h2>${DATA.projects.map((p, i) => `<div class="classic-proj">${p.image ? `<img class="shot-img" src="${esc(p.image)}" alt="${esc(p.title)} screenshot" loading="lazy">${p.imageCredit ? `<p class="img-credit">${esc(p.imageCredit)}</p>` : ""}` : ""}<div class="kicker">${esc(p.genre)} · ${esc(p.year)}</div><h3>${esc(p.title)}</h3><p>${esc(p.summary)}</p>
       <dl class="meta"><div><dt>My role</dt><dd>${esc(p.role)}</dd></div><div><dt>Engine & tech</dt><dd>${esc(p.engine)}</dd></div><div><dt>Platform</dt><dd>${esc(p.platform)}</dd></div></dl>
@@ -1767,11 +1793,13 @@ function buildClassic() {
     <section id="cl-experience"><h2>Experience</h2>${R.xp()}</section>
     <section id="cl-achievements"><h2>Achievements</h2>${R.awards()}</section>
     <section id="cl-more-games"><h2>More games</h2>${R.library()}</section>
-    <section id="cl-contact"><h2>Contact</h2>${R.contact()}</section>
+    <section id="cl-guestbook"><h2>Guestbook</h2>${R.guestbook()}</section>
+    <section id="cl-contact"><h2>Contact</h2>${R.contact()}${R.visitorNote()}</section>
     <p class="legal">${esc(DATA.projects.find(p => p.legal)?.legal || "")}</p>
   </div>`;
 }
 function showClassic() {
+  setTimeout(() => { if (typeof refreshSocial === "function") { refreshSocial(); loadNotes(); } }, 0);
   if (typeof inFs === "function" && inFs()) exitFullscreen();
   if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
   buildClassic();
@@ -1793,7 +1821,7 @@ $("introClassic").addEventListener("click", showClassic);
 /* ---------- Input ---------- */
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
-  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false;
+  enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false; socialStart();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets();
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -4188,6 +4216,7 @@ function drawProp(l, t) {
     neonLine(x + 3, y + 24, x + w - 3, y + 24, "#a46bff", 1, 6);
     neonRect(x + 1, y + 1, w - 2, h - 2, "#ffe14d", 1.2, 8);
   } else if (l.kind === "dog") { drawDog(t);
+  } else if (l.kind === "guestbook") { drawGuestbook(l, t);
   } else if (l.kind === "cat") {
     // Byte: an orange tabby, outlined and lit so it reads on the dark couch
     const cx = x + 20, cy = y + 14, awake = cat.awake > 0 || cat.pet > 0, fur = "#ff9a4d", dark = "#c4621f";
@@ -4576,6 +4605,124 @@ $("autoObjBtn").addEventListener("click", () => { if (COMPACT.matches) $("object
 // taking over: movement keys or touching the room hand control back
 addEventListener("keydown", e => { if (auto.on && ["arrowup", "arrowdown", "arrowleft", "arrowright", "w", "a", "s", "d", "escape"].includes(e.key.toLowerCase())) stopAutopilot(false); }, true);
 canvas.addEventListener("pointerdown", () => { if (auto.on) stopAutopilot(false); }, true);
+
+
+/* ---------- Shared online features (Supabase): visitors, likes, guestbook, leaderboard, private notes ---------- */
+// The publishable key is meant to be public; the database only allows what its row-level security rules permit.
+const DB = { url: "https://pwxyrfukbmuznjmbasqy.supabase.co", key: "sb_publishable_wIE3wOyqDChC-8dNdfW38g_qRJGBU2Q" };
+// automated browsers (tests, crawlers) never touch the real database unless a test opts in against a mock
+const DB_OFF = () => navigator.webdriver && !window.__allowDb;
+async function db(path, { method = "GET", body, prefer } = {}) {
+  if (DB_OFF()) throw new Error("offline (automation)");
+  const r = await fetch(`${DB.url}/rest/v1/${path}`, { method, headers: { apikey: DB.key, "Content-Type": "application/json", ...(prefer ? { Prefer: prefer } : {}) }, body: body ? JSON.stringify(body) : undefined });
+  if (!r.ok) { let m = `HTTP ${r.status}`; try { const j = await r.json(); m = j.message || j.hint || m; } catch {} throw new Error(m); }
+  return r.status === 204 || r.headers.get("content-length") === "0" ? null : r.json().catch(() => null);
+}
+const social = { likes: null, visits: null, me: null, notes: [], top: [], online: true };
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const NOTE_COLS = ["#ffe14d", "#ff9fd2", "#9ff4ff", "#b9f7a8", "#d7c4ff", "#ffc48a"];
+const BAD = /\b(fuck|shit|bitch|cunt|nigg|fag|rape|porn|sex)\w*/i; // a light filter; you still approve every note
+function renderSocial() {
+  const liked = LS.get("rks-liked") === "1";
+  document.querySelectorAll("[data-like]").forEach(b => { b.querySelector(".like-n").textContent = social.likes == null ? (social.online ? "…" : "Like") : `${social.likes.toLocaleString()} ${social.likes === 1 ? "like" : "likes"}`; b.setAttribute("aria-pressed", String(liked)); b.classList.toggle("liked", liked); b.title = liked ? "You liked this portfolio" : "Like this portfolio"; });
+  document.querySelectorAll("[data-visits]").forEach(e => { e.textContent = social.visits == null ? "" : social.me ? `You're visitor #${social.me.toLocaleString()} of ${social.visits.toLocaleString()}` : `${social.visits.toLocaleString()} visitors so far`; });
+}
+async function refreshSocial() {
+  try { const rows = await db("counters?select=key,value"); rows.forEach(r => { if (r.key === "likes") social.likes = +r.value; if (r.key === "visits") social.visits = +r.value; }); social.online = true; }
+  catch { social.online = false; }
+  const me = LS.get("rks-visitor-no"); if (me) social.me = +me;
+  renderSocial();
+}
+async function countVisit() { // once per browser
+  if (LS.get("rks-visitor-no")) return;
+  try { const n = await db("rpc/bump", { method: "POST", body: { counter: "visits" } }); LS.set("rks-visitor-no", String(n)); social.me = +n; social.visits = Math.max(social.visits || 0, +n); renderSocial(); toast(`You're visitor #${(+n).toLocaleString()}`, "Thanks for stopping by the studio.", 4000); } catch {}
+}
+async function like() {
+  if (LS.get("rks-liked") === "1") { toast("Already liked", "Thank you! One like per visitor.", 2500); return; }
+  LS.set("rks-liked", "1"); social.likes = (social.likes || 0) + 1; renderSocial(); sfx("objective");
+  document.querySelectorAll("[data-like]").forEach(b => { b.classList.remove("pop"); void b.offsetWidth; b.classList.add("pop"); });
+  try { social.likes = +(await db("rpc/bump", { method: "POST", body: { counter: "likes" } })); renderSocial(); } catch { toast("Couldn't reach the server", "Your like is saved here and will show next time.", 3000); }
+}
+document.addEventListener("click", e => { if (e.target.closest("[data-like]")) like(); });
+// guestbook
+async function loadNotes() { try { social.notes = await db("guestbook?select=name,message,color,created_at&order=created_at.desc&limit=40"); } catch { social.notes = []; } renderNotes(); }
+function renderNotes() {
+  document.querySelectorAll("[data-notes]").forEach(el => { el.innerHTML = social.notes.length ? social.notes.map(n => `<figure class="gb-note" style="--c:${NOTE_COLS[n.color] || NOTE_COLS[0]}"><blockquote>${esc(n.message)}</blockquote><figcaption>— ${esc(n.name)}</figcaption></figure>`).join("") : `<p class="sample">${social.online ? "No notes on the wall yet. Be the first!" : "The guestbook couldn't load right now."}</p>`; });
+}
+R.guestbook = () => `
+  <p>Leave a note on the studio wall. Notes show up once I've approved them.</p>
+  <div class="gb-wall" data-notes><p class="sample">Loading notes…</p></div>
+  <form class="gb-form" data-gbform>
+    <label>Your name<input name="name" maxlength="30" required autocomplete="name"></label>
+    <label>Your note<textarea name="message" maxlength="140" rows="2" required></textarea></label>
+    <div class="gb-colors" role="radiogroup" aria-label="Note colour">${NOTE_COLS.map((c, i) => `<label><input type="radio" name="color" value="${i}" ${i ? "" : "checked"}><i style="background:${c}"></i></label>`).join("")}</div>
+    <button class="btn primary" type="submit">Pin my note</button><span class="gb-status" role="status"></span>
+  </form>`;
+function openGuestbook() {
+  panel("Lobby · Guestbook", "The studio wall", `${R.guestbook()}<div><h3 class="section-h">Fastest tours</h3><ol class="lb-list" data-leaders><li class="sample">Loading…</li></ol></div>`, { noNext: true });
+  loadNotes(); loadLeaderboard();
+}
+document.addEventListener("submit", async e => {
+  const f = e.target; if (!f.matches("[data-gbform], [data-vnform], [data-lbform]")) return; e.preventDefault();
+  const st = f.querySelector(".gb-status"), btn = f.querySelector("[type=submit]"), v = n => (f.elements[n]?.value || "").trim();
+  const say2 = (m, ok) => { st.textContent = m; st.className = "gb-status " + (ok ? "ok" : "bad"); };
+  try {
+    if (f.matches("[data-gbform]")) {
+      const name = v("name"), message = v("message"), color = +(f.querySelector("[name=color]:checked")?.value || 0);
+      if (!name || !message) return say2("Add your name and a note.", false);
+      if (BAD.test(name + " " + message)) return say2("Let's keep the wall friendly.", false);
+      if (Date.now() - (+LS.get("rks-gb-last") || 0) < 60000) return say2("One note a minute, please.", false);
+      btn.disabled = true; await db("guestbook", { method: "POST", body: { name, message, color }, prefer: "return=minimal" });
+      LS.set("rks-gb-last", String(Date.now())); f.reset(); say2("Pinned! It appears on the wall once Ritik approves it.", true); sfx("objective");
+    } else if (f.matches("[data-vnform]")) {
+      const name = v("name"), contact = v("contact"), message = v("message");
+      if (!name) return say2("Add your name.", false);
+      btn.disabled = true; await db("visitor_notes", { method: "POST", body: { name, contact, message }, prefer: "return=minimal" });
+      f.reset(); say2("Sent. Thank you! Only Ritik can see this.", true); sfx("objective");
+    } else {
+      const initials = v("initials").toUpperCase().replace(/[^A-Z0-9]/g, "").slice(0, 3), time_ms = Math.round(+f.dataset.time);
+      if (!initials) return say2("Add 1–3 letters.", false);
+      btn.disabled = true; await db("runs", { method: "POST", body: { initials, time_ms }, prefer: "return=minimal" });
+      LS.set("rks-run-posted", String(time_ms)); f.querySelectorAll("input, button").forEach(x => (x.disabled = true)); say2("On the board!", true); sfx("objective"); loadLeaderboard(time_ms, initials);
+    }
+  } catch (err) { say2(/too many/i.test(err.message) ? "Busy right now, try again in a minute." : "Couldn't send it. Try again in a moment.", false); }
+  finally { if (btn && !f.querySelector(".gb-status.ok")) btn.disabled = false; }
+});
+// private "let Ritik know you visited"
+R.visitorNote = () => `
+  <form class="gb-form vn-form" data-vnform>
+    <h3 class="section-h">Want Ritik to know you visited?</h3>
+    <label>Name<input name="name" maxlength="60" required autocomplete="name"></label>
+    <label>Email or LinkedIn (optional)<input name="contact" maxlength="120" autocomplete="email"></label>
+    <label>Message (optional)<textarea name="message" maxlength="500" rows="2"></textarea></label>
+    <button class="btn primary" type="submit">Send privately</button><span class="gb-status" role="status"></span>
+    <p class="sample">Only Ritik can read this. He'll use it only to reply to you, never to share or sell.</p>
+  </form>`;
+// leaderboard
+R.leaderboardForm = t => `
+  <form class="gb-form lb-form" data-lbform data-time="${Math.round(t)}">
+    <h3 class="section-h">Leaderboard · your time ${fmtTime(t)}</h3>
+    ${t < 25000 ? `<p class="sample">That's faster than the board accepts. Impressive!</p>` : `<label>Your initials (1–3 letters)<input name="initials" maxlength="3" required autocapitalize="characters" style="text-transform:uppercase"></label>
+    <button class="btn primary" type="submit">Add my time</button><span class="gb-status" role="status"></span>`}
+    <ol class="lb-list" data-leaders><li class="sample">Loading…</li></ol>
+  </form>`;
+async function loadLeaderboard(mine, myInit) {
+  try { social.top = await db("runs?select=initials,time_ms&order=time_ms.asc&limit=5"); } catch { social.top = null; }
+  document.querySelectorAll("[data-leaders]").forEach(el => { el.innerHTML = social.top == null ? `<li class="sample">The leaderboard couldn't load right now.</li>` : social.top.length ? social.top.map((r, i) => `<li class="${mine && r.time_ms === mine && r.initials === myInit ? "me" : ""}"><b>${i + 1}</b><span>${esc(r.initials)}</span><span>${fmtTime(r.time_ms)}</span></li>`).join("") : `<li class="sample">No times yet. Yours could be the first.</li>`; });
+}
+// the lobby corkboard
+function drawGuestbook(l, t) {
+  const { x, y, w, h } = l;
+  rect(x - 3, y - 3, w + 6, h + 6, "#3b2614"); rect(x, y, w, h, "#a8743c");
+  for (let i = 0; i < 18; i++) rect(x + ((i * 37) % (w - 4)) + 2, y + ((i * 23) % (h - 4)) + 2, 2, 2, "#8a5a2a");
+  const notes = social.notes.slice(0, 6);
+  (notes.length ? notes : [null, null, null]).forEach((n, i) => { const nx = x + 6 + (i % 3) * 33, ny = y + 5 + Math.floor(i / 3) * 27, c = n ? NOTE_COLS[n.color] || NOTE_COLS[0] : "rgba(255,255,255,0.35)";
+    ctx.save(); ctx.translate(nx + 13, ny + 11); ctx.rotate(((i * 47) % 7 - 3) * 0.03); rect(-13, -11, 26, 22, c); if (n) { rect(-9, -5, 18, 2, "rgba(0,0,0,0.35)"); rect(-9, -1, 14, 2, "rgba(0,0,0,0.35)"); rect(-9, 3, 16, 2, "rgba(0,0,0,0.35)"); }
+    glow("#ff3ea5", 4, () => rect(-1.5, -12, 3, 3, "#ff3ea5")); ctx.restore(); });
+  neonRect(x - 3, y - 3, w + 6, h + 6, "#ffe14d", 1.2, 8);
+}
+// when the game starts: count the visit, load counts and notes
+function socialStart() { refreshSocial().then(countVisit); loadNotes(); }
 
 /* ---------- Keep progress across live updates ---------- */
 function save() {}

@@ -4825,20 +4825,38 @@ function v3ImgTex(src) { const t = new v3.T.TextureLoader().load(src); t.colorSp
 function v3Plane(w, h, tex, x, y, z, ry = 0, emissive = 0.85, parent) { const T = v3.T, m = new T.Mesh(new T.PlaneGeometry(w, h), new T.MeshStandardMaterial({ map: tex, emissiveMap: tex, emissive: 0xffffff, emissiveIntensity: emissive, transparent: true })); m.position.set(x, y, z); m.rotation.y = ry; (parent || v3.scene).add(m); return m; }
 // the characters
 function v3Person(kind) {
-  const g = new v3.T.Group(), body = kind === "goon" ? 0x4a2a8a : 0x1f1b4a, skin = kind === "goon" ? 0x5b36a8 : 0xd9a184;
-  g.userData.legL = v3Box(0.16, 0.42, 0.18, v3Mat(kind === "goon" ? 0x2b1f55 : 0x1c1a3e), -0.12, 0.21, 0, g); g.userData.legR = v3Box(0.16, 0.42, 0.18, v3Mat(kind === "goon" ? 0x2b1f55 : 0x1c1a3e), 0.12, 0.21, 0, g);
-  v3Box(0.5, 0.5, 0.3, v3Mat(body), 0, 0.68, 0, g);
-  if (kind === "goon") { v3Box(0.42, 0.38, 0.36, v3Mat(skin), 0, 1.13, 0, g); v3Box(0.34, 0.08, 0.04, v3Glow(0xff4d4d, 2.5), 0, 1.16, 0.19, g); v3Box(0.04, 0.2, 0.04, v3Mat(0xa46bff), 0, 1.42, 0, g); v3Box(0.08, 0.08, 0.08, v3Glow(0xffe14d, 2), 0, 1.54, 0, g); }
-  else { v3Box(0.04, 0.5, 0.32, v3Glow(0x22e6ff, 1.6), 0, 0.68, 0, g); v3Box(0.42, 0.4, 0.38, v3Mat(skin), 0, 1.16, 0, g); v3Box(0.46, 0.12, 0.42, v3Mat(0x1a1230), 0, 1.4, 0, g);
-    v3Box(0.07, 0.22, 0.22, v3Glow(0xff3ea5, 2), -0.25, 1.16, 0, g); v3Box(0.07, 0.22, 0.22, v3Glow(0xff3ea5, 2), 0.25, 1.16, 0, g);
-    v3Box(0.06, 0.06, 0.02, v3Mat(0x07081a), -0.08, 1.2, 0.2, g); v3Box(0.06, 0.06, 0.02, v3Mat(0x07081a), 0.08, 1.2, 0.2, g); }
+  const g = new v3.T.Group(), goonK = kind === "goon";
+  const body = goonK ? 0x4a2a8a : 0x2b2466, leg = goonK ? 0x2b1f55 : 0x1c1a3e, skin = goonK ? 0x5b36a8 : 0xd9a184;
+  const legL = new v3.T.Group(), legR = new v3.T.Group(); legL.position.set(-0.1, 0.4, 0); legR.position.set(0.1, 0.4, 0); g.add(legL, legR);
+  v3Box(0.15, 0.4, 0.17, v3Mat(leg), 0, -0.2, 0, legL); v3Box(0.15, 0.4, 0.17, v3Mat(leg), 0, -0.2, 0, legR);
+  v3Box(0.16, 0.06, 0.22, v3Mat(goonK ? 0x1a1230 : 0xf2ecff), 0, -0.38, 0.03, legL); v3Box(0.16, 0.06, 0.22, v3Mat(goonK ? 0x1a1230 : 0xf2ecff), 0, -0.38, 0.03, legR);
+  g.userData.legL = legL; g.userData.legR = legR;
+  v3Box(0.44, 0.46, 0.26, v3Mat(body), 0, 0.64, 0, g);
+  const armL = new v3.T.Group(), armR = new v3.T.Group(); armL.position.set(-0.29, 0.84, 0); armR.position.set(0.29, 0.84, 0); g.add(armL, armR);
+  v3Box(0.12, 0.4, 0.14, v3Mat(body), 0, -0.18, 0, armL); v3Box(0.12, 0.4, 0.14, v3Mat(body), 0, -0.18, 0, armR);
+  v3Box(0.1, 0.09, 0.1, v3Mat(skin), 0, -0.42, 0, armL); v3Box(0.1, 0.09, 0.1, v3Mat(skin), 0, -0.42, 0, armR);
+  g.userData.armL = armL; g.userData.armR = armR;
+  if (goonK) { v3Box(0.4, 0.36, 0.34, v3Mat(skin), 0, 1.07, 0, g); v3Box(0.32, 0.08, 0.04, v3Glow(0xff4d4d, 2.5), 0, 1.1, 0.18, g); v3Box(0.04, 0.2, 0.04, v3Mat(0xa46bff), 0, 1.35, 0, g); v3Box(0.08, 0.08, 0.08, v3Glow(0xffe14d, 2), 0, 1.47, 0, g); }
+  else {
+    v3Box(0.03, 0.44, 0.27, v3Glow(0x22e6ff, 1.4), 0, 0.64, 0.005, g); // neon hoodie stripe
+    v3Box(0.36, 0.08, 0.3, v3Mat(body), 0, 0.9, -0.02, g); // hood rim
+    v3Box(0.38, 0.38, 0.34, v3Mat(skin), 0, 1.1, 0, g);
+    v3Box(0.42, 0.12, 0.38, v3Mat(0x1a1230), 0, 1.32, -0.01, g); v3Box(0.42, 0.2, 0.08, v3Mat(0x1a1230), 0, 1.2, -0.17, g); // hair
+    [[-0.12, 0.08], [0.02, 0.1], [0.14, 0.07]].forEach(([x, h]) => v3Box(0.1, h, 0.1, v3Mat(0x1a1230), x, 1.4, 0.06, g)); // spikes
+    v3Box(0.36, 0.07, 0.02, v3Mat(0x0d0b1f), 0, 1.13, 0.175, g); // sunglasses
+    v3Box(0.06, 0.2, 0.2, v3Glow(0xff3ea5, 2), -0.22, 1.1, 0, g); v3Box(0.06, 0.2, 0.2, v3Glow(0xff3ea5, 2), 0.22, 1.1, 0, g); // headphones
+    v3Box(0.46, 0.04, 0.06, v3Glow(0xff3ea5, 1.2), 0, 1.36, 0, g);
+    v3Box(0.26, 0.08, 0.02, v3Mat(0x2a1a14), 0, 0.98, 0.17, g); // beard
+  }
   g.traverse(o => { if (o.isMesh) o.castShadow = true; });
+  g.scale.setScalar(0.85);
   return g;
 }
 const FACE_RY = [Math.PI, 0, Math.PI / 2, -Math.PI / 2]; // up, down, right, left
 function v3PlaceChar(g, x, y, face, walk, moving) {
   g.position.set(X3(x), 0, Z3(y)); g.rotation.y = FACE_RY[face] ?? 0;
-  const s = moving ? Math.sin(walk) * 0.5 : 0; g.userData.legL.rotation.x = s; g.userData.legR.rotation.x = -s; g.position.y = moving ? Math.abs(Math.sin(walk)) * 0.04 : 0;
+  const s = moving ? Math.sin(walk) * 0.55 : 0; g.userData.legL.rotation.x = s; g.userData.legR.rotation.x = -s; g.userData.armL.rotation.x = -s * 0.8; g.userData.armR.rotation.x = s * 0.8;
+  g.position.y = moving ? Math.abs(Math.sin(walk)) * 0.035 : 0;
 }
 // a model for each kind of landmark / prop
 function v3Model(l) {
@@ -4848,7 +4866,9 @@ function v3Model(l) {
   if (K === "desk") {
     v3Box(wid, 0.08, dep * 0.9, v3Mat(0x9c6b4a), 0, 0.78, 0, g); [[-1, -1], [1, -1], [-1, 1], [1, 1]].forEach(([a, b]) => v3Box(0.08, 0.76, 0.08, v3Mat(0x3a2a20), a * (wid / 2 - 0.1), 0.38, b * (dep * 0.4), g));
     [-0.45, 0.45].forEach((x, i) => { v3Box(0.8, 0.5, 0.05, v3Mat(0x15122e), x, 1.18, -dep * 0.25, g); g.userData["scr" + i] = v3Box(0.72, 0.42, 0.02, v3Glow(i ? 0x9a5ad8 : 0x2ec8e0, 1.4), x, 1.18, -dep * 0.25 + 0.03, g); v3Box(0.08, 0.2, 0.08, v3Mat(0x15122e), x, 0.92, -dep * 0.25, g); });
-    v3Box(0.7, 0.03, 0.22, v3Mat(0x2f2566), 0, 0.83, 0.12, g); v3Box(0.12, 0.14, 0.12, v3Mat(0xf2ecff), wid / 2 - 0.25, 0.89, 0.1, g);
+    v3Box(0.7, 0.03, 0.22, v3Mat(0x2f2566), 0, 0.83, 0.12, g); v3Box(0.12, 0.14, 0.12, v3Mat(0xf2ecff), wid / 2 - 0.25, 0.89, 0.1, g); v3Box(0.16, 0.02, 0.2, v3Mat(0x2f2566), 0.55, 0.83, 0.12, g);
+    v3Box(0.08, 0.08, 0.08, v3Glow(0x7dff9a, 1.5), -wid / 2 + 0.2, 0.86, -0.1, g); // a tiny plant? a status LED
+    const ch = v3Group(0, dep * 0.5, g); v3Box(0.5, 0.08, 0.46, v3Mat(0x3a2f6e), 0, 0.5, 0, ch); v3Box(0.5, 0.55, 0.08, v3Mat(0x3a2f6e), 0, 0.82, 0.22, ch); v3Box(0.06, 0.45, 0.06, v3Mat(0x1a1530), 0, 0.25, 0, ch); v3Box(0.46, 0.04, 0.06, v3Glow(0xff3ea5, 1.2), 0, 1.08, 0.24, ch); // desk chair
   } else if (K === "shrine") {
     v3Box(0.9, 0.18, 0.9, v3Mat(0x3a3170), 0, 0.09, 0, g); v3Box(0.6, 0.5, 0.6, v3Mat(0x4a3f8a), 0, 0.43, 0, g); v3Box(0.62, 0.05, 0.62, v3Glow(0x7dff9a, 1.2), 0, 0.7, 0, g);
     const cr = new T.Mesh(new T.OctahedronGeometry(0.32), v3Glow(0x7ff0ff, 1.5)); cr.position.y = 1.25; cr.castShadow = true; g.add(cr); g.userData.spin = cr;
@@ -4863,30 +4883,43 @@ function v3Model(l) {
   } else if (K === "mail") {
     v3Box(0.1, 0.9, 0.1, v3Mat(0x3a2a20), 0, 0.45, 0, g); v3Box(0.55, 0.4, 0.35, v3Mat(0xd8387f), 0, 1.05, 0, g); v3Box(0.05, 0.28, 0.05, v3Glow(0xffe14d, 1.5), 0.32, 1.15, 0, g);
   } else if (K === "sign") {
-    v3Box(0.12, 1.0, 0.12, v3Mat(0x3a3170), 0, 0.5, 0, g); g.userData.board = v3Box(1.8, 0.6, 0.1, v3Mat(0x241c55), 0, 1.25, 0, g);
+    v3Box(0.12, 1.0, 0.12, v3Mat(0x3a3170), 0, 0.5, 0, g); v3Box(0.6, 0.06, 0.4, v3Mat(0x3a3170), 0, 0.03, 0, g); g.userData.board = v3Box(1.8, 0.6, 0.1, v3Mat(0x241c55), 0, 1.25, 0, g);
     g.userData.text = v3Plane(1.7, 0.42, v3TextTex("START HERE", { glowC: "#22e6ff", font: "700 64px 'Pixelify Sans', monospace" }), 0, 1.25, 0.06, 0, 1.2, g);
   } else if (K === "reader") {
-    v3Box(0.35, 0.45, 0.12, v3Mat(0x2a2258), 0, 1.1, 0, g); g.userData.led = v3Box(0.12, 0.12, 0.04, v3Glow(0xff4d6d, 2), 0, 1.15, 0.08, g);
+    v3Box(0.08, 0.9, 0.08, v3Mat(0x3a3170), 0, 0.45, 0, g); v3Box(0.35, 0.45, 0.12, v3Mat(0x2a2258), 0, 1.1, 0, g); v3Box(0.22, 0.03, 0.05, v3Mat(0x0d0b1f), 0, 1.25, 0.07, g); g.userData.led = v3Box(0.12, 0.12, 0.04, v3Glow(0xff4d6d, 2), 0, 1.15, 0.08, g);
   } else if (K === "guestbook") {
-    v3Box(wid, 0.9, 0.06, v3Mat(0xa8743c), 0, 1.4, 0, g); v3Box(0.08, 1.0, 0.08, v3Mat(0x3a2a20), -wid / 2 + 0.1, 0.5, 0, g); v3Box(0.08, 1.0, 0.08, v3Mat(0x3a2a20), wid / 2 - 0.1, 0.5, 0, g);
+    v3Box(wid + 0.1, 1.0, 0.05, v3Mat(0x5a3a22), 0, 1.4, -0.02, g); v3Box(wid, 0.9, 0.06, v3Mat(0xc08a50), 0, 1.4, 0, g); v3Box(0.08, 1.0, 0.08, v3Mat(0x3a2a20), -wid / 2 + 0.1, 0.5, 0, g); v3Box(0.08, 1.0, 0.08, v3Mat(0x3a2a20), wid / 2 - 0.1, 0.5, 0, g);
     g.userData.notes = []; for (let i = 0; i < 6; i++) g.userData.notes.push(v3Box(0.36, 0.3, 0.02, v3Mat(0xffffff), -wid / 2 + 0.35 + (i % 3) * 0.5, 1.6 - Math.floor(i / 3) * 0.38, 0.04, g));
   } else if (K === "jukebox") {
     v3Box(0.8, 1.1, 0.55, v3Mat(0x3a2a6a), 0, 0.55, 0, g); const top = new T.Mesh(new T.CylinderGeometry(0.4, 0.4, 0.55, 16, 1, false, 0, Math.PI), v3Mat(0x3a2a6a)); top.rotation.z = Math.PI / 2; top.rotation.y = Math.PI / 2; top.position.y = 1.1; g.add(top);
     g.userData.bars = [0, 1, 2, 3].map(i => v3Box(0.1, 0.3, 0.04, v3Glow(i % 2 ? 0xff3ea5 : 0x22e6ff, 1.8), -0.24 + i * 0.16, 0.75, 0.29, g));
   } else if (K === "fishtank") {
-    v3Box(wid, 0.5, 0.15, v3Mat(0x3a3170), 0, 0.25, 0, g); const glass = v3Box(wid, 0.65, 0.7, new T.MeshStandardMaterial({ color: 0x4fc7ff, transparent: true, opacity: 0.35, roughness: 0.1, emissive: 0x1a5f8a, emissiveIntensity: 0.6 }), 0, 0.83, 0, g); glass.castShadow = false;
+    v3Box(wid, 0.5, 0.75, v3Mat(0x8a5a3c), 0, 0.25, 0, g); v3Box(wid - 0.08, 0.08, 0.62, v3Mat(0xd8c08a), 0, 0.54, 0, g); [[-0.4, 0x2a9a7a], [0.45, 0x3ab08a]].forEach(([x, c]) => { for (let k = 0; k < 3; k++) v3Box(0.05, 0.25 + k * 0.08, 0.05, v3Mat(c), x + k * 0.06, 0.65 + k * 0.04, -0.15 + k * 0.08, g); });
+    const glass = v3Box(wid, 0.65, 0.7, new T.MeshStandardMaterial({ color: 0x4fc7ff, transparent: true, opacity: 0.35, roughness: 0.1, emissive: 0x1a5f8a, emissiveIntensity: 0.6 }), 0, 0.83, 0, g); glass.castShadow = false;
     g.userData.fish = [0xff8a3d, 0xffe14d, 0xff3ea5].map((c, i) => v3Box(0.14, 0.08, 0.06, v3Glow(c, 1.2), 0, 0.8, 0, g));
   } else if (K === "whiteboard") {
     v3Box(wid, 0.9, 0.05, v3Mat(0xeeeaff), 0, 1.3, 0, g); v3Box(0.06, 0.9, 0.06, v3Mat(0x3a3170), -wid / 2 + 0.15, 0.45, 0, g); v3Box(0.06, 0.9, 0.06, v3Mat(0x3a3170), wid / 2 - 0.15, 0.45, 0, g);
     v3Plane(wid * 0.9, 0.6, v3TextTex("TILE → SAVE → SLOT", { glowC: "transparent", color: "#3a6fd1", font: "700 44px 'Atkinson Hyperlegible', sans-serif" }), 0, 1.35, 0.03, 0, 0.2, g);
   } else if (K === "figshelf") {
-    v3Box(wid, 0.06, 0.3, v3Mat(0x4a3f8a), 0, 1.5, 0, g); FIGS.forEach((f, i) => v3Box(0.16, 0.22, 0.16, v3Glow(new T.Color(f[2]).getHex(), 0.6), -wid / 2 + 0.2 + i * ((wid - 0.4) / (FIGS.length - 1)), 1.64, 0, g));
+    v3Box(wid, 0.06, 0.34, v3Mat(0x8a5a3c), 0, 1.5, -0.05, g); v3Box(wid, 0.03, 0.03, v3Glow(0xff3ea5, 1.4), 0, 1.47, 0.12, g);
+    FIGS.forEach((f, i) => { const x = -wid / 2 + 0.24 + i * ((wid - 0.48) / (FIGS.length - 1)), c = new T.Color(f[2]).getHex();
+      v3Box(0.2, 0.06, 0.2, v3Mat(0x2a2258), x, 1.56, 0, g); v3Box(0.13, 0.17, 0.1, v3Mat(c), x, 1.68, 0, g); v3Box(0.12, 0.11, 0.11, v3Mat(c), x, 1.82, 0, g); v3Box(0.08, 0.025, 0.01, v3Glow(0xffffff, 0.8), x, 1.83, 0.06, g); });
   } else if (K === "trophyshelf") {
-    v3Box(wid, 0.6, 0.4, v3Mat(0x3a3170), 0, 0.3, 0, g); g.userData.cups = ACH.map(([id], i) => { const per = Math.ceil(ACH.length / 2); return v3Box(0.12, 0.16, 0.12, v3Mat(0x2a2558), -wid / 2 + 0.2 + (i % per) * ((wid - 0.4) / (per - 1)), 0.7 + Math.floor(i / per) * 0.22, 0, g); });
+    v3Box(wid, 0.55, 0.42, v3Mat(0x8a5a3c), 0, 0.28, 0, g); v3Box(wid - 0.1, 0.04, 0.36, v3Mat(0x6a4430), 0, 0.57, 0, g); v3Box(wid, 0.03, 0.03, v3Glow(0xffe14d, 1.1), 0, 0.03, 0.22, g);
+    const per = Math.ceil(ACH.length / 2);
+    g.userData.cups = ACH.map(([id], i) => { const x = -wid / 2 + 0.2 + (i % per) * ((wid - 0.4) / (per - 1)), z = Math.floor(i / per) ? -0.1 : 0.1, cup = v3Group(x, z, g);
+      v3Box(0.12, 0.04, 0.12, v3Mat(0x2a2558), 0, 0.61, 0, cup); v3Box(0.03, 0.06, 0.03, v3Mat(0x2a2558), 0, 0.66, 0, cup);
+      const m = new T.Mesh(new T.CylinderGeometry(0.07, 0.04, 0.1, 8), v3Mat(0x6a6490)); m.position.y = 0.74; m.castShadow = true; cup.add(m); cup.userData.cup = m; return cup; });
   } else if (K === "cat") {
-    g.userData.cat = true; v3Box(0.5, 0.26, 0.3, v3Mat(0xff9a4d), 0, 0.62, 0, g); g.userData.head = v3Box(0.24, 0.22, 0.22, v3Mat(0xff9a4d), 0.3, 0.74, 0, g); v3Box(0.05, 0.08, 0.05, v3Mat(0xff9a4d), 0.24, 0.9, -0.06, g); v3Box(0.05, 0.08, 0.05, v3Mat(0xff9a4d), 0.24, 0.9, 0.06, g);
+    g.userData.cat = true; const fur = v3Mat(0xff9a4d), dark = v3Mat(0xd8742a);
+    v3Box(0.46, 0.22, 0.32, fur, 0, 0.56, 0, g); v3Box(0.48, 0.05, 0.08, dark, 0, 0.66, -0.06, g); v3Box(0.48, 0.05, 0.08, dark, 0, 0.66, 0.08, g); // body + stripes
+    const hd = v3Group(0.28, 0, g); hd.position.y = 0; g.userData.head = hd; v3Box(0.24, 0.2, 0.24, fur, 0, 0.6, 0, hd); v3Box(0.06, 0.08, 0.06, fur, -0.02, 0.74, -0.08, hd); v3Box(0.06, 0.08, 0.06, fur, -0.02, 0.74, 0.08, hd);
+    g.userData.eyes = v3Box(0.02, 0.03, 0.16, v3Mat(0x1a1230), 0.12, 0.62, 0, hd); v3Box(0.02, 0.02, 0.04, v3Mat(0xff7aa8), 0.125, 0.57, 0, hd);
+    g.userData.tail = v3Box(0.08, 0.06, 0.4, fur, -0.2, 0.5, 0.2, g); // curled round
+    g.scale.setScalar(1.35); g.position.y = -0.2;
   } else if (K === "lamp") {
-    v3Box(0.05, 1.7, 0.05, v3Mat(0x3a3170), 0, 0.85, 0, g); v3Box(0.3, 0.05, 0.3, v3Mat(0x3a3170), 0, 0.03, 0, g); g.userData.shade = v3Box(0.36, 0.26, 0.36, v3Glow(0xffe9b0, 1.6), 0, 1.75, 0, g);
+    v3Box(0.05, 1.6, 0.05, v3Mat(0x3a3170), 0, 0.8, 0, g); const bs = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 0.05, 12), v3Mat(0x3a3170)); bs.position.y = 0.03; g.add(bs);
+    const sh = new T.Mesh(new T.CylinderGeometry(0.14, 0.24, 0.3, 12, 1, true), v3Glow(0xffe9b0, 1.6)); sh.material.side = T.DoubleSide; sh.position.y = 1.68; g.add(sh); g.userData.shade = sh;
     const pl = new T.PointLight(0xffd9a0, 8, 6, 2); pl.position.set(0, 1.6, 0); g.add(pl); g.userData.light = pl;
   } else if (K === "dog") { /* dynamic, built separately */ }
   else v3Box(wid, 0.8, dep, v3Mat(0x4a3f8a), 0, 0.4, 0, g);
@@ -4899,10 +4932,16 @@ function v3Build(room) {
   S.add(new T.HemisphereLight(0xffeedd, 0x4a3560, 1.45)); S.add(new T.AmbientLight(0xffd9c0, 0.25));
   const sun = new T.DirectionalLight(0xffd9a8, 1.6); sun.position.set(6, 12, 6); sun.castShadow = true; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8 }); S.add(sun);
   // floor, back + left walls (a cut-away diorama), neon trims in the room's colour
-  const FW = 15, FD = 8; v3Box(FW, 0.2, FD, v3Mat(col), 0, -0.1, 0);
-  for (let i = 0; i < 15; i++) for (let j = 0; j < 8; j++) if ((i + j) % 2) v3Box(1, 0.01, 1, v3Mat(new T.Color(col).offsetHSL(0, 0, -0.04).getHex()), -FW / 2 + 0.5 + i, 0.005, -FD / 2 + 0.5 + j);
-  v3Box(FW, 3.6, 0.2, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.06).getHex()), 0, 1.8, -FD / 2 - 0.1);
-  v3Box(0.2, 3.6, FD, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.03).getHex()), -FW / 2 - 0.1, 1.8, 0);
+  const FW = 15, FD = 8, wood = R.id === "arcade" ? 0x4a3a62 : R.id === "skills" ? 0x6a7a74 : 0x9a6a4a;
+  v3Box(FW, 0.2, FD, v3Mat(new T.Color(wood).offsetHSL(0, 0, -0.08).getHex()), 0, -0.1, 0);
+  for (let j = 0; j < 16; j++) { let x = -FW / 2, k = j * 7; while (x < FW / 2 - 0.01) { const len = Math.min(1.4 + (k * 37 % 5) * 0.4, FW / 2 - x); v3Box(len - 0.03, 0.02, 0.47, v3Mat(new T.Color(wood).offsetHSL(0, 0, ((k * 13) % 5 - 2) * 0.012).getHex()), x + len / 2, 0.01, -FD / 2 + 0.25 + j * 0.5).castShadow = false; x += len; k++; } }
+  const rug = (cx, cz, w, d, c1, c2) => { v3Box(w, 0.025, d, v3Mat(c1), cx, 0.03, cz).castShadow = false; v3Box(w - 0.3, 0.027, d - 0.3, v3Mat(c2), cx, 0.032, cz).castShadow = false; v3Box(w - 0.5, 0.029, d - 0.5, v3Mat(c1), cx, 0.034, cz).castShadow = false; };
+  ({ lobby: () => rug(0, 0.6, 6, 3.2, 0xb0405a, 0xe8b070), about: () => rug(-0.4, 0.4, 5.2, 3, 0x3a6a8a, 0xe8d0a0), hall: () => rug(0, Z3(370), 13, 1.4, 0x7a3060, 0xe0a050), skills: () => rug(0, 0.4, 5, 3.2, 0x2a6a5a, 0xc8e0a0), arcade: () => rug(0, 1.3, 7, 2.6, 0x2a2060, 0xff3ea5) })[R.id]?.();
+  const wallC = new T.Color(col).offsetHSL(0.0, -0.05, 0.12).getHex();
+  v3Box(FW, 3.6, 0.2, v3Mat(wallC), 0, 1.8, -FD / 2 - 0.1);
+  v3Box(0.2, 3.6, FD, v3Mat(new T.Color(wallC).offsetHSL(0, 0, -0.04).getHex()), -FW / 2 - 0.1, 1.8, 0);
+  v3Box(FW, 1.0, 0.06, v3Mat(new T.Color(wallC).offsetHSL(0, 0, -0.1).getHex()), 0, 0.5, -FD / 2 + 0.02); v3Box(0.06, 1.0, FD, v3Mat(new T.Color(wallC).offsetHSL(0, 0, -0.13).getHex()), -FW / 2 + 0.02, 0.5, 0); // wainscot
+  v3Box(FW, 0.06, 0.1, v3Mat(0xf0e0d0), 0, 1.02, -FD / 2 + 0.04); v3Box(0.1, 0.06, FD, v3Mat(0xf0e0d0), -FW / 2 + 0.04, 1.02, 0); // dado rail
   v3Box(FW, 0.05, 0.05, v3Glow(0xff3ea5, 1.8), 0, 0.04, -FD / 2 + 0.03); v3Box(0.05, 0.05, FD, v3Glow(0xff3ea5, 1.8), -FW / 2 + 0.03, 0.04, 0); v3Box(FW, 0.05, 0.05, v3Glow(0x22e6ff, 1.2), 0, 3.6, -FD / 2 + 0.03);
   // windows with the city outside, the room sign, game-art posters
   const sky = SKY[skyPhase()];
@@ -4912,17 +4951,42 @@ function v3Build(room) {
   for (const [px, src, c] of WALL_ART[R.id] || []) { v3Box(1.42, 0.98, 0.04, v3Glow(new T.Color(c).getHex(), 0.8), X3(px + 42), 2.6, -FD / 2 + 0.01); v3Plane(1.32, 0.88, v3ImgTex(src), X3(px + 42), 2.6, -FD / 2 + 0.04, 0, 0.75); }
   // plants in the back corners
   if (R.id !== "hall") [-6.6, 6.4].forEach(x => { v3Box(0.5, 0.45, 0.5, v3Mat(0x3a2a6a), x, 0.23, -3.3); for (let i = 0; i < 5; i++) { const lf = new T.Mesh(new T.ConeGeometry(0.15, 0.9, 5), v3Mat(0x2a9a7a)); lf.position.set(x + Math.cos(i * 1.3) * 0.15, 0.85, -3.3 + Math.sin(i * 1.3) * 0.15); lf.rotation.z = Math.cos(i * 1.3) * 0.35; lf.rotation.x = Math.sin(i * 1.3) * 0.35; lf.castShadow = true; S.add(lf); } });
-  // doors: an open doorway on the left wall, a doorframe at the right edge
-  if (room > 0) { v3Box(0.25, 1.6, 1.4, v3Glow(0x22e6ff, 0.5), -FW / 2 + 0.02, 0.8, Z3(DOOR.y + DOOR.h / 2)); }
-  if (room < ARCADE) { const open = doorOpen(room), c = open ? 0x22e6ff : 0xff4d6d, g = v3Group(FW / 2 - 0.2, Z3(DOOR.y + DOOR.h / 2)); v3Box(0.12, 1.8, 0.12, v3Glow(c, 1.2), 0, 0.9, -0.7, g); v3Box(0.12, 1.8, 0.12, v3Glow(c, 1.2), 0, 0.9, 0.7, g); v3Box(0.12, 0.12, 1.52, v3Glow(c, 1.2), 0, 1.8, 0, g); if (!open) v3Box(0.05, 1.6, 1.3, new T.MeshStandardMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.25 }), 0, 0.85, 0, g); v3.dyn.door = { g, open }; }
+  // doors: a lit doorway on the left wall back to the previous room, a door frame at the right edge
+  if (room > 0) { const dz = Z3(DOOR.y + DOOR.h / 2); v3Box(0.08, 1.9, 1.5, v3Mat(0x120c24), -FW / 2 + 0.05, 0.95, dz); v3Box(0.14, 2.0, 0.12, v3Glow(0x22e6ff, 1.2), -FW / 2 + 0.07, 1.0, dz - 0.78); v3Box(0.14, 2.0, 0.12, v3Glow(0x22e6ff, 1.2), -FW / 2 + 0.07, 1.0, dz + 0.78); v3Box(0.14, 0.12, 1.68, v3Glow(0x22e6ff, 1.2), -FW / 2 + 0.07, 2.0, dz);
+    const lt = new T.PointLight(0x22e6ff, 2, 3, 2); lt.position.set(-FW / 2 + 0.6, 1, dz); S.add(lt); }
+  if (room < ARCADE) { const open = doorOpen(room), c = open ? 0x22e6ff : 0xff4d6d, g = v3Group(FW / 2 - 0.2, Z3(DOOR.y + DOOR.h / 2)); v3Box(0.12, 1.8, 0.12, v3Glow(c, 1.2), 0, 0.9, -0.7, g); v3Box(0.12, 1.8, 0.12, v3Glow(c, 1.2), 0, 0.9, 0.7, g); v3Box(0.12, 0.12, 1.52, v3Glow(c, 1.2), 0, 1.8, 0, g); if (!open) { v3Box(0.05, 1.6, 1.3, new T.MeshStandardMaterial({ color: 0xff4d6d, transparent: true, opacity: 0.25, emissive: 0xff4d6d, emissiveIntensity: 0.4 }), 0, 0.85, 0, g); v3Box(0.08, 0.22, 0.22, v3Glow(0xff4d6d, 1.8), 0, 1.0, 0, g); }
+    else { const lt = new T.PointLight(0x22e6ff, 2.5, 3.5, 2); lt.position.set(-0.5, 1, 0); g.add(lt); v3Box(0.6, 0.02, 1.3, v3Glow(0x22e6ff, 0.6), -0.4, 0.04, 0, g); }
+    v3.dyn.door = { g, open }; }
+  // wall decor per room (wall-mounted, so nothing new to bump into)
+  const back = -FD / 2 + 0.06, shelf = (x, y, w) => { v3Box(w, 0.06, 0.32, v3Mat(0x8a5a3c), x, y, back + 0.14); let bx = x - w / 2 + 0.08, k = 0; while (bx < x + w / 2 - 0.12) { const bw = 0.07 + (k * 17 % 3) * 0.03, bh = 0.24 + (k * 29 % 4) * 0.04; v3Box(bw, bh, 0.22, v3Mat([0xc04060, 0x3a8ab0, 0xe0b050, 0x6a50a0, 0x3aa080][k % 5]), bx + bw / 2, y + 0.03 + bh / 2, back + 0.14); bx += bw + 0.015; k++; } };
+  const clock = (x, y) => { const c = new T.Mesh(new T.CylinderGeometry(0.32, 0.32, 0.06, 24), v3Mat(0xf5ecd8)); c.rotation.x = Math.PI / 2; c.position.set(x, y, back + 0.03); S.add(c); const rim = new T.Mesh(new T.TorusGeometry(0.32, 0.035, 8, 24), v3Glow(0xff3ea5, 1.3)); rim.position.set(x, y, back + 0.06); S.add(rim);
+    const hh = new Date().getHours() % 12, mm = new Date().getMinutes(); [[0.16, (hh + mm / 60) / 12], [0.25, mm / 60]].forEach(([l, f]) => { const hand = v3Box(0.03, l, 0.02, v3Mat(0x1a1230), x, y, back + 0.08); hand.geometry.translate(0, l / 2, 0); hand.position.set(x, y, back + 0.08); hand.rotation.z = -f * Math.PI * 2; }); };
+  const neon = (text, x, y, c, w = 2.4) => v3Plane(w, w / 4, v3TextTex(text, { glowC: c, color: "#fff" }), x, y, back + 0.03, 0, 1.3);
+  const sideNeon = (text, z, y, c) => { const m = v3Plane(2.2, 0.55, v3TextTex(text, { glowC: c, color: "#fff" }), -FW / 2 + 0.06, y, z, Math.PI / 2, 1.3); return m; };
+  if (R.id === "lobby") { clock(X3(880), 2.55); shelf(X3(880), 1.6, 1.1); sideNeon("PLAY ME", 1.4, 2.6, "#ffe14d"); }
+  if (R.id === "about") { shelf(X3(905), 2.0, 0.9); shelf(X3(905), 1.45, 0.9); sideNeon("HELLO", 1.2, 2.5, "#ff3ea5"); }
+  if (R.id === "skills") { const pb = v3Box(2.0, 1.1, 0.05, v3Mat(0xc8a070), X3(860), 2.0, back + 0.03); for (let i = 0; i < 40; i++) v3Box(0.025, 0.025, 0.02, v3Mat(0x6a4a2a), X3(860) - 0.9 + (i % 10) * 0.2, 1.55 + Math.floor(i / 10) * 0.3, back + 0.06);
+    [[-0.6, 0x9aa0b0, 0.5, 0.08], [-0.2, 0xff8a3d, 0.35, 0.1], [0.2, 0x22e6ff, 0.45, 0.06], [0.6, 0x7dff9a, 0.3, 0.12]].forEach(([dx, c, h, w]) => v3Box(w, h, 0.04, v3Mat(c), X3(860) + dx, 2.0, back + 0.08)); sideNeon("BUILD", 1.4, 2.5, "#7dff9a"); }
+  if (R.id === "arcade") { neon("GAME ON", X3(220), 3.0, "#ff3ea5", 2.2); sideNeon("INSERT COIN", 1.6, 2.5, "#22e6ff"); for (let i = 0; i < 5; i++) v3Box(0.9, 0.012, 0.9, v3Glow([0xff3ea5, 0x22e6ff, 0xffe14d, 0xa46bff, 0x7dff9a][i], 0.5), X3(480) - 2 + i, 0.045, Z3(262)).castShadow = false; }
+  if (R.id === "hall") sideNeon("CAREER →", 1.3, 2.4, "#a46bff");
   // room furniture
   if (R.id === "about") { v3Box(2.0, 0.42, 0.62, v3Mat(0x6a3f9a), X3(135), 0.21, Z3(545)); v3Box(2.0, 0.5, 0.18, v3Mat(0x5a2f8a), X3(135), 0.55, Z3(523)); v3Box(0.34, 0.16, 0.3, v3Mat(0xff9fd2), X3(103), 0.5, Z3(540)); v3Box(0.34, 0.16, 0.3, v3Mat(0x9ff4ff), X3(161), 0.5, Z3(540)); }
   if (R.id === "arcade") [[132, 0xff3ea5], [178, 0x22e6ff]].forEach(([px, c]) => { const g = v3Group(X3(px), Z3(233)); v3Box(0.62, 1.35, 0.6, v3Mat(0x2a2258), 0, 0.68, 0, g); v3Box(0.5, 0.36, 0.03, v3Glow(c, 1.2), 0, 1.0, 0.31, g); });
-  if (R.id === "hall") { v3Box(FW, 2.6, 0.2, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.05).getHex()), 0, 1.3, Z3(284) - 0.1); HALL.forEach((m, i) => { const tex = v3TextTex(m.year, { w: 256, h: 128, glowC: "#a46bff", font: "700 54px 'Atkinson Hyperlegible', sans-serif" }); v3.dyn["plaque" + i] = v3Plane(1.3, 0.65, tex, X3(m.x), 1.5, Z3(284) + 0.02, 0, 0.5); v3Box(1.4, 0.75, 0.04, v3Mat(0x241c55), X3(m.x), 1.5, Z3(284) - 0.01); }); }
+  if (R.id === "hall") { v3Box(FW, 2.6, 0.2, v3Mat(new T.Color(col).offsetHSL(0, 0, 0.05).getHex()), 0, 1.3, Z3(284) - 0.1); HALL.forEach((m, i) => { const c = document.createElement("canvas"); c.width = 512; c.height = 300; const g2 = c.getContext("2d"); g2.fillStyle = "#1c1545"; g2.fillRect(0, 0, 512, 300); g2.strokeStyle = "#a46bff"; g2.lineWidth = 8; g2.strokeRect(6, 6, 500, 288);
+    g2.textAlign = "center"; g2.fillStyle = "#ffe14d"; g2.font = "700 76px 'Atkinson Hyperlegible', sans-serif"; g2.fillText(m.year, 256, 108); g2.fillStyle = "#ffffff"; g2.font = "700 40px 'Atkinson Hyperlegible', sans-serif";
+    const words = m.title.split(" "), lines = [""]; words.forEach(w => { const tl = (lines[lines.length - 1] + " " + w).trim(); if (g2.measureText(tl).width > 460) lines.push(w); else lines[lines.length - 1] = tl; }); lines.slice(0, 2).forEach((ln, k) => g2.fillText(ln, 256, 176 + k * 48));
+    const tex = new T.CanvasTexture(c); tex.colorSpace = T.SRGBColorSpace; v3Box(1.56, 0.96, 0.05, v3Mat(0x8a5a3c), X3(m.x), 1.55, Z3(284) - 0.01); v3.dyn["plaque" + i] = v3Plane(1.46, 0.86, tex, X3(m.x), 1.55, Z3(284) + 0.03, 0, 0.5);
+    const sp = new T.PointLight(0xffd9a0, 0, 2.2, 2); sp.position.set(X3(m.x), 2.4, Z3(284) + 0.6); S.add(sp); v3.dyn["spot" + i] = sp; v3Box(0.3, 0.06, 0.12, v3Mat(0x2a2258), X3(m.x), 2.25, Z3(284) + 0.06); }); }
   for (const l of landmarks) v3.dyn[l.id] = v3Model(l);
   // characters
   v3.dyn.player = v3Person("ritik"); S.add(v3.dyn.player);
-  v3.dyn.orbi = new T.Mesh(new T.SphereGeometry(0.17, 20, 14), v3Glow(0x7ff0ff, 1.5)); S.add(v3.dyn.orbi);
+  const ob = new T.Group(), core = new T.Mesh(new T.SphereGeometry(0.16, 20, 14), v3Glow(0x7ff0ff, 1.2)); ob.add(core); [-0.055, 0.055].forEach(x => { const e = new T.Mesh(new T.SphereGeometry(0.03, 8, 6), v3Mat(0x07081a)); e.position.set(x, 0.02, 0.145); ob.add(e); });
+  const ol = new T.PointLight(0x7ff0ff, 1.5, 2.5, 2); ob.add(ol); S.add(ob); v3.dyn.orbi = ob;
+  // the "you can use this" ring under whatever is in reach
+  const ring = new T.Mesh(new T.TorusGeometry(0.6, 0.035, 8, 40), v3Glow(0xff3ea5, 2)); ring.rotation.x = -Math.PI / 2; ring.visible = false; S.add(ring); v3.dyn.ring = ring;
+  // dust drifting in the light
+  if (!reduceMotion) { const n = 70, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * FW; pos[i * 3 + 1] = Math.random() * 3.2; pos[i * 3 + 2] = (Math.random() - 0.5) * FD; }
+    const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3)); const dust = new T.Points(geo, new T.PointsMaterial({ color: 0xffe9c8, size: 0.05, transparent: true, opacity: 0.55, depthWrite: false })); S.add(dust); v3.dyn.dust = dust; }
   if (R.id === "skills") { v3.dyn.goon = v3Person("goon"); S.add(v3.dyn.goon); v3.dyn.dogM = v3Dog(); S.add(v3.dyn.dogM); const vac = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.1, 18), v3Mat(0x2f2566)); vac.castShadow = true; S.add(vac); v3.dyn.vac = vac; }
   if (run.ghost) { const gh = v3Person("ritik"); gh.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; } }); S.add(gh); v3.dyn.ghost = gh; }
 }
@@ -4951,7 +5015,10 @@ function render3d(t) {
   // characters
   v3PlaceChar(D.player, state.px, state.py, state.face, state.walk, state.moving);
   D.player.visible = true;
-  D.orbi.position.set(X3(orbi.x), 1.5 + (reduceMotion ? 0 : Math.sin(t * 3) * 0.08), Z3(orbi.y + 42));
+  D.orbi.position.set(X3(orbi.x), 1.5 + (reduceMotion ? 0 : Math.sin(t * 3) * 0.08), Z3(orbi.y + 42)); D.orbi.lookAt(v3.cam.position.x, D.orbi.position.y, v3.cam.position.z);
+  const nr = state.near && landmarks.includes(state.near) ? state.near : null; D.ring.visible = !!nr;
+  if (nr) { D.ring.position.set(X3(nr.x + nr.w / 2), 0.05, Z3(nr.y + nr.h / 2)); const sz = Math.max(nr.w, nr.h) / U3 * 0.62 + 0.25; D.ring.scale.setScalar(sz * (reduceMotion ? 1 : 1 + Math.sin(t * 5) * 0.04)); }
+  if (D.dust) { const a = D.dust.geometry.attributes.position; for (let i = 0; i < a.count; i++) { let y = a.getY(i) + 0.003 * Math.sin(t + i); a.setY(i, y > 3.3 ? 0 : y < 0 ? 3.3 : y); a.setX(i, a.getX(i) + 0.002 * Math.cos(t * 0.5 + i)); } a.needsUpdate = true; }
   if (D.goon) { D.goon.visible = !goonHidden(); if (state.swapped) { // the bodies are swapped: you walk as the goon, it walks as you
       if (!D.player.userData.isGoon) { v3.scene.remove(D.player); D.player = v3Person("goon"); D.player.userData.isGoon = true; v3.scene.add(D.player); v3.scene.remove(D.goon); D.goon = v3Person("ritik"); D.goon.userData.isRitik = true; v3.scene.add(D.goon); }
     } else if (D.player.userData.isGoon) { v3.scene.remove(D.player); D.player = v3Person("ritik"); v3.scene.add(D.player); v3.scene.remove(D.goon); D.goon = v3Person("goon"); v3.scene.add(D.goon); }
@@ -4962,15 +5029,15 @@ function render3d(t) {
   // living props
   const sh = D.shrine?.userData.spin; if (sh && !reduceMotion) { sh.rotation.y = t; sh.position.y = 1.25 + Math.sin(t * 2) * 0.08; }
   const lm = D.lamp; if (lm) { lm.userData.light.intensity = lamp.on ? 8 : 0; lm.userData.shade.material.emissiveIntensity = lamp.on ? 1.6 : 0.05; }
-  const ct = D.cat; if (ct) { const awake = cat.awake > 0 || cat.pet > 0; ct.userData.head.position.y = awake ? 0.82 : 0.66; }
+  const ct = D.cat; if (ct) { const awake = cat.awake > 0 || cat.pet > 0; ct.userData.head.position.y = awake ? 0.14 : 0; ct.userData.eyes.scale.y = awake ? 2.5 : 0.6; ct.userData.tail.rotation.y = Math.sin(t * (cat.pet > 0 ? 8 : 1.5)) * 0.4; ct.scale.y = 1 + (awake || reduceMotion ? 0 : Math.sin(t * 2) * 0.03); }
   const jb = D.jukebox; if (jb) jb.userData.bars.forEach((b, i) => (b.scale.y = reduceMotion ? 1 : 0.4 + Math.abs(Math.sin(t * TRACKS[trackI].bpm / 16 + i * 1.3)) * 1.4));
   const ft = D.fishtank; if (ft) ft.userData.fish.forEach((f, i) => { const w = ft.userData; const fx = Math.sin(t * (0.6 + i * 0.15) + i * 2) * 0.55; f.position.set(fx, 0.62 + i * 0.14, Math.cos(t * 0.5 + i) * 0.15); f.rotation.y = X3(state.px) > ft.position.x + fx ? 0 : Math.PI; });
-  const tb = D.trophies; if (tb) tb.userData.cups.forEach((c, i) => { const on = achState.has(ACH[i][0]); c.material = on ? (v3.gold ||= v3Glow(0xffe14d, 0.9)) : (v3.dim ||= v3Mat(0x2a2558)); });
+  const tb = D.trophies; if (tb) tb.userData.cups.forEach((c, i) => { const on = achState.has(ACH[i][0]); c.userData.cup.material = on ? (v3.gold ||= v3Glow(0xffc83a, 0.7)) : (v3.dim ||= v3Mat(0x6a6490)); });
   const gb = D.guestbook; if (gb) gb.userData.notes.forEach((n, i) => { const note = social.notes[i]; n.visible = !!note || i < 3; n.material = v3Mat(note ? new v3.T.Color(NOTE_COLS[note.color] || NOTE_COLS[0]).getHex() : 0xd8d0c0); });
   const sg = D.welcome; if (sg) sg.userData.text.material.emissiveIntensity = signPowered() ? 1.2 : 0.05;
   const rd = D.reader; if (rd) rd.userData.led.material.color.set(doorOpen(0) ? 0x7dff9a : state.carry === PASS ? 0xffe14d : 0xff4d6d), rd.userData.led.material.emissive.copy(rd.userData.led.material.color);
   const mc = D.machine; if (mc) { const c = (mach.anim && mach.anim.c) || mach.loaded; if (c && mc.userData.scrFor !== c.id) { mc.userData.scrFor = c.id; const art = c.image ? v3ImgTex(c.image) : null; mc.userData.scr.material = art ? new v3.T.MeshStandardMaterial({ map: art, emissiveMap: art, emissive: 0xffffff, emissiveIntensity: 0.8 }) : v3Glow(new v3.T.Color(c.color).getHex(), 1.2); } }
-  if (state.room === RI("hall")) HALL.forEach((m, i) => { const p = D["plaque" + i]; if (p) p.material.emissiveIntensity = hallActive() === i ? 1.4 : hallSeen.has(i) ? 0.75 : 0.35; });
+  if (state.room === RI("hall")) HALL.forEach((m, i) => { const p = D["plaque" + i], on = hallActive() === i; if (p) p.material.emissiveIntensity = on ? 1.1 : hallSeen.has(i) ? 0.75 : 0.45; if (D["spot" + i]) D["spot" + i].intensity = on ? 6 : hallSeen.has(i) ? 1.5 : 0; });
   v3.r.render(v3.scene, v3.cam);
   v3Labels(t);
 }

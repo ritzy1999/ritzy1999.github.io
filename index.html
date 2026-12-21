@@ -410,7 +410,7 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 @media (max-height: 500px) { .awe-tile { width: 30px; height: 36px; font-size: 18px; } #aweOverlay { gap: 6px; } }
 /* Numbers always use a legible face: the pixel font's "2" reads like "8" */
 .kicker, .pc-top { font-family: var(--font-body) !important; font-weight: 700; letter-spacing: 1.5px; }
-kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, .pc-top span:last-child { font-family: var(--font-body) !important; font-weight: 700; }
+.num, kbd, .sw-fps, .pc-level b, .pc-emblem span, .pc-stats b, .pc-key, .trophy .cup, .pc-top span:last-child { font-family: var(--font-body) !important; font-weight: 700; }
 /* Player card */
 #namecard { cursor: pointer; }
 #namecard:hover { box-shadow: 0 0 0 1px var(--pink), 0 0 18px rgba(255,62,165,0.45); }
@@ -4728,7 +4728,7 @@ R.visitorNote = () => `
 // leaderboard
 R.leaderboardForm = t => `
   <form class="gb-form lb-form" data-lbform data-time="${Math.round(t)}">
-    <h3 class="section-h">Leaderboard · your time ${fmtTime(t)}</h3>
+    <h3 class="section-h">Leaderboard · your time <span class="num">${fmtTime(t)}</span></h3>
     ${t < 25000 ? `<p class="sample">That's faster than the board accepts. Impressive!</p>` : `<label>Your initials (1–3 letters)<input name="initials" maxlength="3" required autocapitalize="characters" style="text-transform:uppercase"></label>
     <button class="btn primary" type="submit">Add my time</button><span class="gb-status" role="status"></span>`}
     <ol class="lb-list" data-leaders><li class="sample">Loading…</li></ol>

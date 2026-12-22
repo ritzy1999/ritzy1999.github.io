@@ -1874,7 +1874,7 @@ function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
   enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false; socialStart();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets(); renderFinaleBtn(); renderZoomUi();
-  if (LS.get(V3_KEY) === "1" && !v3.on) setView3d(true, false);
+  if ((LS.get(V3_KEY) === "1" || (LS.get(V3_KEY) !== "0" && !navigator.webdriver)) && !v3.on) setView3d(true, false, true); // 3D by default; automated test browsers start in 2D
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
 $("startBtn").addEventListener("click", start);
@@ -3109,7 +3109,7 @@ const TRACKS = [
              M(2, null, 3, null, 4, null, null, 6, null, null, 4, null, null, null, null, null), M(5, null, 4, null, 2, null, null, null, 1, null, null, null, null, null, null, null)] },
   { name: "Lights Out", short: "LIGHTS OUT", bpm: 66, style: "ambient", prog: [[50, [0, 3, 7, 10]], [46, [0, 4, 7, 11]], [55, [0, 3, 7, 10]], [57, [0, 4, 7]]] } // Dm7 · Bbmaj7 · Gm7 · A
 ];
-let trackI = 0, BPM = TRACKS[0].bpm, S16 = 60 / BPM / 4, PROG = TRACKS[0].prog;
+let trackI = 1, BPM = TRACKS[1].bpm, S16 = 60 / BPM / 4, PROG = TRACKS[1].prog; // default: Neon Night
 const mtof = m => 440 * Math.pow(2, (m - 69) / 12);
 function audioInit() {
   if (audio.ctx) { if (audio.ctx.state === "suspended" && !document.hidden && $("classic").hidden) audio.ctx.resume().catch(() => {}); return; } // never while the classic page is up
@@ -3545,7 +3545,7 @@ function hintsUpdate(dt) {
 }
 function showHint() {
   if (!hints.last) return;
-  toast(`Hint · ${eggs.found.size}/${SECRETS_TOTAL} secrets found`, hints.last, 12000); sfx("near");
+  toast(eggs.found.size ? `Hint · ${eggs.found.size}/${SECRETS_TOTAL} secrets found` : "Hint · something's hidden here", hints.last, 12000); sfx("near");
 }
 $("hintBtn").addEventListener("click", showHint);
 
@@ -4574,7 +4574,7 @@ function buildPostcard() {
   neon(() => { g.fillStyle = "#fff"; g.font = "400 44px 'Tilt Neon', sans-serif"; g.fillText("Ritik's studio", 786, 160); }, A, 18);
   g.fillStyle = "#cfc8ff"; g.font = "18px 'Atkinson Hyperlegible', sans-serif";
   g.fillText(new Date().toLocaleDateString(undefined, { day: "numeric", month: "long", year: "numeric" }), 790, 196);
-  const stats = [[`${OBJECTIVES.filter(objDone).length}/${OBJECTIVES.length}`, "tour stops"], [`${eggs.found.size}/${SECRETS_TOTAL}`, "secrets"], [`${achState.size}/${ACH.length}`, "achievements"]];
+  const stats = [[`${OBJECTIVES.filter(objDone).length}/${OBJECTIVES.length}`, "tour stops"], ...(eggs.found.size ? [[`${eggs.found.size}/${SECRETS_TOTAL}`, "secrets"]] : []), [`${achState.size}/${ACH.length}`, "achievements"]];
   stats.forEach(([v, l], i) => { const x = 790 + i * 122; g.fillStyle = "rgba(164,107,255,0.14)"; g.fillRect(x, 222, 110, 70); g.fillStyle = A; g.fillRect(x, 222, 110, 3);
     g.fillStyle = "#fff"; g.font = "700 28px 'Atkinson Hyperlegible', sans-serif"; g.fillText(v, x + 12, 262); g.fillStyle = "#a3a2d9"; g.font = "14px 'Atkinson Hyperlegible', sans-serif"; g.fillText(l, x + 12, 282); });
   // the host
@@ -5134,8 +5134,8 @@ function v3Pick(clientX, clientY) {
   return { x: p.x * U3 + 480, y: p.z * U3 + 368 };
 }
 // the switch
-async function setView3d(on, save = true) {
-  if (on && !(await v3Load())) { toast("3D view isn't available here", "This browser couldn't start WebGL, so the 2D view stays on.", 4000); on = false; }
+async function setView3d(on, save = true, quiet = false) {
+  if (on && !(await v3Load())) { if (!quiet) toast("3D view isn't available here", "This browser couldn't start WebGL, so the 2D view stays on.", 4000); on = false; }
   v3.on = on; document.body.classList.toggle("view3d", on); $("game3d").hidden = !on; $("game3dLbl").hidden = !on;
   $("v3Btn").textContent = on ? "2D" : "3D"; $("v3Btn").setAttribute("aria-label", on ? "Switch to the 2D view" : "Switch to the 3D view (beta)"); $("v3Btn").setAttribute("aria-pressed", String(on));
   if (save) LS.set(V3_KEY, on ? "1" : "0");

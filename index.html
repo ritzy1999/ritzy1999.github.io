@@ -55,6 +55,13 @@ body { background: radial-gradient(120% 90% at 50% 0%, var(--night-2), var(--nig
 #stage { position: relative; width: 100%; height: 100%; overflow: hidden; }
 #game3d, #game3dLbl { display: block; position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
 #game3d[hidden], #game3dLbl[hidden] { display: none; }
+.zoom-ctl { position: absolute; right: max(12px, env(safe-area-inset-right, 0px)); top: 50%; transform: translateY(-50%); z-index: 6; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 5px; border-radius: 14px; background: rgba(16,10,36,0.72); border: 1px solid rgba(34,230,255,0.35); box-shadow: 0 0 14px rgba(34,230,255,0.15); }
+.zoom-ctl[hidden] { display: none; }
+.zoom-ctl .icon-btn { width: 34px; height: 34px; min-width: 0; padding: 0; justify-content: center; font: 700 20px var(--font-body); line-height: 1; }
+.zoom-ctl .icon-btn:disabled { opacity: 0.35; cursor: default; }
+.zoom-pct { background: none; border: 0; color: #cfc8ff; font: 700 11px var(--font-body); padding: 2px 0; cursor: pointer; min-width: 34px; }
+.zoom-pct:hover { color: #fff; }
+@media (max-height: 500px) { .zoom-ctl .icon-btn { width: 30px; height: 30px; font-size: 18px; } }
 .v3-btn { font: 700 13px "Atkinson Hyperlegible", sans-serif; letter-spacing: 0.04em; min-width: 38px; }
 @media (max-width: 519px) and (orientation: portrait) { #v3Btn { display: none; } }
 #game { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
@@ -733,8 +740,9 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
 @media (max-width: 560px), (max-height: 500px) { #autoCap { grid-template-columns: 1fr auto; } #autoCap .auto-step { grid-column: 1 / -1; } #autoCap p { font-size: 13px; } }
 @media (max-width: 560px) { .cta-btns .btn.big { width: 100%; } }
 .social-line { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin-top: 10px; font-size: 13px; color: var(--muted); }
-.like-btn { cursor: pointer; font: inherit; font-weight: 700; font-size: 13px; color: #ff9fd2; background: rgba(255,62,165,0.1); border: 1px solid rgba(255,62,165,0.6); border-radius: 999px; padding: 5px 12px; }
-.like-btn.liked { color: #07081a; background: #ff3ea5; box-shadow: 0 0 12px rgba(255,62,165,0.7); }
+.like-btn { cursor: pointer; font: 700 13px var(--font-body) !important; white-space: nowrap; display: inline-flex; align-items: center; gap: 5px; line-height: 1.2; color: #ff9fd2; background: rgba(255,62,165,0.1); border: 1px solid rgba(255,62,165,0.6); border-radius: 999px; padding: 5px 12px; }
+.like-btn.liked, .like-btn.liked * { color: #07081a !important; text-shadow: none; }
+.like-btn.liked { background: #ff3ea5; box-shadow: 0 0 12px rgba(255,62,165,0.7); }
 .like-btn.pop { animation: likePop .45s ease-out; } @keyframes likePop { 40% { transform: scale(1.18); } }
 .gb-wall { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 10px; }
 .gb-note { margin: 0; padding: 10px 10px 8px; border-radius: 3px; background: var(--c); color: #2a1d00; box-shadow: 0 4px 0 rgba(0,0,0,0.3); transform: rotate(-1deg); }
@@ -758,6 +766,11 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
 </head>
 <body>
 <div id="stage">
+  <div id="zoomCtl" class="zoom-ctl" hidden role="group" aria-label="Zoom">
+    <button class="btn icon-btn" id="zoomIn" aria-label="Zoom in (+)" title="Zoom in (+)">+</button>
+    <button class="zoom-pct" id="zoomPct" aria-label="Reset zoom (0)" title="Reset zoom (0)">100%</button>
+    <button class="btn icon-btn" id="zoomOut" aria-label="Zoom out (−)" title="Zoom out (−)">−</button>
+  </div>
   <canvas id="game3d" hidden aria-hidden="true"></canvas><canvas id="game3dLbl" hidden aria-hidden="true"></canvas>
   <canvas id="game" aria-label="A top-down studio room you can walk around. Each glowing object opens a portfolio section."></canvas>
 
@@ -1200,7 +1213,8 @@ function resize() {
   let s = Math.min(r.width / W, r.height / H); // fit the whole room (landscape phones included)
   if (r.height > r.width && r.width < 700) s = Math.max(s, 0.6); // portrait phones: zoom a little and follow the player
   else if (r.height < 500 && r.width > r.height) s = Math.min(r.width / W, r.height / (H - 84)); // landscape phones: fit the floor, not the tall back wall
-  state.scale = s; state.vw = r.width / s; state.vh = r.height / s;
+  state.baseScale = s; state.fitScale = Math.min(r.width / W, r.height / H); state.cw = r.width; state.ch = r.height;
+  applyZoom2d();
 }
 // Keep the player in the part of the screen a demo panel doesn't cover (phones only)
 function occlusion() {
@@ -1220,6 +1234,20 @@ function axisCam(view, world, inset, p, end = 0) {
   if (free >= world) return -(inset + (free - world) / 2);
   return Math.max(-inset, Math.min(world - view + end, p - inset - free / 2));
 }
+/* ---------- Zoom: wheel / pinch / + - 0 keys / on-screen buttons, plus short cinematic pushes ---------- */
+const zoom = { cur: 1, target: 1, punch: 0, punchV: 0, MAX: 2.4 };
+const zoomMin = () => v3Active() ? 0.85 : Math.min(1, (state.fitScale || 1) / (state.baseScale || 1)); // 2D: never smaller than the whole room
+function setZoom(z, instant) { zoom.target = Math.max(zoomMin(), Math.min(zoom.MAX, z)); if (instant || reduceMotion) zoom.cur = zoom.target; renderZoomUi(); }
+function zoomBy(f) { setZoom(zoom.target * f); }
+function zoomPunch(a) { if (!reduceMotion) zoom.punch = a; } // + pushes in, - pulls out; eases back to the chosen zoom
+function zoomUpdate(dt) {
+  const k = Math.min(1, dt * 7); zoom.cur += (zoom.target - zoom.cur) * k; if (Math.abs(zoom.target - zoom.cur) < 0.001) zoom.cur = zoom.target;
+  zoom.punch *= Math.max(0, 1 - dt * 2.6); if (Math.abs(zoom.punch) < 0.002) zoom.punch = 0;
+}
+const zoomNow = () => Math.max(0.5, zoom.cur * (1 + zoom.punch));
+function applyZoom2d() { if (!state.baseScale) return; const sc = state.baseScale * zoomNow(); state.scale = sc; state.vw = state.cw / sc; state.vh = state.ch / sc; }
+function renderZoomUi() { const el = $("zoomCtl"); if (!el) return; el.hidden = !state.started || !$("classic").hidden; const pct = $("zoomPct"); if (pct) pct.textContent = Math.round(zoom.target * 100) + "%";
+  $("zoomOut").disabled = zoom.target <= zoomMin() + 0.001; $("zoomIn").disabled = zoom.target >= zoom.MAX - 0.001; }
 function updateCamera() {
   const c = state.cam, o = occlusion();
   c.x = axisCam(state.vw, W, o.left, state.px);
@@ -1379,6 +1407,7 @@ function update(dt) {
   if (pad.on) updatePadBar();
   s.particles = s.particles.filter(p => (p.life -= dt) > 0);
   s.confetti = s.confetti.filter(c => { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 260 * dt; c.r += c.vr * dt; return (c.life -= dt) > 0; });
+  zoomUpdate(dt); applyZoom2d();
   updateCamera();
   updatePrompt();
 }
@@ -1722,7 +1751,7 @@ function panel(kicker, title, body, opts = {}) {
 }
 function openLandmark(l) {
   const before = OBJECTIVES.filter(objDone).length, doorBefore = doorOpen(state.room);
-  state.visited.add(l.id); renderObjectives(); l.open(); save();
+  state.visited.add(l.id); renderObjectives(); zoomPunch(0.07); l.open(); save();
   sfx("open"); if (OBJECTIVES.filter(objDone).length > before) setTimeout(() => sfx("objective"), 200);
   if (!doorBefore && doorOpen(state.room)) state.doorJustOpened = true;
   if (OBJECTIVES.filter(o => o.lm.some(id => state.visited.has(id))).length >= 3) unlock("curious");
@@ -1781,6 +1810,7 @@ function openFinale(res, again = false) {
 const hasFinale = () => state.celebrated || !!LS.get(FINALE_KEY); // finished now, or on an earlier visit
 function renderFinaleBtn() { const b = $("finaleBtn"); if (b) b.hidden = !hasFinale(); }
 function celebrate() {
+  zoomPunch(-0.12);
   state.celebrated = true; save(); sfx("fanfare"); unlock("completionist");
   const res = runFinish();
   if (!reduceMotion) {
@@ -1819,6 +1849,7 @@ function buildClassic() {
   </div>`;
 }
 function showClassic() {
+  setTimeout(renderZoomUi, 0);
   setTimeout(() => { if (typeof refreshSocial === "function") { refreshSocial(); loadNotes(); } }, 0);
   if (typeof inFs === "function" && inFs()) exitFullscreen();
   if (audio.ctx && audio.ctx.state === "running") audio.ctx.suspend().catch(() => {});
@@ -1829,7 +1860,7 @@ function showClassic() {
   $("classic").hidden = false; state.paused = true;
   if (state.started) $("backToGame").focus();
   $("autoTourBtn").addEventListener("click", () => { $("classic").hidden = true; if (state.started) { state.paused = false; audio.ctx?.resume().catch(() => {}); } runAutopilot(); });
-  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; if (!state.started) start(); else { state.paused = !$("panelWrap").hidden; checkRotate(); audio.ctx?.resume().catch(() => {}); } });
+  $("backToGame").addEventListener("click", () => { $("classic").hidden = true; setTimeout(renderZoomUi, 0); if (!state.started) start(); else { state.paused = !$("panelWrap").hidden; checkRotate(); audio.ctx?.resume().catch(() => {}); } });
 }
 $("classic").addEventListener("click", e => {
   const c = e.target.closest("[data-copy]"); if (!c) return;
@@ -1842,7 +1873,7 @@ $("introClassic").addEventListener("click", showClassic);
 function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
   enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false; socialStart();
-  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets(); renderFinaleBtn();
+  audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets(); renderFinaleBtn(); renderZoomUi();
   if (LS.get(V3_KEY) === "1" && !v3.on) setView3d(true, false);
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
@@ -1856,6 +1887,7 @@ addEventListener("keydown", e => {
   if (pad.on && k.startsWith("arrow") && padContext() !== "room") { e.preventDefault(); spatialNav(k.slice(5)); return; }
   if (k === "m" && !e.metaKey && !e.ctrlKey && !typed.endsWith("aweso")) { audioInit(); setMuted(!audio.muted); return; }
   if (k === "p" && !e.metaKey && !e.ctrlKey && state.started && !state.paused && $("classic").hidden) { takePhoto(); return; }
+  if ((k === "=" || k === "+" || k === "-" || k === "_" || k === "0") && !e.metaKey && !e.ctrlKey && state.started && !state.paused && $("classic").hidden && $("panelWrap").hidden && !/INPUT|TEXTAREA/.test(document.activeElement?.tagName || "")) { e.preventDefault(); if (k === "0") setZoom(1); else zoomBy(k === "-" || k === "_" ? 1 / 1.25 : 1.25); return; }
   if (k === "escape") { if (!$("panelWrap").hidden) closePanel(); else if (pad.on && !$("classic").hidden) $("backToGame")?.click(); return; }
   if (!state.started) { if (k === "enter" && !$("introWrap").hidden && document.activeElement === document.body) start(); return; }
   if (state.paused) return;
@@ -1895,6 +1927,22 @@ const touchUp = e => {
   if (!wasDrag && e.type === "pointerup" && state.started && !state.paused) canvasTap(stick.x0, stick.y0); // a quick tap acts like before
 };
 canvas.addEventListener("pointerup", touchUp); canvas.addEventListener("pointercancel", touchUp);
+canvas.addEventListener("wheel", e => {
+  if (!state.started || state.paused || !$("panelWrap").hidden) return;
+  e.preventDefault(); const d = e.deltaMode === 1 ? e.deltaY * 16 : e.deltaY; zoomBy(Math.exp(-d * (e.ctrlKey ? 0.01 : 0.0015)));
+}, { passive: false });
+// two-finger pinch on touch screens (the first finger's joystick hands over to the pinch)
+const pinch = { pts: new Map(), d0: 0, z0: 1 };
+canvas.addEventListener("pointerdown", e => {
+  if (e.pointerType !== "touch") return; pinch.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch.pts.size === 2) { const [a, b] = [...pinch.pts.values()]; pinch.d0 = Math.hypot(a[0] - b[0], a[1] - b[1]); pinch.z0 = zoom.target; if (stick.id !== null) { stickEnd(); stick.id = null; } pinch.on = true; e.stopImmediatePropagation(); }
+}, true);
+canvas.addEventListener("pointermove", e => {
+  if (!pinch.pts.has(e.pointerId)) return; pinch.pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pinch.on && pinch.pts.size >= 2 && pinch.d0 > 0) { const [a, b] = [...pinch.pts.values()]; setZoom(pinch.z0 * Math.hypot(a[0] - b[0], a[1] - b[1]) / pinch.d0, true); e.stopImmediatePropagation(); }
+}, true);
+const pinchUp = e => { if (!pinch.pts.delete(e.pointerId)) return; if (pinch.on) { e.stopImmediatePropagation(); if (!pinch.pts.size) pinch.on = false; } };
+canvas.addEventListener("pointerup", pinchUp, true); canvas.addEventListener("pointercancel", pinchUp, true);
 canvas.addEventListener("contextmenu", e => { if (TOUCH.matches) e.preventDefault(); });
 function canvasTap(clientX, clientY) {
   const r = canvas.getBoundingClientRect();
@@ -3594,6 +3642,7 @@ const KEY_LABEL = { welcome: "welcome sign", reader: "door reader", desk: "desk"
 const doorOpen = i => !ROOMS[i].key || state.visited.has(ROOMS[i].key);
 const reachable = i => ROOMS.slice(0, i).every((_, k) => doorOpen(k));
 function enterRoom(i, side, quiet) {
+  if (!quiet && state.started && side) zoomPunch(0.22); // walking through a door, not the first load
   if (state.room !== i) stopWorldDemos();
   state.room = i; landmarks.length = 0; landmarks.push(...ALL_LM.filter(l => l.room === ROOMS[i].id));
   buildSolids(); walkGrid = null;
@@ -4646,7 +4695,7 @@ async function db(path, { method = "GET", body, prefer } = {}) {
   return r.status === 204 || r.headers.get("content-length") === "0" ? null : r.json().catch(() => null);
 }
 const social = { likes: null, visits: null, me: null, notes: [], top: [], online: true };
-const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
+const LS = { get: k => { try { return localStorage.getItem(k); } catch { return null; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} }, del: k => { try { localStorage.removeItem(k); } catch {} } };
 const NOTE_COLS = ["#ffe14d", "#ff9fd2", "#9ff4ff", "#b9f7a8", "#d7c4ff", "#ffc48a"];
 const BAD = /\b(fuck|shit|bitch|cunt|nigg|fag|rape|porn|sex)\w*/i; // a light filter; you still approve every note
 function renderSocial() {
@@ -4658,6 +4707,8 @@ async function refreshSocial() {
   try { const rows = await db("counters?select=key,value"); rows.forEach(r => { if (r.key === "likes") social.likes = +r.value; if (r.key === "visits") social.visits = +r.value; }); social.online = true; }
   catch { social.online = false; }
   const me = LS.get("rks-visitor-no"); if (me) social.me = +me;
+  if (social.online && social.visits != null && social.me > social.visits) { LS.del("rks-visitor-no"); social.me = null; } // the counts were reset: count this visit again
+  if (social.online && social.likes === 0 && LS.get("rks-liked") === "1") LS.del("rks-liked"); // likes were reset: let this visitor like again
   renderSocial();
 }
 async function countVisit() { // once per browser
@@ -5010,8 +5061,11 @@ function render3d(t) {
   if (v3.built !== state.room || v3.builtDoor !== doorOpen(state.room) || v3.builtSky !== skyPhase()) { v3Build(state.room); v3.builtDoor = doorOpen(state.room); v3.builtSky = skyPhase(); v3Resize(); }
   const D = v3.dyn;
   // camera: an isometric view from the front-right; small screens follow the player
-  if (v3.small) { const px = X3(state.px), pz = Z3(state.py); v3.follow.x += (px * 0.85 - v3.follow.x) * 0.12; v3.follow.z += (pz * 0.6 - v3.follow.z) * 0.12;
-    v3.cam.position.set(v3.follow.x + 10, 11, v3.follow.z + 13); v3.cam.lookAt(v3.follow.x, 0.8, v3.follow.z); }
+  const zf = Math.max(0, Math.min(1, (zoomNow() - 1) / 0.8)), px = X3(state.px), pz = Z3(state.py);
+  const fx = v3.small ? px * 0.85 : (px - 0.6) * zf, fz = v3.small ? pz * 0.6 : (pz - 0.2) * zf;
+  v3.follow.x += (fx - v3.follow.x) * 0.12; v3.follow.z += (fz - v3.follow.z) * 0.12;
+  v3.cam.position.set(10.6 + v3.follow.x, 11, 13.2 + v3.follow.z); v3.cam.lookAt(0.6 + v3.follow.x, 0.8, 0.2 + v3.follow.z);
+  if (Math.abs(v3.cam.zoom - zoomNow()) > 1e-4) { v3.cam.zoom = zoomNow(); v3.cam.updateProjectionMatrix(); }
   // characters
   v3PlaceChar(D.player, state.px, state.py, state.face, state.walk, state.moving);
   D.player.visible = true;
@@ -5093,10 +5147,13 @@ const v3Active = () => v3.on && v3.ready && !lights.on && !farm.on && !sw.on && 
 let v3Was = false;
 function drawFrame(t) {
   const a = v3Active();
-  if (a !== v3Was) { v3Was = a; canvas.style.opacity = a ? "0" : ""; $("game3d").hidden = !a; $("game3dLbl").hidden = !a; }
+  if (a !== v3Was) { v3Was = a; setZoom(zoom.target); canvas.style.opacity = a ? "0" : ""; $("game3d").hidden = !a; $("game3dLbl").hidden = !a; }
   if (a) { try { render3d(t); return; } catch (e) { console.warn("3D render failed, back to 2D", e); v3.ready = false; setView3d(false, false); } }
   render(t);
 }
+$("zoomIn").addEventListener("click", () => { zoomBy(1.25); canvas.focus?.({ preventScroll: true }); });
+$("zoomOut").addEventListener("click", () => { zoomBy(1 / 1.25); canvas.focus?.({ preventScroll: true }); });
+$("zoomPct").addEventListener("click", () => { setZoom(1); canvas.focus?.({ preventScroll: true }); });
 $("v3Btn").addEventListener("click", () => { setView3d(!v3.on); canvas.focus && canvas.focus({ preventScroll: true }); });
 </script>
 

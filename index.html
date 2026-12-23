@@ -493,12 +493,17 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 /* Rooms, guide, cassettes, landing page */
 #fade { position: absolute; inset: 0; background: #05030f; opacity: 0; pointer-events: none; transition: opacity .28s; z-index: 15; }
 #fade.on { opacity: 1; }
-#fade.wipe { opacity: 1; transition: transform .3s cubic-bezier(.65,0,.35,1); box-shadow: 0 0 28px 6px rgba(255,62,165,0.55); }
+#fade.wipe { opacity: 1; transition: transform .24s cubic-bezier(.65,0,.35,1); box-shadow: 0 0 28px 6px rgba(255,62,165,0.55); }
 #fade.wipe.rtl { border-left: 3px solid #22e6ff; border-right: 3px solid #ff3ea5; }
 #fade.wipe.ltr { border-right: 3px solid #22e6ff; border-left: 3px solid #ff3ea5; }
 #fade.wipe.pre { transition: none; } #fade.wipe.rtl.pre { transform: translateX(105%); } #fade.wipe.ltr.pre { transform: translateX(-105%); }
 #fade.wipe.in { transform: none; }
 #fade.wipe.out { transition-duration: .28s; } #fade.wipe.rtl.out { transform: translateX(-105%); } #fade.wipe.ltr.out { transform: translateX(105%); }
+/* 3D: twice as wide and slanted to the room's angle, so the slanted edges still clear the screen */
+#fade.wipe.iso { left: -50%; right: -50%; --sk: 0deg; }
+#fade.wipe.iso.in { transform: skewX(var(--sk)); }
+#fade.wipe.iso.rtl.pre { transform: translateX(95%) skewX(var(--sk)); } #fade.wipe.iso.ltr.pre { transform: translateX(-95%) skewX(var(--sk)); }
+#fade.wipe.iso.rtl.out { transform: translateX(-95%) skewX(var(--sk)); } #fade.wipe.iso.ltr.out { transform: translateX(95%) skewX(var(--sk)); }
 #roomCard { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; z-index: 16; }
 #roomCard small { display: block; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
 #roomCard b { display: block; font-family: var(--font-neon); font-weight: 400; font-size: clamp(34px, 7vw, 56px); color: #fff; white-space: nowrap; text-shadow: 0 0 10px var(--c), 0 0 28px var(--c), 0 0 60px var(--c); }
@@ -2041,7 +2046,7 @@ function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
   enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false; socialStart();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets(); renderFinaleBtn(); renderZoomUi();
-  if ((LS.get(V3_KEY) === "1" || (LS.get(V3_KEY) !== "0" && !navigator.webdriver)) && !v3.on) setView3d(true, false, true); // 3D by default; automated test browsers start in 2D
+  if ((LS.get(V3_KEY) === "1" || (LS.get(V3_KEY) !== "0" && !navigator.webdriver && v3DesktopDefault())) && !v3.on) setView3d(true, false, true); // 3D by default on desktop, 2D on phones; a visitor's own choice wins; automated test browsers start in 2D
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
 $("startBtn").addEventListener("click", start);
@@ -3833,10 +3838,14 @@ function travel(i, side, cb) {
   state.transit = true; state.keys.clear(); state.stick = null; sfx("open");
   const f = $("fade"), dir = side === "left" ? "rtl" : "ltr"; // walking right: the new room sweeps in from the right
   if (reduceMotion) f.classList.add("on");
-  else { f.className = `wipe ${dir} pre`; void f.offsetWidth; f.classList.remove("pre"); f.classList.add("in"); }
+  else { let iso = ""; // in 3D the wipe leans with the room's depth lines, like a wall sliding through the diorama
+    if (typeof v3Active === "function" && v3Active() && v3.cam) { const a = v3Project(480, 260, 0), b = v3Project(480, 520, 0), dx = b.x - a.x, dy = b.y - a.y;
+      if (Math.abs(dy) > 1) { f.style.setProperty("--sk", (Math.atan(dx / dy) * 180 / Math.PI).toFixed(1) + "deg"); iso = " iso"; } }
+    f.className = `wipe ${dir}${iso} pre`; void f.offsetWidth; f.classList.remove("pre"); f.classList.add("in"); }
   setTimeout(() => {
     enterRoom(i, side);
-    if (reduceMotion) f.classList.remove("on"); else { f.classList.remove("in"); f.classList.add("out"); setTimeout(() => { f.className = ""; }, 300); }
+    if (reduceMotion) f.classList.remove("on"); else { f.classList.remove("in"); f.classList.add("out");
+      setTimeout(() => { f.style.transition = "none"; f.className = ""; void f.offsetWidth; f.style.transition = ""; }, 320); } // reset off-screen without fading, so the cover never flashes back
     setTimeout(() => { state.transit = false; cb && cb(); }, reduceMotion ? 0 : 220);
   }, reduceMotion ? 40 : 300);
 }
@@ -5257,12 +5266,12 @@ function v3Dog() { const g = new v3.T.Group(), f = 0xe8a85a; v3Box(0.5, 0.24, 0.
 function v3Resize() {
   const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, COMPACT.matches ? 1.5 : 2);
   v3.r.setPixelRatio(dpr); v3.r.setSize(r.width, r.height, false);
-  const asp = r.width / Math.max(1, r.height), small = r.width < 520 && r.height > r.width; // portrait phones zoom in and follow
+  const asp = r.width / Math.max(1, r.height), small = (r.width < 520 && r.height > r.width) || r.height < 500; // phones zoom in and follow
   const c = v3.cam; c.position.set(10.6, 11, 13.2); c.lookAt(0.6, 0.8, 0.2); c.updateMatrixWorld();
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const v = new v3.T.Vector3();
   for (const X of [-7.6, 7.6]) for (const Y of [-0.2, 3.7]) for (const Z of [-4.2, 4.1]) { v.set(X, Y, Z).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
   const top = r.height < 500 ? 0.1 : 0.06; // room for the top bar
-  if (small) { const h = 4.2; c.left = -h * asp; c.right = h * asp; c.top = h; c.bottom = -h; }
+  if (small) { const h = r.height < 500 ? 3.3 : 4.2; c.left = -h * asp; c.right = h * asp; c.top = h; c.bottom = -h; }
   else { const h = Math.max((y1 - y0) / 2 * (1 + top + 0.03), (x1 - x0) / 2 * 1.03 / asp), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + h * top * 0.9;
     c.left = cx - h * asp; c.right = cx + h * asp; c.top = cy + h; c.bottom = cy - h; }
   c.updateProjectionMatrix(); v3.small = small;
@@ -5323,6 +5332,14 @@ function v3Labels(t) {
     const hgt = { desk: 1.8, machine: 2.1, sign: 1.8, shrine: 1.8, guestbook: 2.0, mail: 1.5, rack: 1.2, reader: 1.6, figshelf: 1.9, whiteboard: 1.9 }[l.kind] || 1.3;
     const p = v3Project(l.x + l.w / 2, l.y + l.h / 2, hgt); pillAt(L(l), p.x, p.y, near ? "#ff3ea5" : hov ? "#ffe14d" : seen ? "#22e6ff" : "#a46bff", l.prop ? null : seen ? "✓" : "!");
   }
+  // the career hallway: the milestone you're at opens into a card, as in 2D
+  if (ROOMS[state.room].id === "hall") { const act = hallActive(); if (act >= 0) { hallSeen.add(act); const m = HALL[act], cw = Math.min(320, w - 32);
+    g.font = "13px 'Atkinson Hyperlegible', sans-serif"; const words = m.text.split(" "), lines = [""]; words.forEach(wd => { const tl = (lines[lines.length - 1] + " " + wd).trim(); if (g.measureText(tl).width > cw - 24) lines.push(wd); else lines[lines.length - 1] = tl; });
+    const ch = 52 + lines.length * 17, q = v3Project(m.x, 284, 2.4), cx = Math.max(16, Math.min(w - 16 - cw, q.x - cw / 2)), cy = Math.max(70, q.y - ch - 10);
+    g.fillStyle = "rgba(10,8,30,0.96)"; g.beginPath(); g.roundRect(cx, cy, cw, ch, 10); g.fill(); g.strokeStyle = "#22e6ff"; g.lineWidth = 1.5; g.stroke();
+    g.textAlign = "left"; g.textBaseline = "alphabetic"; g.fillStyle = "#22e6ff"; g.font = "700 11px 'Atkinson Hyperlegible', sans-serif"; g.fillText(m.year.toUpperCase() + `  ·  ${act + 1} of ${HALL.length}`, cx + 12, cy + 20);
+    g.fillStyle = "#fff"; g.font = "700 15px 'Atkinson Hyperlegible', sans-serif"; g.fillText(m.title, cx + 12, cy + 38);
+    g.fillStyle = "#cfc8ff"; g.font = "13px 'Atkinson Hyperlegible', sans-serif"; lines.forEach((ln, k) => g.fillText(ln, cx + 12, cy + 56 + k * 17)); } }
   // doors
   if (state.room > 0) { const p = v3Project(40, DOOR.y + DOOR.h / 2, 2.0); pillAt("← " + ROOMS[state.room - 1].name, p.x + 30, p.y, "#22e6ff"); }
   if (state.room < ARCADE) { const open = doorOpen(state.room), p = v3Project(W - 30, DOOR.y + DOOR.h / 2, 2.1); pillAt(open ? ROOMS[state.room + 1].name + " →" : "Locked · " + ROOMS[state.room + 1].name, p.x - 30, p.y, open ? "#22e6ff" : "#ff4d6d"); }
@@ -5353,6 +5370,7 @@ async function setView3d(on, save = true, quiet = false) {
   if (on) { v3.built = -1; v3Resize(); }
 }
 addEventListener("resize", () => { if (v3.on && v3.ready) v3Resize(); });
+const v3DesktopDefault = () => matchMedia("(pointer: fine)").matches && Math.min(innerWidth, innerHeight) >= 600; // a mouse and a laptop-sized screen
 const v3Portrait = () => innerWidth < 520 && innerHeight > innerWidth; // narrow portrait phones keep the 2D view (too small for the 3D room)
 const v3Active = () => v3.on && v3.ready && !lights.on && !farm.on && !sw.on && !eggs.dev && !v3Portrait();
 let v3Was = false;

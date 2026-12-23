@@ -174,6 +174,7 @@ kbd { font-family: var(--font-display); background: rgba(34,230,255,0.1); color:
 .email-row code { font-family: var(--font-body); font-size: 18px; font-weight: 700; color: var(--cyan); text-shadow: var(--glow-cyan); user-select: all; overflow-wrap: anywhere; flex: 1 1 200px; min-width: 0; }
 
 .next-row { display: flex; justify-content: space-between; align-items: center; flex-wrap: wrap; gap: 8px; border-top: 1px solid var(--line); padding-top: 14px; }
+.card:not(.pc-mode) .next-row { position: sticky; bottom: 0; z-index: 3; margin: 0 -22px -22px; padding: 12px 22px 16px; background: linear-gradient(0deg, rgba(9,9,28,0.99) 75%, rgba(9,9,28,0.85)); } /* always on screen, however far the panel scrolls */
 .next-row span { color: var(--muted); font-size: 14px; }
 
 /* Intro */
@@ -492,6 +493,12 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 /* Rooms, guide, cassettes, landing page */
 #fade { position: absolute; inset: 0; background: #05030f; opacity: 0; pointer-events: none; transition: opacity .28s; z-index: 15; }
 #fade.on { opacity: 1; }
+#fade.wipe { opacity: 1; transition: transform .3s cubic-bezier(.65,0,.35,1); box-shadow: 0 0 28px 6px rgba(255,62,165,0.55); }
+#fade.wipe.rtl { border-left: 3px solid #22e6ff; border-right: 3px solid #ff3ea5; }
+#fade.wipe.ltr { border-right: 3px solid #22e6ff; border-left: 3px solid #ff3ea5; }
+#fade.wipe.pre { transition: none; } #fade.wipe.rtl.pre { transform: translateX(105%); } #fade.wipe.ltr.pre { transform: translateX(-105%); }
+#fade.wipe.in { transform: none; }
+#fade.wipe.out { transition-duration: .28s; } #fade.wipe.rtl.out { transform: translateX(-105%); } #fade.wipe.ltr.out { transform: translateX(105%); }
 #roomCard { position: absolute; left: 50%; top: 30%; transform: translate(-50%, -50%); text-align: center; pointer-events: none; opacity: 0; z-index: 16; }
 #roomCard small { display: block; font-size: 13px; letter-spacing: 3px; text-transform: uppercase; color: var(--muted); }
 #roomCard b { display: block; font-family: var(--font-neon); font-weight: 400; font-size: clamp(34px, 7vw, 56px); color: #fff; white-space: nowrap; text-shadow: 0 0 10px var(--c), 0 0 28px var(--c), 0 0 60px var(--c); }
@@ -621,7 +628,7 @@ canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-cal
   .card:not(.pc-mode) .card-body { padding: 6px 16px 10px; gap: 10px; font-size: 14px; }
   .card-body .lede { font-size: 15px; }
   .shot-img, .shot { max-height: 46vh; object-fit: cover; width: 100%; }
-  .next-row { position: sticky; bottom: -10px; z-index: 3; margin: 0 -16px -10px; padding: 8px 16px 10px; background: linear-gradient(0deg, rgba(9,9,28,0.99) 70%, rgba(9,9,28,0.8)); }
+  .card:not(.pc-mode) .next-row { position: sticky; bottom: 0; z-index: 3; margin: 0 -16px -10px; padding: 8px 16px 10px; background: linear-gradient(0deg, rgba(9,9,28,0.99) 70%, rgba(9,9,28,0.8)); }
   .about-tabs { top: 44px; }
   #achToast { width: min(250px, 40vw); padding: 6px 10px; gap: 8px; grid-template-columns: 30px 1fr; top: calc(6px + env(safe-area-inset-top, 0px)); }
   #achToast .ach-icon, #achToast > div:first-child { width: 30px; height: 30px; }
@@ -1271,7 +1278,12 @@ function cineUpdate(dt) {
   cine.ox += ((f.x - state.px) * cine.w - cine.ox) * k; cine.oy += ((f.y - state.py) * cine.w - cine.oy) * k; // an offset from the player, so walking never lags
   if (cine.t >= K[K.length - 1].t && Math.hypot(cine.ox, cine.oy) < 0.5) cineStop();
 }
-const camLook = () => ({ x: state.px + cine.ox, y: state.py + cine.oy });
+const lead = { x: 0, y: 0 };
+function leadUpdate(dt) { // when zoomed in, look a little ahead of where you're walking
+  const zf = Math.max(0, Math.min(1, (zoomNow() - 1.05) / 0.6)), d = [[0, -1], [0, 1], [1, 0], [-1, 0]][state.face] || [0, 0], on = state.moving && !reduceMotion && !cine.on;
+  const tx = on ? d[0] * 46 * zf : 0, ty = on ? d[1] * 30 * zf : 0, k = Math.min(1, dt * 2.2); lead.x += (tx - lead.x) * k; lead.y += (ty - lead.y) * k;
+}
+const camLook = () => ({ x: state.px + cine.ox + lead.x, y: state.py + cine.oy + lead.y });
 function applyZoom2d() { if (!state.baseScale) return; const sc = state.baseScale * zoomNow(); state.scale = sc; state.vw = state.cw / sc; state.vh = state.ch / sc; }
 function renderZoomUi() { const el = $("zoomCtl"); if (!el) return; el.hidden = !state.started || !$("classic").hidden; const pct = $("zoomPct"); if (pct) pct.textContent = Math.round(zoom.target * 100) + "%";
   $("zoomOut").disabled = zoom.target <= zoomMin() + 0.001; $("zoomIn").disabled = zoom.target >= zoom.MAX - 0.001; }
@@ -1374,6 +1386,14 @@ function setDestination(p, l) {
   s.path = path; s.target = path[path.length - 1]; s.pendingOpen = l || null;
 }
 
+const dust = [], feel = { wasMoving: false, squash: 0, blinkT: 2.5, blink: 0, idle: 0 };
+function feelUpdate(dt) {
+  if (feel.wasMoving && !state.moving && !reduceMotion) feel.squash = 0.18; // a little squash when you stop
+  feel.wasMoving = state.moving; feel.squash = Math.max(0, feel.squash - dt); feel.idle = state.moving ? 0 : feel.idle + dt;
+  if ((feel.blinkT -= dt) <= 0) { feel.blink = 0.12; feel.blinkT = 2.5 + Math.random() * 3; } feel.blink = Math.max(0, feel.blink - dt);
+  for (const d of dust) { d.x += d.vx * dt; d.y += d.vy * dt; d.vy *= 0.9; d.life -= dt; } for (let i = dust.length - 1; i >= 0; i--) if (dust[i].life <= 0) dust.splice(i, 1);
+}
+function drawDust() { for (const d of dust) { const k = d.life / d.max; ctx.globalAlpha = k * 0.45; ctx.fillStyle = "#d8c8f0"; ctx.beginPath(); ctx.arc(d.x, d.y, 1.5 + (1 - k) * 3, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
 function update(dt) {
   const s = state;
   s.moving = false;
@@ -1408,9 +1428,8 @@ function update(dt) {
       const moved = Math.hypot(s.px - ox, s.py - oy);
       if (moved > 0.1) {
         s.moving = true; s.walk += dt * 10;
-        if ((audio.stepT += dt) > 0.3) { audio.stepT = 0; sfx("step"); }
+        if ((audio.stepT += dt) > 0.3) { audio.stepT = 0; sfx("step"); if (!reduceMotion) for (let k = 0; k < 3; k++) dust.push({ x: s.px + (k - 1) * 4 + (Math.random() - 0.5) * 3, y: s.py + 1, vx: (k - 1) * 10 - dx * 0.0 , vy: -6 - Math.random() * 6, life: 0.45, max: 0.45 }); } // a puff of dust on each step
         if (Math.abs(dx) > Math.abs(dy)) s.face = dx > 0 ? 2 : 3; else s.face = dy > 0 ? 1 : 0;
-        if (Math.random() < 0.25) s.particles.push({ x: s.px + (Math.random() * 10 - 5), y: s.py, life: 0.5 });
       }
       if (s.target) { s.stuck = moved < Math.min(sp, 190 * dt) * 0.3 ? s.stuck + dt : 0; if (s.stuck > 0.5) { s.target = null; s.path = []; } }
       backroomCheck(dt, dy, moved);
@@ -1435,7 +1454,7 @@ function update(dt) {
   if (pad.on) updatePadBar();
   s.particles = s.particles.filter(p => (p.life -= dt) > 0);
   s.confetti = s.confetti.filter(c => { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 260 * dt; c.r += c.vr * dt; return (c.life -= dt) > 0; });
-  zoomUpdate(dt); applyZoom2d();
+  zoomUpdate(dt); feelUpdate(dt); leadUpdate(dt); applyZoom2d();
   updateCamera();
   updatePrompt();
 }
@@ -1542,6 +1561,7 @@ function drawLighting(t) { // live: small glows that move (you, Orbi, the hallwa
   const pool = (x, y, r, c, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(c, a)); g.addColorStop(1, hexA(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
   if (state.started) { pool(state.px, state.py - 6, 60, "#ffe9d0", 0.07); pool(orbi.x, orbi.y + 30, 46, "#7ff0ff", 0.09); }
   if (ROOMS[state.room].id === "hall") { const i = hallActive(); if (i >= 0) pool(HALL[i].x, 300, 120, "#ffd9a0", 0.16); }
+  const dk = ROOMS[state.room].id === "about" && landmarks.find(l => l.id === "desk"); if (dk && !reduceMotion) { const fl = 0.05 + 0.04 * Math.max(0, Math.sin(t * 7.3) * Math.sin(t * 2.1)); pool(dk.x + dk.w / 2, dk.y + 10, 80, "#7ff0ff", fl); } // the monitors flicker a touch
   ctx.restore();
 }
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
@@ -1765,23 +1785,29 @@ function drawPlayer() {
 }
 function drawRitik() {
   const { px: x, py: y, face, walk, moving } = state;
-  const sw = moving ? Math.sin(walk) * 3 : 0, bob = moving ? Math.abs(Math.sin(walk)) * 1.5 : 0;
+  const sw = moving ? Math.sin(walk) * 3 : 0, bob = moving ? Math.abs(Math.sin(walk)) * 1.5 : (reduceMotion ? 0 : Math.sin(feel.idle * 2.2) * 0.5);
   underglow(x, y, 22, GLOW.cyan, 0.45);
+  const sq = feel.squash / 0.18, sx = 1 + sq * 0.08, sy = 1 - sq * 0.09; // squash and stretch around the feet
+  ctx.save(); ctx.translate(x, y); ctx.scale(sx, sy); if (moving && (face === 2 || face === 3) && !reduceMotion) ctx.transform(1, 0, face === 2 ? -0.06 : 0.06, 1, 0, 0); ctx.translate(-x, -y); // lean into the walk
+  try { drawRitikBody(x, y, face, walk, moving, sw, bob); } finally { ctx.restore(); }
+  if (crowned) drawCrown(x, y - 24 - bob - 14);
+  if (state.carry) drawCarried(x, y - 24 - bob - 28);
+}
+function drawRitikBody(x, y, face, walk, moving, sw, bob) {
   rect(x - 7, y - 10 + sw * 0.5, 5, 10 - sw * 0.5, "#1c1a3e"); rect(x + 2, y - 10 - sw * 0.5, 5, 10 + sw * 0.5, "#1c1a3e");
   glow("#22e6ff", 4, () => { rect(x - 7, y - 2, 5, 2, "#22e6ff"); rect(x + 2, y - 2, 5, 2, "#22e6ff"); });
   const by = y - 24 - bob;
   rect(x - 9, by, 18, 15, "#1f1b4a"); glow("#22e6ff", 8, () => { rect(x - 9, by + 4, 18, 2, "#22e6ff"); rect(x - 1, by, 2, 15, "#22e6ff"); });
-  rect(x - 12, by + 2, 3, 9, "#d9a184"); rect(x + 9, by + 2, 3, 9, "#d9a184");
+  const arm = moving ? Math.sin(walk) * 2.5 : 0; rect(x - 12, by + 2 + arm, 3, 9, "#d9a184"); rect(x + 9, by + 2 - arm, 3, 9, "#d9a184"); // arms swing opposite the legs
   const hy = by - 14;
   rect(x - 8, hy, 16, 14, "#d9a184");
   rect(x - 9, hy - 3, 18, 6, "#1a1230");
   if (face !== 0) {
     const ex = face === 2 ? 2 : face === 3 ? -2 : 0;
-    rect(x - 4 + ex, hy + 6, 2, 3, "#07081a"); rect(x + 2 + ex, hy + 6, 2, 3, "#07081a");
+    const eh = feel.blink > 0 ? 1 : 3, ey = feel.blink > 0 ? hy + 8 : hy + 6; // blink now and then
+    rect(x - 4 + ex, ey, 2, eh, "#07081a"); rect(x + 2 + ex, ey, 2, eh, "#07081a");
   } else rect(x - 8, hy, 16, 8, "#1a1230");
   glow("#ff3ea5", 10, () => { rect(x - 11, hy + 3, 3, 7, "#ff3ea5"); rect(x + 8, hy + 3, 3, 7, "#ff3ea5"); rect(x - 9, hy - 5, 18, 2, "#ff3ea5"); });
-  if (crowned) drawCrown(x, hy);
-  if (state.carry) drawCarried(x, hy - 14);
 }
 
 function render(t) {
@@ -1801,7 +1827,7 @@ function render(t) {
     else glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
   if (ROOMS[state.room].id === "skills") items.push({ y: vac.y, d: () => drawVacuum(t) });
   if (!lights.on && !sw.on) drawLighting(t); // light the floor first, so objects and characters keep their own colours
-  drawContactShadows(); if (!lights.on && !sw.on) drawReach(t);
+  drawContactShadows(); if (!lights.on && !sw.on) drawReach(t); drawDust();
   items.sort((a, b) => a.y - b.y).forEach(i => i.d());
   drawAmbient(t); drawNodes(t);
   if (s.target && s.path.length) {
@@ -3805,9 +3831,12 @@ function enterRoom(i, side, quiet) {
 function travel(i, side, cb) {
   if (state.transit || i < 0 || i > ARCADE) return;
   state.transit = true; state.keys.clear(); state.stick = null; sfx("open");
-  $("fade").classList.add("on");
+  const f = $("fade"), dir = side === "left" ? "rtl" : "ltr"; // walking right: the new room sweeps in from the right
+  if (reduceMotion) f.classList.add("on");
+  else { f.className = `wipe ${dir} pre`; void f.offsetWidth; f.classList.remove("pre"); f.classList.add("in"); }
   setTimeout(() => {
-    enterRoom(i, side); $("fade").classList.remove("on");
+    enterRoom(i, side);
+    if (reduceMotion) f.classList.remove("on"); else { f.classList.remove("in"); f.classList.add("out"); setTimeout(() => { f.className = ""; }, 300); }
     setTimeout(() => { state.transit = false; cb && cb(); }, reduceMotion ? 0 : 220);
   }, reduceMotion ? 40 : 300);
 }
@@ -4270,6 +4299,13 @@ const RAIN = Math.random() < 0.35;
 // dust drifting through the light
 function drawAmbient(t) {
   if (lights.on) return;
+  if (!sw.on && ROOMS[state.room].id !== "hall") { const ph = skyPhase(), c = ph === "day" ? "255,236,200" : ph === "dusk" ? "255,176,138" : "160,175,255", a = ph === "day" ? 0.07 : 0.045;
+    ctx.save(); ctx.globalCompositeOperation = "lighter";
+    for (const wx of [270, 700]) { const g = ctx.createLinearGradient(0, 84, 0, 300); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.moveTo(wx, 84); ctx.lineTo(wx + 100, 84); ctx.lineTo(wx + 150, 300); ctx.lineTo(wx + 40, 300); ctx.closePath(); ctx.fill();
+      if (!reduceMotion) for (let i = 0; i < 9; i++) { const u = ((t * 0.04 + i * 0.113) % 1), dy = 90 + u * 200, dx = wx + 8 + (i * 37) % 90 + u * 55 + Math.sin(t * 0.8 + i) * 4; // dust drifting in the light
+        ctx.globalAlpha = Math.sin(u * Math.PI) * 0.7; rect(dx, dy, 1.5, 1.5, `rgb(${c})`); } ctx.globalAlpha = 1; }
+    ctx.restore(); }
   for (let i = 0; i < 26; i++) {
     const x = (i * 137 + (reduceMotion ? 0 : t * (6 + i % 4))) % (W - 60) + 30, y = WALL + 20 + ((i * 89 + (reduceMotion ? 0 : Math.sin(t * 0.4 + i) * 18)) % (H - WALL - 60));
     ctx.globalAlpha = 0.12 + 0.12 * Math.sin(t * 1.5 + i); rect(x, y, 2, 2, i % 3 ? "#bff7ff" : "#ff9fd2");

@@ -64,7 +64,7 @@ body { background: radial-gradient(120% 90% at 50% 0%, var(--night-2), var(--nig
 @media (max-height: 500px) { .zoom-ctl .icon-btn { width: 30px; height: 30px; font-size: 18px; } }
 .v3-btn { font: 700 13px "Atkinson Hyperlegible", sans-serif; letter-spacing: 0.04em; min-width: 38px; }
 @media (max-width: 519px) and (orientation: portrait) { #v3Btn { display: none; } }
-#game { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: pointer; }
+#game { display: block; position: absolute; inset: 0; width: 100%; height: 100%; touch-action: none; cursor: default; }
 
 button { font: inherit; color: inherit; cursor: pointer; }
 :focus-visible { outline: 2px solid var(--cyan); outline-offset: 3px; box-shadow: var(--box-cyan); }
@@ -1547,6 +1547,25 @@ function drawLighting(t) { // live: small glows that move (you, Orbi, the hallwa
 const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
 const SHADOW_KINDS = { desk: 0.6, sign: 0.4, reader: 0.5, shrine: 0.7, machine: 0.75, rack: 0.85, mail: 0.6, jukebox: 0.8, guestbook: 0.7, fishtank: 0.85, whiteboard: 0.6, trophyshelf: 0.9, lamp: 0.9 };
 const FRONT_KINDS = { desk: "#2a1a14", shrine: "#1c163a", machine: "#120e2a", rack: "#1a1230", jukebox: "#1a1230", fishtank: "#2a1a14", trophyshelf: "#2a1a14" };
+// what the mouse is over (for the hover outline and pointer cursor)
+let hoverLm = null;
+function landmarkAt(cx, cy, wx, wy) {
+  if (typeof v3Active === "function" && v3Active()) { const r = $("game3d").getBoundingClientRect(), T = v3.T; if (!T || !v3.scene) return null;
+    v3.ray.setFromCamera(new T.Vector2((cx - r.left) / r.width * 2 - 1, -((cy - r.top) / r.height) * 2 + 1), v3.cam);
+    const h = v3.ray.intersectObjects(v3.pick, true)[0]; let o = h && h.object; while (o && !o.userData.lm) o = o.parent; return o ? landmarks.find(l => l.id === o.userData.lm) || null : null; }
+  let best = null; for (const l of landmarks) { const pad = l.prop ? 4 : 8, top = l.kind === "desk" ? 34 : l.kind === "machine" ? 0 : 6;
+    if (wx >= l.x - pad && wx <= l.x + l.w + pad && wy >= l.y - top - pad && wy <= l.y + l.h + pad && (!best || l.y + l.h > best.y + best.h)) best = l; }
+  return best;
+}
+// the "you can use this" ring under whatever is in reach, and an outline on what the mouse is over
+function drawReach(t) {
+  const n = state.near && landmarks.includes(state.near) ? state.near : null;
+  if (n) { const cx = n.x + n.w / 2, cy = n.y + n.h + 2, rx = Math.max(22, n.w * 0.62), pulse = reduceMotion ? 1 : 1 + Math.sin(t * 5) * 0.05;
+    glow("#ff3ea5", 12, () => { ctx.strokeStyle = "#ff3ea5"; ctx.lineWidth = 2; ctx.globalAlpha = 0.9; ctx.beginPath(); ctx.ellipse(cx, cy, rx * pulse, rx * 0.28 * pulse, 0, 0, 7); ctx.stroke(); ctx.globalAlpha = 1; }); }
+  const h = hoverLm && landmarks.includes(hoverLm) && hoverLm !== n ? hoverLm : null;
+  if (h) { const top = h.kind === "desk" ? 34 : 6; ctx.save(); ctx.setLineDash([5, 4]); ctx.lineDashOffset = reduceMotion ? 0 : -t * 20;
+    glow("#22e6ff", 8, () => { ctx.strokeStyle = "#22e6ff"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.roundRect(h.x - 5, h.y - top - 5, h.w + 10, h.h + top + 10, 8); ctx.stroke(); }); ctx.restore(); }
+}
 function drawContactShadows() {
   const blob = (x, y, rx, ry, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 7); ctx.fill(); ctx.restore(); };
   for (const l of landmarks) { const k = SHADOW_KINDS[l.kind]; if (!k || (lights.on && l.kind !== "machine")) continue; blob(l.x + l.w / 2, l.y + l.h - 1, l.w * k * 0.62, 9, 0.5);
@@ -1622,6 +1641,9 @@ function drawLandmark(l, t) {
   if (!l.prop) underglow(x + w / 2, y + h + 2, w * 0.9 + 10, toGlow(c), pulse);
   if (l.kind === "desk") {
     rect(x + 6, y + h - 22, 8, 22, "#120d2c"); rect(x + w - 14, y + h - 22, 8, 22, "#120d2c");
+    const chx = x + w / 2 - 16; // the chair, pulled up to the desk (drawn first, so the desk top sits over its back)
+    rect(chx + 14, y + h - 8, 4, 10, "#15122e"); rect(chx + 4, y + h + 1, 24, 3, "#15122e");
+    rect(chx, y + h - 16, 32, 10, "#3a2f6e"); rect(chx, y + h - 16, 32, 2, "#5a4a9a"); glow("#ff3ea5", 6, () => rect(chx + 2, y + h - 7, 28, 2, "#ff3ea5"));
     rect(x, y + 6, w, h - 26, "#241a4e"); rect(x, y + h - 22, w, 6, "#181238");
     neonLine(x, y + h - 22, x + w, y + h - 22, c, 2, 10);
     for (const [mx, col] of [[x + 8, "#11a9c4"], [x + 66, "#7a2fa8"]]) { // two monitors scrolling code
@@ -1779,7 +1801,7 @@ function render(t) {
     else glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
   if (ROOMS[state.room].id === "skills") items.push({ y: vac.y, d: () => drawVacuum(t) });
   if (!lights.on && !sw.on) drawLighting(t); // light the floor first, so objects and characters keep their own colours
-  drawContactShadows();
+  drawContactShadows(); if (!lights.on && !sw.on) drawReach(t);
   items.sort((a, b) => a.y - b.y).forEach(i => i.d());
   drawAmbient(t); drawNodes(t);
   if (s.target && s.path.length) {
@@ -2025,6 +2047,7 @@ canvas.addEventListener("pointermove", e => {
   const r = canvas.getBoundingClientRect();
   const wx = (e.clientX - r.left) / state.scale + state.cam.x, wy = (e.clientY - r.top) / state.scale + state.cam.y;
   farm.hover = farm.on && e.pointerType === "mouse" ? farmTileAt(wx, wy) : null;
+  if (e.pointerType === "mouse") { hoverLm = state.started && !state.paused ? landmarkAt(e.clientX, e.clientY, wx, wy) : null; canvas.style.cursor = hoverLm || overSign(wx, wy) ? "pointer" : "default"; }
   const h = state.started && !state.paused && overSign(wx, wy);
   if (h !== eggs.signHover) { eggs.signHover = h; canvas.title = h ? (eggs.dev ? "Turn off the dev build" : "Open the dev build") : ""; }
 });
@@ -4133,6 +4156,35 @@ function poster(x, src, c, t) {
 }
 function drawWallDecor(room, t) {
   for (const [x, src, c] of WALL_ART[room.id] || []) poster(x, src, c, t);
+  if (room.id === "lobby") wallClock(402, 46);
+  if (room.id === "about") bookShelf(596, 98, 96); // under the Orange Season poster
+  if (room.id === "skills") pegboard(380, 44, 48, 44);
+  if (room.id === "arcade") { const on = reduceMotion || Math.floor(t * 1.6) % 2 === 0; ctx.globalAlpha = on ? 1 : 0.35; neonText("INSERT COIN", 870, 54, "#22e6ff", 13, 12); ctx.globalAlpha = 1; }
+}
+function wallClock(x, y) { // shows the visitor's real time
+  const d = new Date(), hr = (d.getHours() % 12 + d.getMinutes() / 60) / 12, mn = (d.getMinutes() + d.getSeconds() / 60) / 60;
+  ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.arc(x + 2, y + 3, 16, 0, 7); ctx.fill();
+  ctx.fillStyle = "#f5ecd8"; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.fill();
+  glow("#ff3ea5", 10, () => { ctx.strokeStyle = "#ff3ea5"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, 15, 0, 7); ctx.stroke(); });
+  for (let i = 0; i < 12; i++) { const a = i / 12 * Math.PI * 2; rect(x + Math.sin(a) * 12 - 0.75, y - Math.cos(a) * 12 - 0.75, 1.5, 1.5, "#3a2f6b"); }
+  ctx.strokeStyle = "#1a1230"; ctx.lineCap = "round";
+  [[7, hr, 2.5], [11, mn, 1.5]].forEach(([len, f, lw]) => { const a = f * Math.PI * 2; ctx.lineWidth = lw; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.sin(a) * len, y - Math.cos(a) * len); ctx.stroke(); });
+  ctx.lineCap = "butt"; rect(x - 1.5, y - 1.5, 3, 3, "#ff3ea5");
+}
+function bookShelf(x, y, w) { // a wall shelf of books above the figurines
+  rect(x + 2, y + 2, w, 4, "rgba(0,0,0,0.35)"); rect(x, y, w, 4, "#8a5a3c"); rect(x, y, w, 1, "#b07a50");
+  let bx = x + 4, k = 0; const cols = ["#c04060", "#3a8ab0", "#e0b050", "#6a50a0", "#3aa080", "#d0703a"];
+  while (bx < x + w - 10) { const bw = 5 + (k * 17 % 3) * 2, bh = 14 + (k * 29 % 4) * 3, lean = k % 9 === 4;
+    if (lean) { ctx.save(); ctx.translate(bx, y); ctx.rotate(-0.25); rect(0, -bh, bw, bh, cols[k % 6]); ctx.restore(); bx += bw + 6; }
+    else { rect(bx, y - bh, bw, bh, cols[k % 6]); rect(bx + 1, y - bh + 3, bw - 2, 1, "rgba(255,255,255,0.35)"); bx += bw + 1; } k++; }
+}
+function pegboard(x, y, w, h) { // tools on a pegboard in the Skills room
+  rect(x + 2, y + 2, w, h, "rgba(0,0,0,0.35)"); rect(x, y, w, h, "#b08a5a"); ctx.strokeStyle = "#7a5a34"; ctx.lineWidth = 1; ctx.strokeRect(x + 0.5, y + 0.5, w - 1, h - 1);
+  for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) rect(x + 5 + i * 9, y + 5 + j * 10, 1.5, 1.5, "#6a4a2a");
+  rect(x + 7, y + 8, 3, 18, "#9aa0b0"); rect(x + 5, y + 6, 7, 4, "#9aa0b0"); // wrench
+  rect(x + 17, y + 8, 2, 14, "#c8ccd8"); rect(x + 15, y + 21, 6, 10, "#ff8a3d"); // screwdriver
+  rect(x + 27, y + 9, 10, 6, "#5a5f70"); rect(x + 31, y + 15, 2, 14, "#8a5a3c"); // hammer
+  glow("#7dff9a", 6, () => rect(x + 40, y + 10, 4, 22, "#7dff9a")); // a glowing ruler
 }
 function drawFloorDecor(room, t) {
   if (room.id === "about") {
@@ -4155,6 +4207,8 @@ function drawFloorDecor(room, t) {
       neonText(g, x, y, c, 18, 12); ctx.globalAlpha = 1;
     });
   } else if (room.id === "arcade") {
+    if (!lights.on) { const cols = ["#ff3ea5", "#22e6ff", "#ffe14d", "#a46bff", "#7dff9a"], step = reduceMotion ? -1 : Math.floor(t * 4) % 5; // dance-floor tiles that light up in turn
+      cols.forEach((c, i) => { const tx = 392 + i * 36; ctx.globalAlpha = i === step ? 0.85 : 0.32; glow(c, i === step ? 16 : 6, () => rect(tx, 258, 32, 22, c)); ctx.globalAlpha = 1; rect(tx + 2, 260, 28, 1, "rgba(255,255,255,0.35)"); }); }
     // two spare cabinets on the right, a jukebox on the left
     [[112, "#ff3ea5"], [158, "#22e6ff"]].forEach(([x, c], i) => {
       const y = 190, w = 40, h = 86; underglow(x + w / 2, y + h, 34, toGlow(c), 0.22);
@@ -4547,6 +4601,9 @@ function drawHallWall(t) {
   HALL.forEach((m, i) => {
     const on = i === act, seen = hallSeen.has(i), c = on ? "#22e6ff" : seen ? "#a46bff" : "#3a2f6b";
     const pw = 104, px = m.x - pw / 2, py = 168;
+    rect(m.x - 10, 150, 20, 5, "#2a2558"); rect(m.x - 2, 146, 4, 5, "#2a2558"); // spot lamp
+    if (on || seen) { ctx.save(); const cone = ctx.createLinearGradient(0, 155, 0, py + 82); cone.addColorStop(0, `rgba(255,217,160,${on ? 0.35 : 0.12})`); cone.addColorStop(1, "rgba(255,217,160,0)"); ctx.fillStyle = cone;
+      ctx.beginPath(); ctx.moveTo(m.x - 8, 155); ctx.lineTo(m.x + 8, 155); ctx.lineTo(m.x + pw / 2 + 6, py + 82); ctx.lineTo(m.x - pw / 2 - 6, py + 82); ctx.closePath(); ctx.fill(); ctx.restore(); glow("#ffd9a0", on ? 12 : 4, () => rect(m.x - 7, 154, 14, 2, "#ffe9c0")); }
     rect(px, py, pw, 82, "#140f36");
     glow(c, on ? 18 : 6, () => { ctx.strokeStyle = c; ctx.lineWidth = on ? 2.5 : 1.5; ctx.strokeRect(px + 0.5, py + 0.5, pw - 1, 81); });
     ctx.textAlign = "center"; ctx.font = "700 15px 'Atkinson Hyperlegible', sans-serif"; ctx.fillStyle = on ? "#fff" : seen ? "#d9d1ff" : "#6b6299";
@@ -5224,11 +5281,11 @@ function v3Labels(t) {
     if (mark) { g.fillStyle = mark === "!" ? "#ffe14d" : "#22e6ff"; g.beginPath(); g.arc(x + tw + 10, y + 11 + (mark === "!" && !reduceMotion ? Math.sin(t * 5) * 2 : 0), 8, 0, 7); g.fill(); g.fillStyle = "#1a1000"; g.fillText(mark, x + tw + 10, y + 12); } };
   for (const l of landmarks) {
     const near = state.near === l, seen = l.kind === "machine" || l.kind === "rack" ? OBJECTIVES.filter(oo => oo.room === ARCADE).every(objDone) : state.visited.has(l.id);
-    if (l.prop && (!near || l.noLabel)) continue;
+    const hov = l === hoverLm; if (l.prop && (!(near || hov) || l.noLabel)) continue;
     if (l.room === "lobby" && !seen && ((l.id === "welcome" && !signPowered()) || (l.id === "reader" && ftue.step < 3))) continue;
     if (l.id === "guestbook" && ftue.step < 4 && !near) continue;
     const hgt = { desk: 1.8, machine: 2.1, sign: 1.8, shrine: 1.8, guestbook: 2.0, mail: 1.5, rack: 1.2, reader: 1.6, figshelf: 1.9, whiteboard: 1.9 }[l.kind] || 1.3;
-    const p = v3Project(l.x + l.w / 2, l.y + l.h / 2, hgt); pillAt(L(l), p.x, p.y, near ? "#ff3ea5" : seen ? "#22e6ff" : "#a46bff", l.prop ? null : seen ? "✓" : "!");
+    const p = v3Project(l.x + l.w / 2, l.y + l.h / 2, hgt); pillAt(L(l), p.x, p.y, near ? "#ff3ea5" : hov ? "#ffe14d" : seen ? "#22e6ff" : "#a46bff", l.prop ? null : seen ? "✓" : "!");
   }
   // doors
   if (state.room > 0) { const p = v3Project(40, DOOR.y + DOOR.h / 2, 2.0); pillAt("← " + ROOMS[state.room - 1].name, p.x + 30, p.y, "#22e6ff"); }

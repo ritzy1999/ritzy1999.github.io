@@ -1458,13 +1458,106 @@ function underglow(x, y, rx, color, a = 0.35) {
 const GLOW = { pink: "rgba(255,62,165,ALPHA)", cyan: "rgba(34,230,255,ALPHA)", violet: "rgba(164,107,255,ALPHA)", yellow: "rgba(255,225,77,ALPHA)" };
 const flick = (t, seed) => reduceMotion ? 1 : (Math.sin(t * 23 + seed) > 0.97 ? 0.55 : 1);
 
+/* The room's still parts (wood floor, rug, walls, wainscot) are drawn once per room into an offscreen canvas
+   and reused every frame; only moving and glowing things are drawn live. Re-made when the zoom needs more detail. */
+const roomCache = { key: "", c: null, res: 1 }, baseCache = { key: "", c: null }, CM = 24; // margin around the room
+const WOOD = { lobby: ["#4a2f25", "#533427", "#5b3a2b"], about: ["#4c2e29", "#563327", "#5e392d"], hall: ["#472c25", "#503126", "#58372a"], skills: ["#2c3a35", "#31403a", "#37473f"], arcade: ["#2a2040", "#2f2447", "#35294f"] };
+const RUGS = { lobby: [310, 300, 340, 150, "#5a1f3a", "#c9824a", "#7a2a4a"], about: [370, 214, 220, 170, "#1f3d52", "#d0b07a", "#2a5270"], skills: [370, 214, 220, 170, "#1d4a3e", "#b8d08a", "#25604f"] };
+function drawRoomBase() {
+  const want = (state.baseScale || state.scale) * Math.max(zoom.target, 1.35) * state.dpr; // enough detail for the camera moves, so they never trigger a repaint mid-move
+  const res = Math.min(3, Math.max(1, Math.ceil(want * 2) / 2)), id = ROOMS[state.room].id;
+  const key = [id, res, lamp.on, state.room < ARCADE && doorOpen(state.room), skyPhase(), lights.on || sw.on].join("|");
+  if (roomCache.key !== key) {
+    const wpx = Math.round((W + CM * 2) * res), hpx = Math.round((H + CM * 2) * res), keepC = ctx;
+    if (baseCache.key !== id + "|" + res) { // the wood, rug and walls: painted only when the room or detail level changes
+      const b = baseCache.c || document.createElement("canvas"); b.width = wpx; b.height = hpx;
+      ctx = b.getContext("2d"); ctx.setTransform(res, 0, 0, res, CM * res, CM * res);
+      try { paintRoomBase(id); } finally { ctx = keepC; }
+      Object.assign(baseCache, { key: id + "|" + res, c: b });
+    }
+    const c = roomCache.c || document.createElement("canvas"); if (c.width !== wpx || c.height !== hpx) { c.width = wpx; c.height = hpx; }
+    ctx = c.getContext("2d"); ctx.setTransform(1, 0, 0, 1, 0, 0); ctx.clearRect(0, 0, wpx, hpx); ctx.drawImage(baseCache.c, 0, 0); ctx.setTransform(res, 0, 0, res, CM * res, CM * res);
+    try { if (!lights.on && !sw.on) paintStaticLights(); } finally { ctx = keepC; } // a light change only re-lights the painted room
+    Object.assign(roomCache, { key, c, res });
+  }
+  ctx.drawImage(roomCache.c, -CM, -CM, W + CM * 2, H + CM * 2);
+}
+function paintRoomBase(id) {
+  rect(-CM, -CM, W + CM * 2, H + CM * 2, "#07081a");
+  // warm plank floor (night-dark, lit later by the room's lights)
+  const wood = WOOD[id] || WOOD.lobby; let row = 0;
+  for (let y = WALL; y < H; y += 20, row++) { let x = -((row * 37) % 90), k = row * 5;
+    while (x < W) { const len = 70 + ((k * 53) % 5) * 18; rect(x, y, len, 20, wood[k % 3]); rect(x, y, 1, 20, "rgba(0,0,0,0.35)");
+      ctx.fillStyle = "rgba(255,220,180,0.035)"; for (let g = 0; g < 2; g++) ctx.fillRect(x + 6 + ((k * 31 + g * 23) % Math.max(8, len - 20)), y + 5 + g * 8, 18 + (k % 3) * 6, 1);
+      x += len; k++; }
+    rect(0, y + 19, W, 1, "rgba(0,0,0,0.4)"); }
+  const sheen = ctx.createLinearGradient(0, WALL, 0, H); sheen.addColorStop(0, "rgba(255,200,160,0.06)"); sheen.addColorStop(1, "rgba(0,0,0,0.18)"); ctx.fillStyle = sheen; ctx.fillRect(0, WALL, W, H - WALL);
+  // a rug under the room's centrepiece
+  const rg = RUGS[id];
+  if (rg) { const [x, y, w, h, c1, c2, c3] = rg; ctx.fillStyle = "rgba(0,0,0,0.35)"; ctx.beginPath(); ctx.roundRect(x + 3, y + 5, w, h, 6); ctx.fill();
+    ctx.fillStyle = c1; ctx.beginPath(); ctx.roundRect(x, y, w, h, 6); ctx.fill(); ctx.strokeStyle = c2; ctx.lineWidth = 3; ctx.beginPath(); ctx.roundRect(x + 9, y + 9, w - 18, h - 18, 3); ctx.stroke();
+    ctx.fillStyle = c3; ctx.fillRect(x + 16, y + 16, w - 32, h - 32); ctx.fillStyle = c2; ctx.globalAlpha = 0.55;
+    for (let i = 0; i < Math.floor((w - 40) / 34); i++) { const dx = x + 37 + i * 34, dy = y + h / 2; ctx.beginPath(); ctx.moveTo(dx, dy - 10); ctx.lineTo(dx + 8, dy); ctx.lineTo(dx, dy + 10); ctx.lineTo(dx - 8, dy); ctx.closePath(); ctx.fill(); }
+    ctx.globalAlpha = 1; ctx.strokeStyle = "rgba(255,240,220,0.25)"; for (let i = x + 4; i < x + w - 2; i += 5) { ctx.beginPath(); ctx.moveTo(i, y); ctx.lineTo(i, y - 4); ctx.moveTo(i, y + h); ctx.lineTo(i, y + h + 4); ctx.stroke(); } }
+  // back wall: wallpaper, wainscot and a rail
+  const wg = ctx.createLinearGradient(0, 0, 0, WALL); wg.addColorStop(0, "#170f2a"); wg.addColorStop(1, "#2a1a3c"); ctx.fillStyle = wg; ctx.fillRect(0, 0, W, WALL);
+  for (let x = 0; x < W; x += 24) rect(x, 0, 12, WALL - 34, "rgba(255,255,255,0.018)");
+  rect(0, WALL - 34, W, 32, "#22152f"); for (let x = 8; x < W; x += 60) { rect(x, WALL - 29, 48, 22, "#271935"); rect(x, WALL - 29, 48, 1, "rgba(255,255,255,0.05)"); }
+  rect(0, WALL - 36, W, 3, "#5a4470"); rect(0, WALL - 3, W, 3, "#120b1f");
+  // side and front walls with a lit top edge
+  rect(0, WALL, 16, H, "#0b0820"); rect(W - 16, WALL, 16, H, "#0b0820"); rect(0, H - 16, W, 16, "#0b0820");
+  rect(14, WALL, 2, H - WALL - 16, "#2a1f4a"); rect(W - 16, WALL, 2, H - WALL - 16, "#2a1f4a"); rect(16, H - 16, W - 32, 2, "#2a1f4a");
+  // contact shadow where floor meets the walls
+  const sh = ctx.createLinearGradient(0, WALL, 0, WALL + 26); sh.addColorStop(0, "rgba(0,0,0,0.45)"); sh.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = sh; ctx.fillRect(16, WALL, W - 32, 26);
+}
+const LIGHT_KINDS = { desk: [0, -10, 120, "#7ff0ff", 0.5], machine: [0, 30, 150, "#ffe14d", 0.55], shrine: [0, 0, 130, "#7ff0ff", 0.6], jukebox: [0, 0, 90, "#ff3ea5", 0.45], fishtank: [0, 0, 90, "#4fc7ff", 0.45], sign: [0, 10, 100, "#22e6ff", 0.4], reader: [0, 0, 50, "#ff4d6d", 0.35], guestbook: [0, 20, 80, "#ffe9b0", 0.25], rack: [0, 0, 110, "#a46bff", 0.35], mail: [0, 0, 50, "#ff3ea5", 0.3] };
+const DARK = { lobby: 0.3, about: 0.34, hall: 0.34, skills: 0.3, arcade: 0.36 };
+const lightCv = document.createElement("canvas"), tintCv = document.createElement("canvas"), LQ = 4; // both painted at quarter size, then scaled up smoothly
+lightCv.width = tintCv.width = Math.ceil(W / LQ); lightCv.height = tintCv.height = Math.ceil(H / LQ);
+function roomLights(t) {
+  const id = ROOMS[state.room].id, L = [];
+  for (const wx of [270, 700]) L.push([wx + 50, 170, 150, skyPhase() === "day" ? "#bfe6ff" : skyPhase() === "dusk" ? "#ffb08a" : "#8fa0ff", skyPhase() === "day" ? 0.55 : 0.32]); // window light falling on the floor
+  for (const l of landmarks) { const k = LIGHT_KINDS[l.kind]; if (k) L.push([l.x + l.w / 2 + k[0], l.y + l.h / 2 + k[1], k[2], k[3], k[4]]); }
+  if (id === "about" && lamp.on) L.push([230, 500, 170, "#ffd9a0", 0.75]);
+  if (state.room < ARCADE && doorOpen(state.room)) L.push([W - 40, DOOR.y + DOOR.h / 2, 110, "#22e6ff", 0.45]);
+  if (state.room > 0) L.push([40, DOOR.y + DOOR.h / 2, 90, "#22e6ff", 0.3]);
+  if (id === "arcade") L.push([135, 230, 90, "#ff3ea5", 0.35], [480, 390, 170, "#a46bff", 0.3]);
+  if (id === "hall") HALL.forEach(m => L.push([m.x, 300, 70, "#ffd9a0", 0.15]));
+  return L;
+}
+function paintStaticLights() { // baked into the room image: redone only when a light changes (lamp, door, time of day)
+  const lc = lightCv.getContext("2d"), id = ROOMS[state.room].id, lights = roomLights(0);
+  lc.setTransform(1, 0, 0, 1, 0, 0); lc.globalCompositeOperation = "source-over"; lc.clearRect(0, 0, lightCv.width, lightCv.height);
+  lc.fillStyle = `rgba(6,3,22,${DARK[id] || 0.3})`; lc.fillRect(0, WALL / LQ, lightCv.width, lightCv.height);
+  lc.setTransform(1 / LQ, 0, 0, 1 / LQ, 0, 0); lc.globalCompositeOperation = "destination-out";
+  for (const [x, y, r, , a] of lights) { const g = lc.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, `rgba(0,0,0,${Math.min(1, a * 1.3)})`); g.addColorStop(1, "rgba(0,0,0,0)"); lc.fillStyle = g; lc.fillRect(x - r, y - r, r * 2, r * 2); }
+  const tc = tintCv.getContext("2d"); tc.setTransform(1, 0, 0, 1, 0, 0); tc.globalCompositeOperation = "source-over"; tc.clearRect(0, 0, tintCv.width, tintCv.height);
+  tc.setTransform(1 / LQ, 0, 0, 1 / LQ, 0, 0); tc.globalCompositeOperation = "lighter"; // coloured light pools
+  for (const [x, y, r, c, a] of lights) { const g = tc.createRadialGradient(x, y, 0, x, y, r * 0.8); g.addColorStop(0, hexA(c, a * 0.18)); g.addColorStop(1, hexA(c, 0)); tc.fillStyle = g; tc.fillRect(x - r, y - r, r * 2, r * 2); }
+  ctx.save(); ctx.imageSmoothingEnabled = true; ctx.drawImage(lightCv, 0, 0, W, H);
+  ctx.globalCompositeOperation = "lighter"; ctx.drawImage(tintCv, 0, 0, W, H); ctx.restore();
+}
+function drawLighting(t) { // live: small glows that move (you, Orbi, the hallway plaque you're at)
+  ctx.save(); ctx.globalCompositeOperation = "lighter";
+  const pool = (x, y, r, c, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, r); g.addColorStop(0, hexA(c, a)); g.addColorStop(1, hexA(c, 0)); ctx.fillStyle = g; ctx.fillRect(x - r, y - r, r * 2, r * 2); };
+  if (state.started) { pool(state.px, state.py - 6, 60, "#ffe9d0", 0.07); pool(orbi.x, orbi.y + 30, 46, "#7ff0ff", 0.09); }
+  if (ROOMS[state.room].id === "hall") { const i = hallActive(); if (i >= 0) pool(HALL[i].x, 300, 120, "#ffd9a0", 0.16); }
+  ctx.restore();
+}
+const hexA = (h, a) => { const n = parseInt(h.slice(1), 16); return `rgba(${n >> 16},${(n >> 8) & 255},${n & 255},${a})`; };
+const SHADOW_KINDS = { desk: 0.6, sign: 0.4, reader: 0.5, shrine: 0.7, machine: 0.75, rack: 0.85, mail: 0.6, jukebox: 0.8, guestbook: 0.7, fishtank: 0.85, whiteboard: 0.6, trophyshelf: 0.9, lamp: 0.9 };
+const FRONT_KINDS = { desk: "#2a1a14", shrine: "#1c163a", machine: "#120e2a", rack: "#1a1230", jukebox: "#1a1230", fishtank: "#2a1a14", trophyshelf: "#2a1a14" };
+function drawContactShadows() {
+  const blob = (x, y, rx, ry, a) => { const g = ctx.createRadialGradient(x, y, 0, x, y, rx); g.addColorStop(0, `rgba(0,0,0,${a})`); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.save(); ctx.translate(x, y); ctx.scale(1, ry / rx); ctx.translate(-x, -y); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, rx, 0, 7); ctx.fill(); ctx.restore(); };
+  for (const l of landmarks) { const k = SHADOW_KINDS[l.kind]; if (!k || (lights.on && l.kind !== "machine")) continue; blob(l.x + l.w / 2, l.y + l.h - 1, l.w * k * 0.62, 9, 0.5);
+    const f = FRONT_KINDS[l.kind]; if (f) { const g = ctx.createLinearGradient(0, l.y + l.h - 2, 0, l.y + l.h + 6); g.addColorStop(0, f); g.addColorStop(1, "rgba(0,0,0,0)"); ctx.fillStyle = g; ctx.fillRect(l.x + 2, l.y + l.h - 2, l.w - 4, 8); } }
+  if (state.started) blob(state.px, state.py + 1, 15, 5, 0.5);
+  if (!goonHidden()) blob(goon.x, goon.y + 1, 14, 5, 0.45);
+  if (ROOMS[state.room].id === "skills") { blob(dog.x, dog.y + 1, 13, 4, 0.4); blob(vac.x, vac.y + 2, 14, 5, 0.4); }
+  if (state.started && !lights.on) blob(orbi.x, orbi.y + 38, 9, 3, 0.25);
+}
 function drawRoom(t) {
-  // floor: dark tiles with a faint violet grid
-  rect(0, WALL, W, H - WALL, "#0e0b22");
-  for (let y = WALL; y < H; y += 32) for (let x = 0; x < W; x += 32) if (((x + y) / 32) % 2) rect(x, y, 32, 32, "#110d28");
-  ctx.strokeStyle = "rgba(164,107,255,0.13)"; ctx.lineWidth = 1;
-  for (let x = 0; x <= W; x += 32) { ctx.beginPath(); ctx.moveTo(x + 0.5, WALL); ctx.lineTo(x + 0.5, H); ctx.stroke(); }
-  for (let y = WALL; y <= H; y += 32) { ctx.beginPath(); ctx.moveTo(0, y + 0.5); ctx.lineTo(W, y + 0.5); ctx.stroke(); }
+  drawRoomBase();
   const room = ROOMS[state.room];
   if (room.id === "arcade") { // neon floor ring (rug); the Vision level turns it into a pit
     underglow(510, 388, 200, GLOW.violet, 0.22);
@@ -1474,12 +1567,7 @@ function drawRoom(t) {
     for (let i = 0; i < 6; i++) glow(i % 2 ? "#ff3ea5" : "#22e6ff", 10, () => rect(402 + i * 38, 384, 18, 6, i % 2 ? "#ff3ea5" : "#22e6ff"));
   } else if (room.id === "hall") drawHallFloor(t);
   else drawRoomFloor(room, t);
-  // back wall
-  const wg = ctx.createLinearGradient(0, 0, 0, WALL); wg.addColorStop(0, "#0b0820"); wg.addColorStop(1, "#1a1240");
-  ctx.fillStyle = wg; ctx.fillRect(0, 0, W, WALL);
-  rect(0, WALL - 18, W, 18, "#140e33");
-  for (let x = 0; x < W; x += 48) rect(x, WALL - 18, 1, 16, "#251a55");
-  neonLine(0, WALL - 19, W, WALL - 19, "#ff3ea5", 2, 14);
+  neonLine(0, WALL - 1, W, WALL - 1, "#ff3ea5", 2, 12); // neon baseboard
   // windows: city skyline at night
   for (const [wi, wx] of [270, 700].entries()) {
     rect(wx - 4, 14, 108, 70, "#251a55"); 
@@ -1511,8 +1599,6 @@ function drawRoom(t) {
   }
   if (room.id === "lobby") neonText("★ GAME ON ★", 870, 52, "#ffe14d", 14, 12);
   drawWallDecor(room, t);
-  // side + bottom walls
-  rect(0, WALL, 16, H, "#0b0820"); rect(W - 16, WALL, 16, H, "#0b0820"); rect(0, H - 16, W, 16, "#0b0820");
   neonLine(16, WALL, 16, H - 16, "#a46bff", 1.5, 8); neonLine(W - 16, WALL, W - 16, H - 16, "#a46bff", 1.5, 8); neonLine(16, H - 16, W - 16, H - 16, "#a46bff", 1.5, 8);
   drawFloorDecor(room, t);
   if (room.id === "hall") drawHallWall(t);
@@ -1692,6 +1778,8 @@ function render(t) {
     if (p.heart) { const hy = p.y - (0.9 - p.life) * 30; glow("#ff3ea5", 8, () => { ctx.fillStyle = "#ff6fbf"; ctx.beginPath(); ctx.arc(p.x - 2, hy, 2.5, 0, 7); ctx.arc(p.x + 2, hy, 2.5, 0, 7); ctx.fill(); ctx.beginPath(); ctx.moveTo(p.x - 4.5, hy + 1); ctx.lineTo(p.x + 4.5, hy + 1); ctx.lineTo(p.x, hy + 6); ctx.fill(); }); }
     else glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
   if (ROOMS[state.room].id === "skills") items.push({ y: vac.y, d: () => drawVacuum(t) });
+  if (!lights.on && !sw.on) drawLighting(t); // light the floor first, so objects and characters keep their own colours
+  drawContactShadows();
   items.sort((a, b) => a.y - b.y).forEach(i => i.d());
   drawAmbient(t); drawNodes(t);
   if (s.target && s.path.length) {
@@ -3751,10 +3839,7 @@ function drawRoomFloor(room, t) {
     ctx.font = "700 12px 'Pixelify Sans', monospace"; ctx.textAlign = "center"; ctx.fillStyle = "rgba(191,247,255,0.6)"; ctx.fillText("HELLO", 210, 474);
     drawFtueWorld(t);
   } else {
-    underglow(480, 300, 190, g, 0.16);
-    ctx.fillStyle = "rgba(20,10,50,0.55)"; ctx.beginPath(); ctx.roundRect(370, 214, 220, 170, 18); ctx.fill();
-    glow(c, 12, () => { ctx.strokeStyle = c; ctx.lineWidth = 2; ctx.beginPath(); ctx.roundRect(370, 214, 220, 170, 18); ctx.stroke(); });
-    neonRect(384, 228, 192, 142, "#a46bff", 1, 6);
+    underglow(480, 300, 190, g, 0.12);
   }
 }
 
@@ -4448,7 +4533,7 @@ const HALL = [
 const hallSeen = new Set();
 function hallActive() { if (ROOMS[state.room].id !== "hall") return -1; let best = -1, bd = 70; HALL.forEach((m, i) => { const d = Math.abs(state.px - m.x); if (d < bd) { bd = d; best = i; } }); return best; }
 function drawHallFloor(t) {
-  rect(16, 284, W - 32, 172, "#0d0a24");
+  rect(40, 338, W - 80, 64, "rgba(0,0,0,0.3)"); rect(38, 334, W - 76, 64, "#5a1f3a"); rect(46, 342, W - 92, 48, "#7a2a4a"); ctx.strokeStyle = "#c9824a"; ctx.lineWidth = 2; ctx.strokeRect(46, 342, W - 92, 48); // runner
   for (let x = 60; x < W - 60; x += 64) { ctx.globalAlpha = 0.25; neonLine(x, 444, x + 26, 444, "#a46bff", 1.5, 4); ctx.globalAlpha = 1; }
 }
 function wrapLines(text, maxW) { const words = text.split(" "), out = []; let line = ""; for (const w of words) { const t = line ? line + " " + w : w; if (ctx.measureText(t).width > maxW && line) { out.push(line); line = w; } else line = t; } if (line) out.push(line); return out; }

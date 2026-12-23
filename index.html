@@ -427,10 +427,37 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 .card.pc-mode .card-head { justify-content: flex-end; padding: 6px 6px 0; }
 .card.pc-mode .card-head > div { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
 .card.pc-mode .card-body { padding: 6px 10px 14px; }
-.pcard-wrap { filter: drop-shadow(0 0 1px #ff3ea5) drop-shadow(0 0 16px rgba(255,62,165,0.45)); }
-.pcard { --mx: 50%; --my: 0%; position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px;
+.pcard-wrap { filter: drop-shadow(0 0 1px #ff3ea5) drop-shadow(0 0 16px rgba(255,62,165,0.45)); perspective: 1100px; }
+.pcard-wrap.tier-silver { filter: drop-shadow(0 0 1.5px #e8eefc) drop-shadow(0 0 18px rgba(200,215,245,0.55)); }
+.pcard-wrap.tier-gold { filter: drop-shadow(0 0 1.5px #ffd34d) drop-shadow(0 0 22px rgba(255,190,40,0.65)); }
+.pc-flip { --rx: 0deg; --ry: 0deg; --mx: 50%; --my: 0%; display: grid; transform-style: preserve-3d; transform: rotateX(var(--rx)) rotateY(var(--ry)); transition: transform 0.15s ease-out; }
+.pc-flip > .pcard { grid-area: 1 / 1; backface-visibility: hidden; -webkit-backface-visibility: hidden; transition: transform 0.6s cubic-bezier(.3,1.4,.5,1); }
+.pc-flip > .pc-back { transform: rotateY(180deg); }
+.pc-flip.flipped > .pcard:not(.pc-back) { transform: rotateY(-180deg); } .pc-flip.flipped > .pc-back { transform: rotateY(0deg); }
+.pc-flip.intro > .pcard:not(.pc-back) { animation: pcIntroFront .75s cubic-bezier(.3,1.3,.5,1) both; } .pc-flip.intro > .pc-back { animation: pcIntroBack .75s cubic-bezier(.3,1.3,.5,1) both; }
+@keyframes pcIntroFront { 0% { transform: rotateY(180deg) scale(0.86); } 100% { transform: rotateY(0) scale(1); } }
+@keyframes pcIntroBack { 0% { transform: rotateY(0deg) scale(0.86); } 100% { transform: rotateY(-180deg) scale(1); } }
+/* holographic foil: a rainbow sheen that slides with the tilt */
+.pc-holo { position: absolute !important; inset: 0; z-index: 0 !important; pointer-events: none; mix-blend-mode: color-dodge; opacity: 0.32;
+  background: linear-gradient(115deg, transparent 20%, rgba(255,62,165,0.55) 32%, rgba(255,225,77,0.5) 40%, rgba(125,255,154,0.5) 48%, rgba(34,230,255,0.55) 56%, rgba(164,107,255,0.5) 64%, transparent 76%);
+  background-size: 250% 250%; background-position: calc(var(--mx) * 1) calc(var(--my) * 1); transition: background-position 0.15s ease-out; }
+.pcard.tier-silver .pc-holo { opacity: 0.42; } .pcard.tier-gold .pc-holo { opacity: 0.5; background: linear-gradient(115deg, transparent 20%, rgba(255,211,77,0.7) 35%, rgba(255,255,255,0.6) 45%, rgba(255,159,28,0.6) 55%, rgba(255,62,165,0.4) 65%, transparent 78%); background-size: 250% 250%; background-position: var(--mx) var(--my); }
+.pcard.tier-silver { background: linear-gradient(165deg, #3b3f63 0%, #1a1b3d 42%, #0a0a1d 100%); } .pcard.tier-gold { background: linear-gradient(165deg, #5a3a10 0%, #2a1530 45%, #0b0716 100%); }
+.pc-tier { font-style: normal; color: #fff; } .pcard.tier-gold .pc-tier { color: #ffd34d; } .pcard.tier-silver .pc-tier { color: #e8eefc; }
+.pc-next { display: block; margin-top: 4px; color: var(--yellow); letter-spacing: 0.5px; text-transform: none; font-size: 12px; }
+/* back side */
+.pc-timeline { list-style: none; margin: 0; padding: 0 0 0 14px; border-left: 2px solid var(--violet); display: flex; flex-direction: column; gap: 8px; }
+.pc-timeline li { position: relative; display: grid; grid-template-columns: 72px 1fr; gap: 8px; align-items: baseline; color: #fff; font-size: 14px; }
+.pc-timeline li::before { content: ""; position: absolute; left: -20px; top: 6px; width: 10px; height: 10px; border-radius: 50%; background: var(--cyan); box-shadow: 0 0 8px var(--cyan); }
+.pc-timeline b { color: var(--yellow); font-size: 13px; }
+.pc-links { display: grid; grid-template-columns: repeat(auto-fit, minmax(76px, 1fr)); gap: 6px; }
+.pc-links a { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 8px 4px; color: var(--cyan); text-decoration: none; font-size: 12px; font-weight: 700; border: 1px solid rgba(34,230,255,0.45); background: rgba(34,230,255,0.06); }
+.pc-links a:hover, .pc-links a:focus-visible { background: rgba(34,230,255,0.16); color: #fff; } .pc-links svg { width: 22px; height: 22px; }
+.pc-qr { display: grid; grid-template-columns: 96px 1fr; gap: 12px; align-items: center; } .pc-qr img { width: 96px; height: 96px; background: #fff; padding: 4px; border-radius: 4px; }
+.pc-qr b { display: block; color: #fff; font-size: 15px; } .pc-qr span { display: block; color: var(--cyan); font-size: 13px; } .pc-qr small { display: block; color: var(--muted); font-size: 12px; margin-top: 4px; line-height: 1.35; }
+.pcard { position: relative; overflow: hidden; display: flex; flex-direction: column; gap: 12px; padding: 18px 18px 16px;
   clip-path: polygon(0 0, calc(100% - 30px) 0, 100% 30px, 100% 100%, 30px 100%, 0 calc(100% - 30px));
-  background: linear-gradient(165deg, #3a1160 0%, #170c3a 42%, #080718 100%); transition: transform 0.15s ease-out; will-change: transform; }
+  background: linear-gradient(165deg, #3a1160 0%, #170c3a 42%, #080718 100%); }
 .pcard::before { content: ""; position: absolute; inset: 0; background: repeating-linear-gradient(135deg, rgba(255,62,165,0.07) 0 6px, transparent 6px 16px); pointer-events: none; }
 .pcard::after { content: ""; position: absolute; inset: 0; background: radial-gradient(circle at var(--mx) var(--my), rgba(255,255,255,0.16), transparent 45%); pointer-events: none; }
 .pcard > * { position: relative; z-index: 1; }
@@ -452,15 +479,17 @@ body.pad-mode :focus { outline: 3px solid var(--yellow); outline-offset: 3px; bo
 .pc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 6px; }
 .pc-stats div { padding: 8px 6px; text-align: center; background: rgba(164,107,255,0.1); border-top: 2px solid var(--violet); min-width: 0; }
 .pc-stats b { display: block; font-family: var(--font-display); font-size: 22px; color: #fff; line-height: 1.1; font-variant-numeric: tabular-nums; }
-.pc-stats small { font-size: 10px; letter-spacing: 0.5px; text-transform: uppercase; color: var(--muted); }
+.pc-stats small { font-size: 10.5px; letter-spacing: 0.5px; text-transform: uppercase; color: #b9b3e8; }
 .pc-mains { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
 .pc-mains small { width: 100%; }
 .pc-mains span { padding: 3px 10px; font-size: 13px; font-weight: 700; color: var(--cyan); border: 1px solid rgba(34,230,255,0.6); background: rgba(34,230,255,0.08); }
 .pc-abilities { display: flex; flex-direction: column; gap: 6px; }
-.pc-ab { display: grid; grid-template-columns: 38px 1fr; gap: 10px; align-items: center; }
+.pc-ab { display: grid; grid-template-columns: 40px 1fr; gap: 10px; align-items: center; }
 .pc-key { width: 34px; height: 34px; display: grid; place-items: center; font-family: var(--font-display); font-size: 13px; font-weight: 700; color: #fff; border: 1px solid rgba(255,255,255,0.35); background: rgba(255,255,255,0.06); }
+.pc-key { position: relative; } .pc-key svg { width: 20px; height: 20px; } .pc-key i { position: absolute; right: -5px; bottom: -6px; font-style: normal; font-size: 9px; line-height: 1; padding: 2px 3px; background: #07081a; color: #fff; border: 1px solid rgba(255,255,255,0.4); }
+.pc-key.ult i { background: #2a1d00; color: var(--yellow); border-color: var(--yellow); }
 .pc-key.ult { color: #2a1d00; background: var(--yellow); border-color: var(--yellow); box-shadow: 0 0 12px rgba(255,225,77,0.6); font-size: 11px; }
-.pc-ab b { display: block; color: #fff; font-size: 14px; } .pc-ab small { color: var(--muted); font-size: 12px; line-height: 1.35; }
+.pc-ab b { display: block; color: #fff; font-size: 15px; } .pc-ab small { color: #cfc8ff; font-size: 13px; line-height: 1.4; }
 .pc-foot { font-size: 11px; letter-spacing: 1px; text-transform: uppercase; color: var(--muted); border-top: 1px solid rgba(255,255,255,0.1); padding-top: 8px; }
 .pc-actions { justify-content: center; }
 @media (max-width: 380px) { .pc-hero { grid-template-columns: 96px minmax(0, 1fr); } .pc-portrait { width: 96px; height: 96px; } .pc-name { font-size: 20px; } }
@@ -617,7 +646,12 @@ body.obj-open #stick { visibility: hidden; }
   .pc-abilities { gap: 4px; }
   .pc-ab b { font-size: 12.5px; line-height: 1.2; } .pc-ab small { display: block; font-size: 10.5px; line-height: 1.25; }
   .pc-tilt-hint { margin: 0; font-size: 12px; }
-  .pc-actions { margin: 0; gap: 8px; } .pc-actions .btn { padding: 5px 12px; font-size: 13px; }
+  .pc-actions { margin: 0; gap: 6px; } .pc-actions .btn { padding: 4px 10px; font-size: 12.5px; }
+  #pcClassic { display: none; } /* the top bar already has Classic; keeps the buttons on one row on short screens */
+  .pc-back { grid-template-columns: minmax(0, 1fr) minmax(0, 1.15fr); grid-template-rows: auto auto 1fr; } /* back side: timeline left, links + QR right */
+  .pc-back .pc-timeline { grid-column: 1; grid-row: 2 / span 2; gap: 4px; } .pc-back .pc-timeline li { font-size: 12px; grid-template-columns: 56px 1fr; } .pc-back .pc-timeline b { font-size: 11px; } .pc-back .pc-timeline li::before { top: 4px; width: 8px; height: 8px; left: -19px; }
+  .pc-back .pc-links { grid-column: 2; grid-row: 2; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 4px; } .pc-back .pc-links a { padding: 4px 2px; font-size: 9.5px; gap: 2px; } .pc-back .pc-links svg { width: 16px; height: 16px; }
+  .pc-back .pc-qr { grid-column: 2; grid-row: 3; grid-template-columns: 64px 1fr; gap: 8px; } .pc-back .pc-qr img { width: 64px; height: 64px; padding: 2px; } .pc-back .pc-qr b { font-size: 13px; } .pc-back .pc-qr span { font-size: 12px; } .pc-back .pc-qr small { font-size: 10.5px; margin-top: 2px; }
 }
 * { -webkit-tap-highlight-color: transparent; }
 canvas, #stage { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
@@ -3428,15 +3462,39 @@ const PC = {
   tag: "@ritzy1999", title: "Save-System Whisperer", since: "2021",
   stats: [["4+", "Years in studios"], ["2", "Studios"], [String(DATA.projects.length + DATA.library.length + DATA.personal.length), "Games"], ["6", "Platforms"], ["4", "Game jams"], ["15", "Tools built"]],
   mains: ["Unity", "C#", "Go", "Editor tools"],
+  icons: { // simple line icons for the three abilities
+    "Profiler Sight": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5M8 11h1.5l1-2 1.5 4 1-2H15"/></svg>',
+    "Port Anything": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="2.5" y="7" width="19" height="10" rx="5"/><path d="M7 10v4M5 12h4M15.5 11h.01M18 13h.01"/></svg>',
+    "Tool Barrage": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14.5 6.5a4 4 0 0 0-5.3 5.3L3.5 17.5 6.5 20.5l5.7-5.7a4 4 0 0 0 5.3-5.3l-2.4 2.4-2.6-.6-.6-2.6z"/><path d="M19 3v3M21 5h-3"/></svg>'
+  },
+  timeline: [["2019–22", "Game jams"], ["2021", "GodSpeed Games"], ["2023", "Pizza Tycoon on Switch"], ["2024", "Gameberry Labs"], ["2025", "Sorry! World launch"], ["2026", "Game Developer 2"]],
   abilities: [
     ["1", "Profiler Sight", "Finds the real bottleneck. Cut Sorry! World's Android cold start from 9.8 s to 6.4 s."],
     ["2", "Port Anything", "PC to Switch, PlayStation and Xbox: controller UI, saves, platform SDKs."],
     ["ULT", "Tool Barrage", "Ships tools whole teams use: android-perf-doctor and foreman are published company-wide."]
   ]
 };
+// the card's frame levels up with the visitor's progress
+const pcTier = () => crowned ? ["gold", "Gold frame · secret hunter"] : (state.celebrated || (typeof hasFinale === "function" && hasFinale())) ? ["silver", "Silver frame · tour complete"] : ["neon", ""];
+const pcNextTier = () => crowned ? "" : (state.celebrated || hasFinale()) ? "Find every secret to unlock the gold frame." : "Finish the tour to unlock the silver frame.";
+const ICON_LINKS = { LinkedIn: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M4.5 3.5a2 2 0 1 1 0 4 2 2 0 0 1 0-4zM3 9h3v12H3zM9 9h2.9v1.7h.1c.4-.8 1.4-1.9 3.1-1.9 3.3 0 3.9 2.2 3.9 5V21h-3v-6.3c0-1.5 0-3.4-2.1-3.4s-2.4 1.6-2.4 3.3V21H9z"/></svg>',
+  "itch.io": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9l2-5h12l2 5v1a2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0 2.5 2.5 0 0 1-5 0zM5 12v8h14v-8"/><path d="M10 16h4"/></svg>',
+  GitHub: '<svg viewBox="0 0 24 24" fill="currentColor"><path d="M12 2a10 10 0 0 0-3.2 19.5c.5.1.7-.2.7-.5v-1.7c-2.8.6-3.4-1.3-3.4-1.3-.5-1.2-1.1-1.5-1.1-1.5-.9-.6.1-.6.1-.6 1 .1 1.5 1 1.5 1 .9 1.5 2.3 1.1 2.9.8.1-.6.3-1.1.6-1.3-2.2-.3-4.6-1.1-4.6-5 0-1.1.4-2 1-2.7-.1-.3-.4-1.3.1-2.7 0 0 .8-.3 2.7 1a9.4 9.4 0 0 1 5 0c1.9-1.3 2.7-1 2.7-1 .5 1.4.2 2.4.1 2.7.6.7 1 1.6 1 2.7 0 3.9-2.4 4.7-4.6 5 .4.3.7.9.7 1.9V21c0 .3.2.6.7.5A10 10 0 0 0 12 2z"/></svg>',
+  "Résumé (PDF)": '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M6 2h8l4 4v16H6z"/><path d="M14 2v4h4M9 12h6M9 16h6"/></svg>',
+  Email: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M3 7l9 6 9-6"/></svg>' };
 function playerCardHTML() {
-  return `<div class="pcard-wrap"><div class="pcard" id="pcard">
-    <div class="pc-top"><span>Player card</span><span>#RKS·${PC.since}</span></div>
+  const [tier, tierLabel] = pcTier(), next = pcNextTier();
+  const links = DATA.contact.links.filter(l => ICON_LINKS[l.label]);
+  const back = `<div class="pcard pc-back tier-${tier}" aria-hidden="true">
+    <div class="pc-holo"></div>
+    <div class="pc-top"><span>Career log</span><span>#RKS·${PC.since}</span></div>
+    <ol class="pc-timeline">${PC.timeline.map(([y, t]) => `<li><b class="num">${esc(y)}</b><span>${esc(t)}</span></li>`).join("")}</ol>
+    <div class="pc-links">${links.map(l => `<a href="${esc(l.url)}" target="_blank" rel="noopener" title="${esc(l.label)}" aria-label="${esc(l.label)}">${ICON_LINKS[l.label]}<span>${esc(l.label.replace(" (PDF)", ""))}</span></a>`).join("")}<a href="mailto:${esc(DATA.contact.email)}" title="Email" aria-label="Email ${esc(DATA.contact.email)}">${ICON_LINKS.Email}<span>Email</span></a></div>
+    <div class="pc-qr"><img src="img/qr-site.svg" alt="QR code for ritzy1999.github.io" width="96" height="96"><div><b>Scan to visit</b><span>ritzy1999.github.io</span><small>Show this card on a screen and a phone can open the portfolio.</small></div></div>
+  </div>`;
+  return `<div class="pcard-wrap tier-${tier}"><div class="pc-flip${reduceMotion ? "" : " intro"}" id="pcFlip"><div class="pcard tier-${tier}" id="pcard">
+    <div class="pc-holo"></div>
+    <div class="pc-top"><span>Player card${tierLabel ? ` · <i class="pc-tier">${esc(tierLabel)}</i>` : ""}</span><span>#RKS·${PC.since}</span></div>
     <div class="pc-col">
     <div class="pc-hero">
       <div class="pc-portrait"><img src="img/ritik.jpg" alt="Portrait of ${esc(DATA.name)}"><div class="pc-level" title="Years of experience"><b>4+</b><small>YRS</small></div></div>
@@ -3445,11 +3503,11 @@ function playerCardHTML() {
     <div class="pc-rank"><div class="pc-emblem"><span>GD2</span></div><div><small>Current rank</small><b>Game Developer 2</b><span>Gameberry Labs · Bengaluru</span></div></div>
     <div class="pc-mains"><small>Mains</small>${PC.mains.map(m => `<span>${esc(m)}</span>`).join("")}</div>
     </div><div class="pc-col">
-    <div class="pc-stats">${PC.stats.map(([v, l]) => `<div><b>${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
-    <div class="pc-abilities">${PC.abilities.map(([k, n, d]) => `<div class="pc-ab"><span class="pc-key ${k === "ULT" ? "ult" : ""}">${k}</span><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`).join("")}</div>
+    <div class="pc-stats">${PC.stats.map(([v, l]) => `<div><b data-count="${esc(v)}">${esc(v)}</b><small>${esc(l)}</small></div>`).join("")}</div>
+    <div class="pc-abilities">${PC.abilities.map(([k, n, d]) => `<div class="pc-ab"><span class="pc-key ${k === "ULT" ? "ult" : ""}">${PC.icons[n] || ""}<i>${k}</i></span><div><b>${esc(n)}</b><small>${esc(d)}</small></div></div>`).join("")}</div>
     </div>
-    <div class="pc-foot">Specialties: console porting · optimization · tools</div>
-  </div></div>`;
+    <div class="pc-foot">Specialties: console porting · optimization · tools${next ? `<span class="pc-next">${esc(next)}</span>` : ""}</div>
+  </div>${back}</div></div>`;
 }
 function openPlayerCard() {
   const phone = matchMedia("(pointer: coarse)").matches && !reduceMotion && "DeviceOrientationEvent" in window;
@@ -3457,12 +3515,17 @@ function openPlayerCard() {
   const tiltOff = (() => { try { return localStorage.getItem(TILT_KEY) === "off"; } catch { return false; } })();
   panel("Player card", DATA.name, playerCardHTML() + (phone ? `<div class="pc-tilt-hint" id="pcTiltHint"><span id="pcTiltMsg">${tiltOff ? "Tilt is off." : "Tilt your phone to tilt the card."}</span>
       <button class="btn" id="pcTiltToggle">${tiltOff ? "Turn tilt on" : "Turn tilt off"}</button><button class="linkish" id="pcTiltHelp" aria-expanded="false">How to reset</button>
-      <p class="pc-tilt-help" id="pcTiltHelpText" hidden>The switch stops this site using the motion sensor right away. To reset your browser's own answer: <b>iPhone (Safari):</b> Settings → Safari (newer iOS: Settings → Apps → Safari) → Advanced → Website Data, then remove this site. <b>Android (Chrome):</b> tap the icon left of the address bar → Permissions or Site settings → Motion sensors.</p></div>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio (classic view)</button></div>`, { noNext: true });
+      <p class="pc-tilt-help" id="pcTiltHelpText" hidden>The switch stops this site using the motion sensor right away. To reset your browser's own answer: <b>iPhone (Safari):</b> Settings → Safari (newer iOS: Settings → Apps → Safari) → Advanced → Website Data, then remove this site. <b>Android (Chrome):</b> tap the icon left of the address bar → Permissions or Site settings → Motion sensors.</p></div>` : "") + `<div class="sw-actions pc-actions"><button class="btn primary" id="pcFlipBtn" aria-pressed="false">Flip card ↻</button><button class="btn" id="pcSave">Save card</button><button class="btn" data-copy>Copy email</button><button class="btn" id="pcClassic">Full portfolio</button></div>`, { noNext: true });
   $("panel").classList.add("pc-mode"); sfx("attach"); fitPlayerCard(); requestAnimationFrame(fitPlayerCard);
   $("pcClassic").onclick = () => { closePanel(); showClassic(); };
-  const card = $("pcard"); if (reduceMotion) return;
+  const flip = $("pcFlip"), flipBtn = $("pcFlipBtn");
+  flipBtn.onclick = () => { const on = !flip.classList.contains("flipped"); flip.classList.remove("intro"); flip.classList.toggle("flipped", on); flipBtn.setAttribute("aria-pressed", String(on)); flipBtn.textContent = on ? "Front ↻" : "Flip card ↻";
+    flip.querySelector(".pc-back").setAttribute("aria-hidden", String(!on)); $("pcard").setAttribute("aria-hidden", String(on)); sfx("blip"); fitPlayerCard(); };
+  $("pcSave").onclick = savePlayerCard;
+  pcCountUp();
+  const card = flip; if (reduceMotion) return;
   const tilt = (x, y, amt = 10) => { x = Math.max(0, Math.min(1, x)); y = Math.max(0, Math.min(1, y));
-    card.style.transform = `perspective(900px) rotateY(${(x - 0.5) * amt}deg) rotateX(${(0.5 - y) * amt}deg)`; card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%"); };
+    card.style.setProperty("--ry", (x - 0.5) * amt + "deg"); card.style.setProperty("--rx", (0.5 - y) * amt + "deg"); card.style.setProperty("--mx", x * 100 + "%"); card.style.setProperty("--my", y * 100 + "%"); };
   // desktop: follow the mouse anywhere on screen (over the card it tracks exactly, outside it leans toward the pointer)
   if (pcMotion.mouse) removeEventListener("pointermove", pcMotion.mouse);
   pcMotion.mouse = e => {
@@ -3474,12 +3537,12 @@ function openPlayerCard() {
     tilt(inside ? (e.clientX - r.left) / r.width : 0.5 + Math.max(-1, Math.min(1, nx)) / 2, inside ? (e.clientY - r.top) / r.height : 0.5 + Math.max(-1, Math.min(1, ny)) / 2);
   };
   addEventListener("pointermove", pcMotion.mouse);
-  document.addEventListener("mouseleave", () => { if (card.isConnected && !pcMotion.on) card.style.transform = ""; }, { once: true });
+  document.addEventListener("mouseleave", () => { if (card.isConnected && !pcMotion.on) { card.style.setProperty("--ry", "0deg"); card.style.setProperty("--rx", "0deg"); } }, { once: true });
   if (!phone) return;
   // phones: tilt the phone itself (gyro)
   const hint = txt => { const h = $("pcTiltMsg"); if (h) { h.textContent = txt; fitPlayerCard(); } };
   const toggleBtn = $("pcTiltToggle");
-  const stop = () => { if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; card.style.transform = ""; };
+  const stop = () => { if (pcMotion.handler) removeEventListener("deviceorientation", pcMotion.handler); pcMotion.handler = null; pcMotion.on = false; card.style.setProperty("--ry", "0deg"); card.style.setProperty("--rx", "0deg"); };
   $("pcTiltHelp").addEventListener("click", e => { const t = $("pcTiltHelpText"); t.hidden = !t.hidden; e.currentTarget.setAttribute("aria-expanded", String(!t.hidden)); fitPlayerCard(); });
   pcMotion.base = null; pcMotion.on = false;
   const listen = () => {
@@ -3523,6 +3586,55 @@ function openPlayerCard() {
   if (!tiltOff) start(true); // the tap that opened the card lets iPhone show its permission popup right away
 }
 const pcMotion = { on: false, base: null, handler: null, needTap: false };
+function pcCountUp() { // the stats count up once the card has turned face-up
+  const els = [...document.querySelectorAll("#pcard [data-count]")]; if (reduceMotion) return;
+  const parts = els.map(el => { const m = el.dataset.count.match(/^(\d+)(.*)$/); return m ? [el, +m[1], m[2]] : null; }).filter(Boolean);
+  parts.forEach(([el, , suf]) => (el.textContent = "0" + suf));
+  const t0 = performance.now() + 520, dur = 900;
+  (function tick(now) { const u = Math.max(0, Math.min(1, (now - t0) / dur)), e = 1 - Math.pow(1 - u, 3);
+    parts.forEach(([el, n, suf]) => { if (el.isConnected) el.textContent = Math.round(n * e) + suf; });
+    if (u < 1 && parts.some(([el]) => el.isConnected)) requestAnimationFrame(tick); })(performance.now());
+}
+const QR_IMG = new Image(); QR_IMG.src = "img/qr-site.svg";
+function buildCardImage() { // the card drawn on a canvas, for saving and sharing
+  const Wc = 900, Hc = 1260, c = document.createElement("canvas"); c.width = Wc; c.height = Hc; const g = c.getContext("2d");
+  const [tier] = pcTier(), edge = tier === "gold" ? "#ffd34d" : tier === "silver" ? "#dfe6f5" : "#ff3ea5", edge2 = tier === "gold" ? "#ff9f1c" : tier === "silver" ? "#8fa3c7" : "#22e6ff";
+  const F = (w, s, f = "'Atkinson Hyperlegible', sans-serif") => `${w} ${s}px ${f}`;
+  g.fillStyle = "#07081a"; g.fillRect(0, 0, Wc, Hc);
+  const cut = 60, path = () => { g.beginPath(); g.moveTo(30, 30); g.lineTo(Wc - 30 - cut, 30); g.lineTo(Wc - 30, 30 + cut); g.lineTo(Wc - 30, Hc - 30); g.lineTo(30 + cut, Hc - 30); g.lineTo(30, Hc - 30 - cut); g.closePath(); };
+  const bg = g.createLinearGradient(0, 0, Wc * 0.4, Hc); bg.addColorStop(0, "#3a1160"); bg.addColorStop(0.45, "#170c3a"); bg.addColorStop(1, "#080718"); g.fillStyle = bg; path(); g.fill();
+  g.save(); path(); g.clip(); const holo = g.createLinearGradient(0, 0, Wc, Hc); ["rgba(255,62,165,0.16)", "rgba(255,225,77,0.10)", "rgba(125,255,154,0.10)", "rgba(34,230,255,0.16)", "rgba(164,107,255,0.14)"].forEach((cc, i) => holo.addColorStop(i / 4, cc)); g.fillStyle = holo; g.fillRect(0, 0, Wc, Hc);
+  g.strokeStyle = "rgba(255,62,165,0.07)"; g.lineWidth = 12; for (let x = -Hc; x < Wc; x += 32) { g.beginPath(); g.moveTo(x, 0); g.lineTo(x + Hc, Hc); g.stroke(); } g.restore();
+  g.shadowColor = edge; g.shadowBlur = 24; g.strokeStyle = edge; g.lineWidth = 6; path(); g.stroke(); g.shadowBlur = 0; g.strokeStyle = edge2; g.lineWidth = 2; g.save(); g.translate(14, 14); g.scale((Wc - 28) / Wc, (Hc - 28) / Hc); path(); g.stroke(); g.restore();
+  g.fillStyle = "#22e6ff"; g.font = F(700, 24); g.textAlign = "left"; g.fillText("PLAYER CARD" + (tier !== "neon" ? (tier === "gold" ? " · GOLD" : " · SILVER") : ""), 76, 96); g.textAlign = "right"; g.fillText("#RKS·" + PC.since, Wc - 110, 96);
+  // portrait
+  const px = 170, py = 230, pr = 100; g.save(); g.beginPath(); g.arc(px, py, pr, 0, 7); g.clip(); if (AVATAR.complete && AVATAR.naturalWidth) { const r = Math.max(2 * pr / AVATAR.naturalWidth, 2 * pr / AVATAR.naturalHeight); g.filter = "grayscale(1) contrast(1.1)"; g.drawImage(AVATAR, px - AVATAR.naturalWidth * r / 2, py - AVATAR.naturalHeight * r / 2, AVATAR.naturalWidth * r, AVATAR.naturalHeight * r); g.filter = "none"; }
+  const tint = g.createLinearGradient(px - pr, py - pr, px + pr, py + pr); tint.addColorStop(0, "rgba(255,62,165,0.45)"); tint.addColorStop(1, "rgba(34,230,255,0.35)"); g.globalCompositeOperation = "color"; g.fillStyle = tint; g.fillRect(px - pr, py - pr, 2 * pr, 2 * pr); g.restore();
+  g.shadowColor = "#22e6ff"; g.shadowBlur = 18; g.strokeStyle = "#22e6ff"; g.lineWidth = 5; g.beginPath(); g.arc(px, py, pr + 6, 0, 7); g.stroke(); g.shadowBlur = 0;
+  g.textAlign = "left"; g.fillStyle = "#fff"; g.font = F(400, 52, "'Tilt Neon', sans-serif"); g.shadowColor = "#ff3ea5"; g.shadowBlur = 16; g.fillText(DATA.name.toUpperCase(), 300, 210); g.shadowBlur = 0;
+  g.fillStyle = "#a3a2d9"; g.font = F(400, 26); g.fillText(PC.tag, 302, 250); g.fillStyle = "#ffe14d"; g.font = F(700, 24); g.fillText(PC.title, 302, 296);
+  // rank
+  g.fillStyle = "rgba(0,0,0,0.3)"; g.fillRect(70, 370, Wc - 140, 110); g.fillStyle = "#ff3ea5"; g.fillRect(70, 370, 6, 110);
+  g.fillStyle = "#a3a2d9"; g.font = F(700, 18); g.fillText("CURRENT RANK", 120, 408); g.fillStyle = "#fff"; g.font = F(700, 34); g.fillText("Game Developer 2", 120, 448); g.fillStyle = "#22e6ff"; g.font = F(400, 24); g.fillText("Gameberry Labs · Bengaluru", 470, 448);
+  // stats
+  PC.stats.forEach(([v, l], i) => { const x = 70 + (i % 3) * 258, y = 510 + Math.floor(i / 3) * 128; g.fillStyle = "rgba(164,107,255,0.12)"; g.fillRect(x, y, 244, 114); g.fillStyle = "#a46bff"; g.fillRect(x, y, 244, 4);
+    g.textAlign = "center"; g.fillStyle = "#fff"; g.font = F(700, 46); g.fillText(v, x + 122, y + 62); g.fillStyle = "#a3a2d9"; g.font = F(700, 17); g.fillText(l.toUpperCase(), x + 122, y + 96); });
+  // abilities
+  g.textAlign = "left"; PC.abilities.forEach(([k, n, d], i) => { const y = 790 + i * 110; g.fillStyle = k === "ULT" ? "#ffe14d" : "rgba(255,255,255,0.08)"; g.fillRect(70, y, 64, 64); g.fillStyle = k === "ULT" ? "#2a1d00" : "#fff"; g.font = F(700, k === "ULT" ? 20 : 26); g.textAlign = "center"; g.fillText(k, 102, y + 41);
+    g.textAlign = "left"; g.fillStyle = "#fff"; g.font = F(700, 28); g.fillText(n, 156, y + 26); g.fillStyle = "#cfc8ff"; g.font = F(400, 21); const words = d.split(" "); let ln = "", yy = y + 56; for (const w of words) { const t2 = (ln + " " + w).trim(); if (g.measureText(t2).width > 600) { g.fillText(ln, 156, yy); ln = w; yy += 26; } else ln = t2; } g.fillText(ln, 156, yy); });
+  // footer: QR + URL
+  g.fillStyle = "rgba(255,255,255,0.12)"; g.fillRect(70, 1094, Wc - 140, 2);
+  if (QR_IMG.complete && QR_IMG.naturalWidth) { g.fillStyle = "#fff"; g.fillRect(Wc - 196, 1108, 110, 110); g.drawImage(QR_IMG, Wc - 193, 1111, 104, 104); }
+  g.fillStyle = "#fff"; g.font = F(700, 30); g.fillText("ritzy1999.github.io", 76, 1150); g.fillStyle = "#a3a2d9"; g.font = F(400, 21); g.fillText("A playable game-dev portfolio · scan or visit", 76, 1184);
+  return c;
+}
+async function savePlayerCard() {
+  const c = buildCardImage(), url = c.toDataURL("image/png"), name = "ritik-kumar-sinha-player-card.png";
+  try { const blob = await new Promise(r => c.toBlob(r, "image/png")), file = new File([blob], name, { type: "image/png" });
+    if (TOUCH.matches && navigator.canShare && navigator.canShare({ files: [file] })) { await navigator.share({ files: [file], title: `${DATA.name} · player card`, text: SITE_URL }); return; } }
+  catch (e) { if (e && e.name === "AbortError") return; }
+  const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); toast("Card saved", "Your player card PNG is downloading.", 2500); sfx("objective");
+}
 const TILT_KEY = "rks-tilt-v1";
 // Scale the card down a little when it's just too tall for the screen (short landscape phones); otherwise it scrolls
 function fitPlayerCard() {
@@ -4765,6 +4877,7 @@ const photo = { theme: 0, shot: null, url: "", blob: null };
 const AVATAR = new Image(); AVATAR.src = "img/ritik.jpg";
 // render the room off-screen at full resolution, centred on your character
 function snapRoom(vw, vh, k) {
+  if (typeof v3Active === "function" && v3Active() && v3.scene) { try { return snapRoom3d(vw, vh, k); } catch (e) { console.warn("3D photo failed, using 2D", e); } }
   const off = document.createElement("canvas"); off.width = Math.round(vw * k); off.height = Math.round(vh * k);
   const keep = { canvas, ctx, scale: state.scale, dpr: state.dpr, cam: { ...state.cam }, vw: state.vw, vh: state.vh, shake: state.shake, flash: state.flash, confetti: state.confetti };
   canvas = off; ctx = off.getContext("2d");
@@ -5187,7 +5300,7 @@ function v3Model(l) {
     const hd = v3Group(0.28, 0, g); hd.position.y = 0; g.userData.head = hd; v3Box(0.24, 0.2, 0.24, fur, 0, 0.6, 0, hd); v3Box(0.06, 0.08, 0.06, fur, -0.02, 0.74, -0.08, hd); v3Box(0.06, 0.08, 0.06, fur, -0.02, 0.74, 0.08, hd);
     g.userData.eyes = v3Box(0.02, 0.03, 0.16, v3Mat(0x1a1230), 0.12, 0.62, 0, hd); v3Box(0.02, 0.02, 0.04, v3Mat(0xff7aa8), 0.125, 0.57, 0, hd);
     g.userData.tail = v3Box(0.08, 0.06, 0.4, fur, -0.2, 0.5, 0.2, g); // curled round
-    g.scale.setScalar(1.35); g.position.y = -0.2;
+    g.scale.setScalar(1.35); g.position.y = -0.2; g.position.set(X3(150), -0.2, Z3(548)); g.rotation.y = -0.35; // on the seat cushion (the backrest hid it), turned a little toward the camera
   } else if (K === "lamp") {
     v3Box(0.05, 1.6, 0.05, v3Mat(0x3a3170), 0, 0.8, 0, g); const bs = new T.Mesh(new T.CylinderGeometry(0.17, 0.2, 0.05, 12), v3Mat(0x3a3170)); bs.position.y = 0.03; g.add(bs);
     const sh = new T.Mesh(new T.CylinderGeometry(0.14, 0.24, 0.3, 12, 1, true), v3Glow(0xffe9b0, 1.6)); sh.material.side = T.DoubleSide; sh.position.y = 1.68; g.add(sh); g.userData.shade = sh;
@@ -5263,6 +5376,15 @@ function v3Build(room) {
 }
 function v3Dog() { const g = new v3.T.Group(), f = 0xe8a85a; v3Box(0.5, 0.24, 0.24, v3Mat(f), 0, 0.36, 0, g); g.userData.head = v3Box(0.22, 0.22, 0.22, v3Mat(f), 0.3, 0.5, 0, g); v3Box(0.12, 0.08, 0.12, v3Mat(f), 0.44, 0.46, 0, g); v3Box(0.06, 0.16, 0.06, v3Mat(0xa8692a), 0.26, 0.56, -0.12, g); v3Box(0.02, 0.06, 0.24, v3Glow(0xff3ea5, 2), 0.22, 0.42, 0, g);
   g.userData.legs = [[-0.18, -0.08], [-0.18, 0.08], [0.16, -0.08], [0.16, 0.08]].map(([x, z]) => v3Box(0.07, 0.24, 0.07, v3Mat(0xa8692a), x, 0.12, z, g)); g.userData.tail = v3Box(0.18, 0.05, 0.05, v3Mat(f), -0.32, 0.48, 0, g); return g; }
+function snapRoom3d(vw, vh, k) { // a 3D photo: the same isometric angle, framed close on the player
+  const T = v3.T, r = v3.r, wpx = Math.round(vw * k), hpx = Math.round(vh * k), keepPR = r.getPixelRatio(), keepSize = r.getSize(new T.Vector2());
+  const asp = vw / vh, half = 2.4, cam = new T.OrthographicCamera(-half * asp, half * asp, half, -half, 0.1, 200);
+  const px = X3(state.px), pz = Z3(state.py); cam.position.set(px + 10, 11.4, pz + 13); cam.lookAt(px, 0.9, pz); cam.updateMatrixWorld();
+  const off = document.createElement("canvas"); off.width = wpx; off.height = hpx;
+  try { r.setPixelRatio(1); r.setSize(wpx, hpx, false); r.render(v3.scene, cam); off.getContext("2d").drawImage(r.domElement, 0, 0, wpx, hpx); }
+  finally { r.setPixelRatio(keepPR); r.setSize(keepSize.x, keepSize.y, false); v3Resize(); r.render(v3.scene, v3.cam); }
+  return off;
+}
 function v3Resize() {
   const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, COMPACT.matches ? 1.5 : 2);
   v3.r.setPixelRatio(dpr); v3.r.setSize(r.width, r.height, false);

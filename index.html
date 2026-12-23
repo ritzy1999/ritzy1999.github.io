@@ -1237,21 +1237,49 @@ function axisCam(view, world, inset, p, end = 0) {
 /* ---------- Zoom: wheel / pinch / + - 0 keys / on-screen buttons, plus short cinematic pushes ---------- */
 const zoom = { cur: 1, target: 1, punch: 0, punchV: 0, MAX: 2.4 };
 const zoomMin = () => v3Active() ? 0.85 : Math.min(1, (state.fitScale || 1) / (state.baseScale || 1)); // 2D: never smaller than the whole room
-function setZoom(z, instant) { zoom.target = Math.max(zoomMin(), Math.min(zoom.MAX, z)); if (instant || reduceMotion) zoom.cur = zoom.target; renderZoomUi(); }
+function setZoom(z, instant) { if (cine.on && Math.abs(z - zoom.target) > 1e-3) cineStop(); zoom.target = Math.max(zoomMin(), Math.min(zoom.MAX, z)); if (instant || reduceMotion) zoom.cur = zoom.target; renderZoomUi(); }
 function zoomBy(f) { setZoom(zoom.target * f); }
-function zoomPunch(a) { if (!reduceMotion) zoom.punch = a; } // + pushes in, - pulls out; eases back to the chosen zoom
 function zoomUpdate(dt) {
   const k = Math.min(1, dt * 7); zoom.cur += (zoom.target - zoom.cur) * k; if (Math.abs(zoom.target - zoom.cur) < 0.001) zoom.cur = zoom.target;
-  zoom.punch *= Math.max(0, 1 - dt * 2.6); if (Math.abs(zoom.punch) < 0.002) zoom.punch = 0;
+  cineUpdate(dt);
 }
-const zoomNow = () => Math.max(0.5, zoom.cur * (1 + zoom.punch));
+const zoomNow = () => Math.max(0.5, zoom.cur * cine.z);
+/* Camera moves for a few payoff moments only (door reveal, door unlock, cassette, tour finish).
+   Keyframes {t, z, w}: z multiplies the zoom, w blends the camera from the player (0) to the focus point (1).
+   A move can hold on a key while a panel is open and finish once it closes, so nothing animates behind a panel. */
+const cine = { on: false, t: 0, keys: null, hold: -1, released: false, focus: null, ox: 0, oy: 0, z: 1, w: 0, name: "" };
+const ease = u => u <= 0 ? 0 : u >= 1 ? 1 : u * u * (3 - 2 * u);
+function cineStart(name, keys, focus, { hold = -1, force = false, cut = false } = {}) {
+  if (reduceMotion || !state.started) return false;
+  if (!force && zoom.target > 1.01) return false; // the visitor zoomed in themselves: leave their camera alone
+  keys = keys.map(k => ({ ...k }));
+  if (cine.on && !cut) { keys[0].z = cine.z; keys[0].w = cine.w; } // continue smoothly from where the camera is
+  Object.assign(cine, { on: true, t: 0, keys, hold, released: false, focus, name });
+  if (!cut && keys[0].w === 0) { cine.ox = cine.ox || 0; cine.oy = cine.oy || 0; }
+  cineUpdate(0); return true;
+}
+function cineRelease() { cine.released = true; }
+function cineStop() { Object.assign(cine, { on: false, z: 1, w: 0, ox: 0, oy: 0, name: "" }); }
+function cineUpdate(dt) {
+  if (!cine.on) return;
+  const K = cine.keys, holdT = cine.hold >= 0 ? K[cine.hold].t : -1;
+  cine.t = holdT >= 0 && !cine.released ? Math.min(holdT, cine.t + dt) : cine.t + dt;
+  let i = 0; while (i < K.length - 2 && cine.t > K[i + 1].t) i++;
+  const a = K[i], b = K[i + 1] || a, u = b.t > a.t ? ease((cine.t - a.t) / (b.t - a.t)) : 1;
+  cine.z = a.z + (b.z - a.z) * u; cine.w = a.w + (b.w - a.w) * u;
+  const f = cine.focus || { x: state.px, y: state.py }, k = dt ? Math.min(1, dt * 9) : 1;
+  cine.ox += ((f.x - state.px) * cine.w - cine.ox) * k; cine.oy += ((f.y - state.py) * cine.w - cine.oy) * k; // an offset from the player, so walking never lags
+  if (cine.t >= K[K.length - 1].t && Math.hypot(cine.ox, cine.oy) < 0.5) cineStop();
+}
+const camLook = () => ({ x: state.px + cine.ox, y: state.py + cine.oy });
 function applyZoom2d() { if (!state.baseScale) return; const sc = state.baseScale * zoomNow(); state.scale = sc; state.vw = state.cw / sc; state.vh = state.ch / sc; }
 function renderZoomUi() { const el = $("zoomCtl"); if (!el) return; el.hidden = !state.started || !$("classic").hidden; const pct = $("zoomPct"); if (pct) pct.textContent = Math.round(zoom.target * 100) + "%";
   $("zoomOut").disabled = zoom.target <= zoomMin() + 0.001; $("zoomIn").disabled = zoom.target >= zoom.MAX - 0.001; }
 function updateCamera() {
   const c = state.cam, o = occlusion();
-  c.x = axisCam(state.vw, W, o.left, state.px);
-  c.y = axisCam(state.vh, H, o.top, state.py - 20, o.bottom);
+  const L = camLook();
+  c.x = axisCam(state.vw, W, o.left, L.x);
+  c.y = axisCam(state.vh, H, o.top, L.y - 20, o.bottom);
 }
 addEventListener("resize", resize);
 
@@ -1738,6 +1766,7 @@ $("prompt").addEventListener("click", () => { if (goonFirst()) swapBodies(); els
 /* ---------- Panels ---------- */
 let lastFocus = null;
 function panel(kicker, title, body, opts = {}) {
+  if (cine.on && (cine.hold < 0 || cine.released)) cineStop(); // never animate the room behind a panel (it redraws slowly there)
   $("panel").classList.remove("pc-mode"); $("panel").style.zoom = "";
   $("panelKicker").textContent = kicker; $("panelTitle").textContent = title;
   const next = nextStep(), doneN = OBJECTIVES.filter(objDone).length;
@@ -1751,12 +1780,13 @@ function panel(kicker, title, body, opts = {}) {
 }
 function openLandmark(l) {
   const before = OBJECTIVES.filter(objDone).length, doorBefore = doorOpen(state.room);
-  state.visited.add(l.id); renderObjectives(); zoomPunch(0.07); l.open(); save();
+  state.visited.add(l.id); renderObjectives(); l.open(); save();
   sfx("open"); if (OBJECTIVES.filter(objDone).length > before) setTimeout(() => sfx("objective"), 200);
   if (!doorBefore && doorOpen(state.room)) state.doorJustOpened = true;
   if (OBJECTIVES.filter(o => o.lm.some(id => state.visited.has(id))).length >= 3) unlock("curious");
 }
 function closePanel() {
+  cineRelease(); // a camera move that held while the panel was open finishes now
   if (!$("panelWrap").hidden) sfx("close");
   miniStop();
   $("panelWrap").hidden = true; state.paused = false; lastPrompt = "x";
@@ -1810,7 +1840,8 @@ function openFinale(res, again = false) {
 const hasFinale = () => state.celebrated || !!LS.get(FINALE_KEY); // finished now, or on an earlier visit
 function renderFinaleBtn() { const b = $("finaleBtn"); if (b) b.hidden = !hasFinale(); }
 function celebrate() {
-  zoomPunch(-0.12);
+  const zFit = v3Active() ? 1 / zoom.cur : Math.min(1, (state.fitScale || 1) / ((state.baseScale || 1) * zoom.cur));
+  const moved = cineStart("finish", [{ t: 0, z: 1, w: 0 }, { t: 1.2, z: zFit, w: 1 }, { t: 2.0, z: 1, w: 0 }], { x: W / 2, y: (WALL + H) / 2 }, { hold: 1, force: true }); // pull back to the whole studio
   state.celebrated = true; save(); sfx("fanfare"); unlock("completionist");
   const res = runFinish();
   if (!reduceMotion) {
@@ -1819,7 +1850,7 @@ function celebrate() {
   }
   if (res) LS.set(FINALE_KEY, JSON.stringify(res));
   renderFinaleBtn();
-  setTimeout(() => openFinale(res), reduceMotion ? 0 : 700); // the postcard comes up by itself
+  setTimeout(() => openFinale(res), moved ? 1250 : reduceMotion ? 0 : 700); // the postcard comes up by itself, once the camera has pulled back
 }
 
 /* ---------- Classic view ---------- */
@@ -3642,7 +3673,7 @@ const KEY_LABEL = { welcome: "welcome sign", reader: "door reader", desk: "desk"
 const doorOpen = i => !ROOMS[i].key || state.visited.has(ROOMS[i].key);
 const reachable = i => ROOMS.slice(0, i).every((_, k) => doorOpen(k));
 function enterRoom(i, side, quiet) {
-  if (!quiet && state.started && side) zoomPunch(0.22); // walking through a door, not the first load
+  if (!quiet && state.started && side) cineStart("door-in", [{ t: 0, z: 1.12, w: 0 }, { t: 0.8, z: 1, w: 0 }], null, { cut: true }); // the new room settles into view
   if (state.room !== i) stopWorldDemos();
   state.room = i; landmarks.length = 0; landmarks.push(...ALL_LM.filter(l => l.room === ROOMS[i].id));
   buildSolids(); walkGrid = null;
@@ -3865,6 +3896,7 @@ function afterPanel() {
   }
   if (state.doorJustOpened) {
     state.doorJustOpened = false;
+    if (r < ARCADE) cineStart("door-open", [{ t: 0, z: 1, w: 0 }, { t: 0.7, z: 1.3, w: 1 }, { t: 1.7, z: 1.3, w: 1 }, { t: 2.4, z: 1, w: 0 }], { x: W - 60, y: DOOR.y + DOOR.h / 2 }); // look at the door that just opened
     if (r < ARCADE) say(r === 0 ? "The door's open! Walk through the glowing door on the right to meet Ritik →" : `Door's open: ${ROOMS[r + 1].name} is through the glowing door on the right →`, r === 0 ? 0 : 9000);
     return;
   }
@@ -3920,6 +3952,7 @@ function machineUse() { if (state.carry) insertCassette(); else openRack(); }
 function insertCassette() {
   const c = state.carry; if (!c) return;
   state.carry = null; mach.anim = { c, t: 0 }; mach.loaded = c; sfx("attach");
+  const ml = landmarks.find(l => l.id === "machine"); if (ml) cineStart("cassette", [{ t: 0, z: 1, w: 0 }, { t: 0.75, z: 1.35, w: 1 }, { t: 1.5, z: 1, w: 0 }], { x: ml.x + ml.w / 2, y: ml.y + ml.h / 2 + 30 }, { hold: 1 }); // glide to the machine; back once its panel closes
   setTimeout(() => { state.shake = 0.35; state.flash = reduceMotion ? 0 : 0.5; sfx("powerup"); }, reduceMotion ? 0 : 600);
   state.transit = true; state.target = null; state.path = [];
   setTimeout(() => { state.transit = false; mach.anim = null; playCassette(c); }, reduceMotion ? 120 : 950);
@@ -5061,7 +5094,7 @@ function render3d(t) {
   if (v3.built !== state.room || v3.builtDoor !== doorOpen(state.room) || v3.builtSky !== skyPhase()) { v3Build(state.room); v3.builtDoor = doorOpen(state.room); v3.builtSky = skyPhase(); v3Resize(); }
   const D = v3.dyn;
   // camera: an isometric view from the front-right; small screens follow the player
-  const zf = Math.max(0, Math.min(1, (zoomNow() - 1) / 0.8)), px = X3(state.px), pz = Z3(state.py);
+  const LK = camLook(), zf = Math.max(0, Math.min(1, (zoomNow() - 1) / 0.8), cine.w), px = X3(LK.x), pz = Z3(LK.y);
   const fx = v3.small ? px * 0.85 : (px - 0.6) * zf, fz = v3.small ? pz * 0.6 : (pz - 0.2) * zf;
   v3.follow.x += (fx - v3.follow.x) * 0.12; v3.follow.z += (fz - v3.follow.z) * 0.12;
   v3.cam.position.set(10.6 + v3.follow.x, 11, 13.2 + v3.follow.z); v3.cam.lookAt(0.6 + v3.follow.x, 0.8, 0.2 + v3.follow.z);

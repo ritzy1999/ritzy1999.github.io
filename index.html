@@ -5340,7 +5340,7 @@ const fxWanted = () => LS.get(FX_KEY) !== "0" && !HC && !v3.low;
 async function v3LoadFx() {
   try {
     const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }] = await Promise.all(["EffectComposer", "RenderPass", "UnrealBloomPass", "ShaderPass", "OutputPass"].map(n => import(`./vendor/jsm/postprocessing/${n}.js`)));
-    const T = v3.T, comp = new EffectComposer(v3.r), rp = new RenderPass(new T.Scene(), v3.cam);
+    const T = v3.T, comp = new EffectComposer(v3.r, new T.WebGLRenderTarget(2, 2, { type: T.HalfFloatType, samples: 4 })), rp = new RenderPass(new T.Scene(), v3.cam);
     const bloom = new UnrealBloomPass(new T.Vector2(512, 512), 0.42, 0.32, 0.9); // strength, radius, threshold: a soft halo on the brightest neon only, signs stay readable
     const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uRes: { value: new T.Vector2(1, 1) } },
       vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
@@ -5574,9 +5574,10 @@ function snapRoom3d(vw, vh, k) { // a 3D photo: the same isometric angle, framed
   return off;
 }
 function v3Resize() {
-  const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, COMPACT.matches ? 1.5 : 2);
-  v3.r.setPixelRatio(v3.low ? 1 : dpr); v3.r.setSize(r.width, r.height, false);
-  if (v3.fx) { v3.fx.comp.setPixelRatio(v3.low ? 1 : Math.min(dpr, TOUCH.matches ? 1.25 : 2)); v3.fx.comp.setSize(r.width, r.height); v3.fx.grade.uniforms.uRes.value.set(r.width * (v3.low ? 1 : dpr), r.height * (v3.low ? 1 : dpr)); }
+  const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, 2);
+  const pr = v3.low ? Math.min(dpr, 1.5) : dpr; // lower detail drops effects and shadows first; sharpness stays reasonable on high-DPI phones
+  v3.r.setPixelRatio(pr); v3.r.setSize(r.width, r.height, false);
+  if (v3.fx) { v3.fx.comp.setPixelRatio(pr); v3.fx.comp.setSize(r.width, r.height); v3.fx.grade.uniforms.uRes.value.set(r.width * pr, r.height * pr); }
   const asp = r.width / Math.max(1, r.height), small = r.width < 520 && r.height > r.width; // only narrow portrait zooms in and follows; landscape phones see the whole room
   const c = v3.cam; c.position.set(10.6, 11, 13.2); c.lookAt(0.6, 0.8, 0.2); c.updateMatrixWorld();
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const v = new v3.T.Vector3();
@@ -5597,7 +5598,7 @@ function v3PerfWatch() {
   if (now - v3Perf.since < 3000) return;
   const fps = 1000 / (v3Perf.acc / v3Perf.n); v3Perf.acc = 0; v3Perf.n = 0; v3Perf.since = now;
   if (fps >= 28) return;
-  if (v3Perf.level === 0) { v3Perf.level = 1; v3Perf.at = now; v3.low = true; space.w = 0; v3.r.shadowMap.enabled = false; v3.r.setPixelRatio(1); v3.built = -1; } // lighter: no shadows, no dust, 1× pixels
+  if (v3Perf.level === 0) { v3Perf.level = 1; v3Perf.at = now; v3.low = true; space.w = 0; v3.r.shadowMap.enabled = false; v3Resize(); v3.built = -1; } // lighter: no effects, shadows or dust; sharpness capped at 1.5×
   else { v3Perf.level = 2; setView3d(false); toast("Switched to 2D", "3D was running slowly on this device, so the studio is in 2D now. Press 3D to try it again.", 6500); }
 }
 /* ---------- Deep space behind the 3D diorama: a nebula and three layers of stars that drift from the pointer and glow near it ---------- */

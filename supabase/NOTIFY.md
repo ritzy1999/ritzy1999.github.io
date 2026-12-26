@@ -12,7 +12,7 @@ Supabase calls a small function whenever a row is added to `guestbook` or `visit
 2. Name it **`notify`**, paste the contents of `supabase/functions/notify/index.ts`, and **Deploy**.
 3. Open the function's **Details** and turn **off** "Verify JWT" (the webhook signs requests with its own secret instead). Save.
 4. **Edge Functions → Secrets → Add new secret**, three times:
-   - `RESEND_API_KEY` = the key from step 1
+   - `EMAIL_RESEND` = the key from step 1 (the name `RESEND_API_KEY` also works)
    - `NOTIFY_TO` = the email you signed up to Resend with
    - `WEBHOOK_SECRET` = any long random text (for example from a password generator). Copy it for step 3.
 

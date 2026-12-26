@@ -1,5 +1,5 @@
 // Supabase Edge Function "notify": emails you when someone signs the guestbook or sends a private visit note.
-// Secrets it needs (Supabase → Edge Functions → Secrets): RESEND_API_KEY, NOTIFY_TO (your email), WEBHOOK_SECRET (any long random text).
+// Secrets it needs (Supabase → Edge Functions → Secrets): EMAIL_RESEND (your Resend API key; RESEND_API_KEY also works), NOTIFY_TO (your email), WEBHOOK_SECRET (any long random text).
 Deno.serve(async (req) => {
   if (req.headers.get("x-webhook-secret") !== Deno.env.get("WEBHOOK_SECRET")) return new Response("unauthorised", { status: 401 });
   const payload = await req.json().catch(() => ({}));
@@ -12,7 +12,7 @@ Deno.serve(async (req) => {
     : [`Name: ${clip(r.name, 60)}`, `Contact: ${clip(r.contact, 120) || "(none given)"}`, `Message: ${clip(r.message) || "(none)"}`, "", "Only you can see this (Supabase → Table Editor → visitor_notes)."].join("\n");
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
-    headers: { Authorization: `Bearer ${Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
+    headers: { Authorization: `Bearer ${Deno.env.get("EMAIL_RESEND") ?? Deno.env.get("RESEND_API_KEY")}`, "Content-Type": "application/json" },
     body: JSON.stringify({ from: "Portfolio <onboarding@resend.dev>", to: [Deno.env.get("NOTIFY_TO")], subject, text }),
   });
   return new Response(res.ok ? "sent" : await res.text(), { status: res.ok ? 200 : 502 });

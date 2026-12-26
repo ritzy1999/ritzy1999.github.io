@@ -22,3 +22,6 @@ A single HTML file: vanilla JavaScript, Canvas 2D and the Web Audio API. No fram
 
 ## Contact
 ritiksinha1999@gmail.com · [LinkedIn](https://www.linkedin.com/in/ritik-sinha-9b62a3176/) · [itch.io](https://ritik-sinha.itch.io/) · [GitHub](https://github.com/ritzy1999)
+
+## Licence
+All rights reserved. The code, design and art of this portfolio may not be copied or reused without permission; see [LICENSE](LICENSE). Third-party parts (three.js, fonts, game art) keep their own terms.

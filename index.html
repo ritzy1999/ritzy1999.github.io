@@ -855,6 +855,7 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
       <button id="secrets" class="secrets-btn" hidden></button>
       <p id="commentLine" class="comment-line" hidden></p>
       <button class="btn auto-btn hc-btn" id="hcBtn" aria-pressed="false">◐ High contrast: off</button>
+      <button class="btn auto-btn hc-btn" id="fxBtn" aria-pressed="true" hidden>✨ Visual effects: on</button>
       <button class="btn auto-btn finale-btn" id="finaleBtn" hidden>🏆 Your results, leaderboard &amp; contact</button>
       <button class="btn auto-btn" id="autoObjBtn">⏱ Watch the 60-second tour</button>
       <p id="runTime" class="run-time"></p>
@@ -5327,8 +5328,54 @@ async function v3Load() {
     v3.r = new T.WebGLRenderer({ canvas: cv, antialias: true, powerPreference: "high-performance" });
     v3.r.shadowMap.enabled = true; v3.r.shadowMap.type = T.PCFSoftShadowMap; v3.r.outputColorSpace = T.SRGBColorSpace;
     v3.cam = new T.OrthographicCamera(-8, 8, 5, -5, 0.1, 200);
-    v3.ray = new T.Raycaster(); v3.ready = true; return true;
+    v3.ray = new T.Raycaster(); v3.ready = true;
+    v3LoadFx(); // bloom and grading load alongside; the view works without them
+    return true;
   } catch (e) { v3.failed = true; console.warn("3D view unavailable", e); return false; }
+}
+/* ---------- Post effects (3D): neon bloom, a colour grade with vignette, faint film grain; off in high contrast, on slow devices, or by choice ---------- */
+const FX_KEY = "rks-fx-v1";
+const fxWanted = () => LS.get(FX_KEY) !== "0" && !HC && !v3.low;
+async function v3LoadFx() {
+  try {
+    const [{ EffectComposer }, { RenderPass }, { UnrealBloomPass }, { ShaderPass }, { OutputPass }] = await Promise.all(["EffectComposer", "RenderPass", "UnrealBloomPass", "ShaderPass", "OutputPass"].map(n => import(`./vendor/jsm/postprocessing/${n}.js`)));
+    const T = v3.T, comp = new EffectComposer(v3.r), rp = new RenderPass(new T.Scene(), v3.cam);
+    const bloom = new UnrealBloomPass(new T.Vector2(512, 512), 0.42, 0.32, 0.9); // strength, radius, threshold: a soft halo on the brightest neon only, signs stay readable
+    const grade = new ShaderPass({ uniforms: { tDiffuse: { value: null }, uTime: { value: 0 }, uGrain: { value: 0.035 }, uRes: { value: new T.Vector2(1, 1) } },
+      vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+      fragmentShader: `uniform sampler2D tDiffuse; uniform float uTime, uGrain; uniform vec2 uRes; varying vec2 vUv;
+        float hash(vec2 p){ return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
+        void main(){ vec4 c = texture2D(tDiffuse, vUv); float l = dot(c.rgb, vec3(0.299, 0.587, 0.114));
+          c.rgb = mix(c.rgb + vec3(0.018, 0.0, 0.03) * (1.0 - l), c.rgb * vec3(1.05, 0.99, 1.0), smoothstep(0.35, 0.9, l)); // magenta shadows, warm highlights
+          c.rgb = mix(vec3(l), c.rgb, 1.06); // a touch more colour
+          vec2 d = vUv - 0.5; c.rgb *= mix(1.0, 0.72, smoothstep(0.32, 0.78, length(d * vec2(1.0, 0.85)))); // vignette
+          c.rgb += (hash(floor(vUv * uRes) + uTime) - 0.5) * uGrain; // film grain
+          gl_FragColor = c; }` });
+    comp.addPass(rp); comp.addPass(bloom); comp.addPass(grade); comp.addPass(new OutputPass());
+    v3.fx = { comp, rp, bloom, grade }; v3Resize();
+  } catch (e) { console.warn("3D effects unavailable", e); v3.fx = null; }
+}
+function renderFx(t) {
+  const fx = v3.fx;
+  if (!fx || !fxWanted()) { v3.r.render(v3.scene, v3.cam); return; }
+  fx.rp.scene = v3.scene; fx.rp.camera = v3.cam; fx.grade.uniforms.uTime.value = reduceMotion ? 0 : (t * 24) % 1000; fx.grade.uniforms.uGrain.value = reduceMotion ? 0.02 : 0.035;
+  fx.comp.render();
+}
+function setFx(on) { LS.set(FX_KEY, on ? "1" : "0"); renderFxBtn(); }
+function renderFxBtn() { const b = $("fxBtn"); if (!b) return; const on = LS.get(FX_KEY) !== "0"; b.textContent = `✨ Visual effects: ${on ? "on" : "off"}`; b.setAttribute("aria-pressed", String(on)); b.hidden = !v3.on; }
+/* CRT screen for the arcade machine: scanlines, a slight curve, flicker and a rolling bar */
+function crtMaterial(map, color) {
+  const T = v3.T; return new T.ShaderMaterial({ uniforms: { map: { value: map }, uHas: { value: map ? 1 : 0 }, uCol: { value: new T.Color(color || 0x1a3a6a) }, uTime: { value: 0 } },
+    vertexShader: "varying vec2 vUv; void main(){ vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }",
+    fragmentShader: `uniform sampler2D map; uniform float uHas, uTime; uniform vec3 uCol; varying vec2 vUv;
+      void main(){ vec2 uv = vUv * 2.0 - 1.0; uv *= 1.0 + 0.08 * dot(uv.yx, uv.yx); uv = uv * 0.5 + 0.5; // bulge like a tube
+        if (uv.x < 0.0 || uv.x > 1.0 || uv.y < 0.0 || uv.y > 1.0) { gl_FragColor = vec4(0.02, 0.02, 0.04, 1.0); return; }
+        vec3 c = uHas > 0.5 ? texture2D(map, uv).rgb : uCol * (0.6 + 0.4 * sin(uv.y * 8.0 + uTime * 2.0));
+        c *= 0.82 + 0.18 * sin(uv.y * 360.0); // scanlines
+        c *= 0.94 + 0.06 * sin(uTime * 23.0); // flicker
+        c += 0.06 * smoothstep(0.0, 0.08, 0.08 - abs(fract(uv.y - uTime * 0.25) - 0.5)); // rolling bar
+        vec2 e = abs(vUv - 0.5) * 2.0; c *= 1.0 - 0.35 * pow(max(e.x, e.y), 4.0); // dark tube edges
+        gl_FragColor = vec4(c * 1.35, 1.0); }` });
 }
 function v3Mat(c, o = {}) { const T = v3.T; return new T.MeshStandardMaterial({ color: c, roughness: 0.88, metalness: 0.04, flatShading: true, ...o }); }
 function v3Glow(c, k = 1.6) { const T = v3.T; return new T.MeshStandardMaterial({ color: c, emissive: c, emissiveIntensity: k, roughness: 0.6 }); }
@@ -5450,7 +5497,7 @@ function v3Model(l) {
 function v3Build(room) {
   const T = v3.T, S = new T.Scene(); v3.scene = S; v3.pick = []; v3.dyn = {}; v3.built = room;
   const R = ROOMS[room], col = C3[R.id] || 0x6b4f7a, acc = new T.Color(R.color).getHex();
-  S.background = new T.Color(0x2a1b3d);
+  spaceSetup(); S.background = space.tex; // deep space (see drawSpace), drawn as the scene's backdrop
   S.add(new T.HemisphereLight(0xffeedd, 0x4a3560, 1.45)); S.add(new T.AmbientLight(0xffd9c0, 0.25));
   const sun = new T.DirectionalLight(0xffd9a8, 1.6); sun.position.set(6, 12, 6); sun.castShadow = !v3.low; sun.shadow.mapSize.set(1536, 1536); Object.assign(sun.shadow.camera, { left: -10, right: 10, top: 8, bottom: -8 }); S.add(sun);
   // floor, back + left walls (a cut-away diorama), neon trims in the room's colour
@@ -5526,6 +5573,7 @@ function snapRoom3d(vw, vh, k) { // a 3D photo: the same isometric angle, framed
 function v3Resize() {
   const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, COMPACT.matches ? 1.5 : 2);
   v3.r.setPixelRatio(v3.low ? 1 : dpr); v3.r.setSize(r.width, r.height, false);
+  if (v3.fx) { v3.fx.comp.setPixelRatio(v3.low ? 1 : dpr); v3.fx.comp.setSize(r.width, r.height); v3.fx.grade.uniforms.uRes.value.set(r.width * (v3.low ? 1 : dpr), r.height * (v3.low ? 1 : dpr)); }
   const asp = r.width / Math.max(1, r.height), small = (r.width < 520 && r.height > r.width) || r.height < 500; // phones zoom in and follow
   const c = v3.cam; c.position.set(10.6, 11, 13.2); c.lookAt(0.6, 0.8, 0.2); c.updateMatrixWorld();
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const v = new v3.T.Vector3();
@@ -5541,17 +5589,53 @@ const v3Perf = { lastT: 0, acc: 0, n: 0, since: 0, level: 0, at: 0 };
 function v3PerfWatch() {
   if ((navigator.webdriver && !window.__perfTest) || v3Perf.level > 1) return;
   const now = performance.now(), dt = v3Perf.lastT ? now - v3Perf.lastT : 0; v3Perf.lastT = now;
-  if (!dt || dt > 250 || document.hidden || !$("panelWrap").hidden || now - v3Perf.at < 1500) { v3Perf.acc = 0; v3Perf.n = 0; v3Perf.since = now; return; } // stalls, hidden tabs and open panels don't count
+  if (!dt || dt > 1500 || document.hidden || !$("panelWrap").hidden || now - v3Perf.at < 1500) { v3Perf.acc = 0; v3Perf.n = 0; v3Perf.since = now; return; } // tab switches, hidden tabs and open panels don't count; very slow frames do
   v3Perf.acc += dt; v3Perf.n++;
   if (now - v3Perf.since < 3000) return;
   const fps = 1000 / (v3Perf.acc / v3Perf.n); v3Perf.acc = 0; v3Perf.n = 0; v3Perf.since = now;
   if (fps >= 28) return;
-  if (v3Perf.level === 0) { v3Perf.level = 1; v3Perf.at = now; v3.low = true; v3.r.shadowMap.enabled = false; v3.r.setPixelRatio(1); v3.built = -1; } // lighter: no shadows, no dust, 1× pixels
+  if (v3Perf.level === 0) { v3Perf.level = 1; v3Perf.at = now; v3.low = true; space.w = 0; v3.r.shadowMap.enabled = false; v3.r.setPixelRatio(1); v3.built = -1; } // lighter: no shadows, no dust, 1× pixels
   else { v3Perf.level = 2; setView3d(false); toast("Switched to 2D", "3D was running slowly on this device, so the studio is in 2D now. Press 3D to try it again.", 6500); }
 }
+/* ---------- Deep space behind the 3D diorama: a nebula and three layers of stars that drift from the pointer and glow near it ---------- */
+const space = { stars: [], w: 0, h: 0, dpr: 1, mx: -1e4, my: -1e4, px: 0, py: 0, neb: null, cv: document.createElement("canvas"), tex: null };
+function spaceSetup() {
+  const c = space.cv, r = $("game3d").getBoundingClientRect(), dpr = v3.low ? 0.75 : 1; // the backdrop is soft anyway: 1× is plenty
+  if (!space.tex && v3.T) { space.tex = new v3.T.CanvasTexture(c); space.tex.colorSpace = v3.T.SRGBColorSpace; }
+  if ((space.w === r.width && space.h === r.height && space.dpr === dpr && space.stars.length) || !r.width) return;
+  Object.assign(space, { w: r.width, h: r.height, dpr }); c.width = Math.round(r.width * dpr); c.height = Math.round(r.height * dpr); if (space.tex) { space.tex.dispose(); space.tex = new v3.T.CanvasTexture(c); space.tex.colorSpace = v3.T.SRGBColorSpace; if (v3.scene) v3.scene.background = space.tex; }
+  const n = Math.round(Math.min(320, r.width * r.height / 3600) * (v3.low ? 0.4 : 1)), rnd = (() => { let a = 1234567; return () => ((a = (a * 16807) % 2147483647) / 2147483647); })();
+  space.stars = Array.from({ length: n }, () => { const z = rnd(); return { x: rnd() * r.width, y: rnd() * r.height, z, r: 0.5 + z * 1.4, tw: rnd() * 6.28, c: rnd() < 0.15 ? "#ff9fd2" : rnd() < 0.3 ? "#9ff4ff" : "#ffffff", ox: 0, oy: 0 }; });
+  // the nebula is painted once
+  const nb = document.createElement("canvas"); nb.width = c.width; nb.height = c.height; const g = nb.getContext("2d"); g.scale(dpr, dpr);
+  const base = g.createLinearGradient(0, 0, 0, r.height); base.addColorStop(0, "#05040f"); base.addColorStop(1, "#0c0822"); g.fillStyle = base; g.fillRect(0, 0, r.width, r.height);
+  [[0.18, 0.22, 0.55, "rgba(164,107,255,0.22)"], [0.82, 0.3, 0.5, "rgba(255,62,165,0.14)"], [0.6, 0.85, 0.6, "rgba(34,230,255,0.10)"]].forEach(([fx, fy, fr, col]) => {
+    const R = fr * Math.max(r.width, r.height), gr = g.createRadialGradient(fx * r.width, fy * r.height, 0, fx * r.width, fy * r.height, R); gr.addColorStop(0, col); gr.addColorStop(1, "rgba(0,0,0,0)"); g.fillStyle = gr; g.fillRect(0, 0, r.width, r.height); });
+  space.neb = nb;
+}
+function drawSpace(t) {
+  const c = space.cv; spaceSetup(); if (!space.w) return; const g = c.getContext("2d"), { w, h, dpr } = space;
+  g.setTransform(1, 0, 0, 1, 0, 0); g.drawImage(space.neb, 0, 0); g.setTransform(dpr, 0, 0, dpr, 0, 0);
+  const still = reduceMotion; // parallax: the field leans gently away from the pointer
+  const tx = still || space.mx < -1e3 ? 0 : (space.mx / w - 0.5) * -24, ty = still || space.my < -1e3 ? 0 : (space.my / h - 0.5) * -16; space.px += (tx - space.px) * 0.06; space.py += (ty - space.py) * 0.06;
+  for (const s2 of space.stars) {
+    let x = s2.x + space.px * (0.3 + s2.z), y = s2.y + space.py * (0.3 + s2.z);
+    if (!still) { const dx = x - space.mx, dy = y - space.my, d = Math.hypot(dx, dy), R = 130;
+      if (d < R && d > 0.1) { const push = (1 - d / R) * 26 * (0.4 + s2.z); s2.ox += ((dx / d) * push - s2.ox) * 0.12; s2.oy += ((dy / d) * push - s2.oy) * 0.12; } else { s2.ox *= 0.93; s2.oy *= 0.93; } }
+    x += s2.ox; y += s2.oy; x = ((x % w) + w) % w; y = ((y % h) + h) % h;
+    const near = still ? 0 : Math.max(0, 1 - Math.hypot(x - space.mx, y - space.my) / 150), tw = still ? 0.8 : 0.55 + 0.45 * Math.sin(t * (0.6 + s2.z * 1.4) + s2.tw);
+    g.globalAlpha = Math.min(1, (0.25 + s2.z * 0.6) * tw + near * 0.8); g.fillStyle = s2.c;
+    const rr = s2.r * (1 + near * 1.2); if (rr > 1.3 || near > 0.2) { g.beginPath(); g.arc(x, y, rr, 0, 7); g.fill(); } else g.fillRect(x - rr / 2, y - rr / 2, rr, rr);
+    if (near > 0.35) { g.globalAlpha = near * 0.35; g.beginPath(); g.arc(x, y, rr * 3.2, 0, 7); g.fill(); } // a soft halo near the pointer
+  }
+  g.globalAlpha = 1; if (space.tex) space.tex.needsUpdate = true;
+}
+addEventListener("pointermove", e => { const c = $("game3d"); if (!c || c.hidden) return; const r = c.getBoundingClientRect(); space.mx = e.clientX - r.left; space.my = e.clientY - r.top; });
+document.addEventListener("pointerleave", () => { space.mx = space.my = -1e4; });
+addEventListener("resize", () => { space.w = 0; });
 function render3d(t) {
   if (!v3.ready) return;
-  v3PerfWatch();
+  v3PerfWatch(); drawSpace(t);
   if (v3.built !== state.room || v3.builtDoor !== doorOpen(state.room) || v3.builtSky !== skyPhase()) { v3Build(state.room); v3.builtDoor = doorOpen(state.room); v3.builtSky = skyPhase(); v3Resize(); }
   const D = v3.dyn;
   // camera: an isometric view from the front-right; small screens follow the player
@@ -5588,9 +5672,11 @@ function render3d(t) {
   const gb = D.guestbook; if (gb) gb.userData.notes.forEach((n, i) => { const note = social.notes[i]; n.visible = !!note || i < 3; n.material = v3Mat(note ? new v3.T.Color(NOTE_COLS[note.color] || NOTE_COLS[0]).getHex() : 0xd8d0c0); });
   const sg = D.welcome; if (sg) sg.userData.text.material.emissiveIntensity = signPowered() ? 1.2 : 0.05;
   const rd = D.reader; if (rd) rd.userData.led.material.color.set(doorOpen(0) ? 0x7dff9a : state.carry === PASS ? 0xffe14d : 0xff4d6d), rd.userData.led.material.emissive.copy(rd.userData.led.material.color);
-  const mc = D.machine; if (mc) { const c = (mach.anim && mach.anim.c) || mach.loaded; if (c && mc.userData.scrFor !== c.id) { mc.userData.scrFor = c.id; const art = c.image ? v3ImgTex(c.image) : null; mc.userData.scr.material = art ? new v3.T.MeshStandardMaterial({ map: art, emissiveMap: art, emissive: 0xffffff, emissiveIntensity: 0.8 }) : v3Glow(new v3.T.Color(c.color).getHex(), 1.2); } }
+  const mc = D.machine; if (mc) { const c = (mach.anim && mach.anim.c) || mach.loaded; if (c && mc.userData.scrFor !== c.id) { mc.userData.scrFor = c.id; const art = c.image ? v3ImgTex(c.image) : null; mc.userData.scr.material = crtMaterial(art, new v3.T.Color(c.color).getHex()); }
+    if (!c && !mc.userData.crtIdle) { mc.userData.crtIdle = true; mc.userData.scr.material = crtMaterial(null, 0x1a3a6a); } // attract mode before any cassette
+    if (mc.userData.scr.material.uniforms) mc.userData.scr.material.uniforms.uTime.value = reduceMotion ? 0 : t; }
   if (state.room === RI("hall")) HALL.forEach((m, i) => { const p = D["plaque" + i], on = hallActive() === i; if (p) p.material.emissiveIntensity = on ? 1.1 : hallSeen.has(i) ? 0.75 : 0.45; if (D["spot" + i]) D["spot" + i].intensity = on ? 6 : hallSeen.has(i) ? 1.5 : 0; });
-  v3.r.render(v3.scene, v3.cam);
+  renderFx(t);
   v3Labels(t);
 }
 // labels and prompts drawn on a 2D overlay at the projected positions
@@ -5657,6 +5743,7 @@ async function setView3d(on, save = true, quiet = false) {
   v3.on = on; document.body.classList.toggle("view3d", on); $("game3d").hidden = !on; $("game3dLbl").hidden = !on;
   $("v3Btn").textContent = on ? "2D" : "3D"; $("v3Btn").setAttribute("aria-label", on ? "Switch to the 2D view" : "Switch to the 3D view (beta)"); $("v3Btn").setAttribute("aria-pressed", String(on));
   if (save) LS.set(V3_KEY, on ? "1" : "0");
+  renderFxBtn();
   if (on) { v3.built = -1; v3Resize(); }
 }
 addEventListener("resize", () => { if (v3.on && v3.ready) v3Resize(); });
@@ -5672,6 +5759,7 @@ function drawFrame(t) {
   render(t);
 }
 $("hcBtn").addEventListener("click", () => setHC(!HC));
+$("fxBtn").addEventListener("click", () => setFx(LS.get(FX_KEY) === "0"));
 setHC(LS.get("rks-hc") === "1" || (LS.get("rks-hc") === null && matchMedia("(prefers-contrast: more)").matches), false);
 $("zoomIn").addEventListener("click", () => { zoomBy(1.25); canvas.focus?.({ preventScroll: true }); });
 $("zoomOut").addEventListener("click", () => { zoomBy(1 / 1.25); canvas.focus?.({ preventScroll: true }); });

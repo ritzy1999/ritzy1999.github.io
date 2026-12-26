@@ -1,22 +1,29 @@
 <!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
 <title>Portfolio stats</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Tilt+Neon&display=swap" rel="stylesheet">
+<link rel="icon" type="image/png" href="favicon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Pixelify+Sans:wght@500;700&family=Atkinson+Hyperlegible:wght@400;700&family=Tilt+Neon&display=swap" rel="stylesheet">
 <style>
-:root { --bg: #07081a; --card: #120d2c; --line: #2a2558; --ink: #ece9ff; --muted: #a3a2d9; --pink: #ff3ea5; --cyan: #22e6ff; --yellow: #ffe14d; }
+:root { color-scheme: dark; --bg: #07081a; --card: rgba(13, 12, 38, 0.82); --line: rgba(164, 107, 255, 0.28); --ink: #f1f0ff; --muted: #a3a2d9; --pink: #ff3ea5; --cyan: #22e6ff; --violet: #a46bff; --yellow: #ffe14d;
+  --glow-pink: 0 0 4px rgba(255,62,165,.9), 0 0 14px rgba(255,62,165,.6), 0 0 28px rgba(255,62,165,.35); --glow-cyan: 0 0 4px rgba(34,230,255,.9), 0 0 12px rgba(34,230,255,.55);
+  --box-cyan: 0 0 0 1px rgba(34,230,255,.7), 0 0 14px rgba(34,230,255,.35), inset 0 0 18px rgba(34,230,255,.08); }
 * { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Atkinson Hyperlegible", system-ui, sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }
-h1 { font: 400 30px "Tilt Neon", sans-serif; margin: 0 0 4px; text-shadow: 0 0 14px rgba(255,62,165,0.6); } p.sub { color: var(--muted); margin: 0 0 18px; }
+main { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }
+.kicker { font: 700 12px "Pixelify Sans", monospace; letter-spacing: 2px; text-transform: uppercase; color: var(--cyan); text-shadow: var(--glow-cyan); margin-bottom: 6px; }
+.back { display: inline-block; margin-bottom: 18px; color: var(--cyan); font-weight: 700; text-decoration: none; } .back:hover { text-shadow: var(--glow-cyan); }
+h1 { font: 400 34px "Tilt Neon", sans-serif; margin: 0 0 4px; color: #fff; text-shadow: var(--glow-pink); } p.sub { color: var(--muted); margin: 0 0 18px; }
 .tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; } .tabs button { font: inherit; font-weight: 700; color: var(--cyan); background: transparent; border: 1px solid rgba(34,230,255,0.5); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
 .tabs button[aria-pressed="true"] { background: var(--cyan); color: #07081a; }
 .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
-.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .kpi b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; } .kpi span { color: var(--muted); font-size: 13px; }
-section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; } h2 { margin: 0 0 10px; font-size: 16px; color: var(--cyan); }
+.kpi { background: var(--card); border-radius: 12px; padding: 12px 14px; box-shadow: var(--box-cyan); backdrop-filter: blur(4px); } .kpi b { text-shadow: var(--glow-cyan); } .kpi b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; } .kpi span { color: var(--muted); font-size: 13px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; backdrop-filter: blur(4px); } h2 { margin: 0 0 10px; font: 700 14px "Pixelify Sans", monospace; letter-spacing: 1.5px; text-transform: uppercase; color: var(--cyan); text-shadow: var(--glow-cyan); }
 .row { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 70px; gap: 10px; align-items: center; margin: 6px 0; } .row .bar { height: 14px; border-radius: 7px; background: rgba(255,255,255,0.06); overflow: hidden; }
 .row .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--cyan)); border-radius: 7px; } .row .n { text-align: right; font-variant-numeric: tabular-nums; } .row .lbl { color: var(--ink); font-size: 14px; }
 .note { color: var(--muted); font-size: 13px; } .err { color: #ff9fb0; } a { color: var(--cyan); }
 @media (max-width: 520px) { .row { grid-template-columns: 1fr 56px; } .row .bar { grid-column: 1 / -1; order: 3; } }
 </style></head><body><main>
+<a class="back" href="./">← Back to the studio</a>
+<div class="kicker">Behind the scenes</div>
 <h1>Portfolio stats</h1><p class="sub">Anonymous totals from <a href="./">ritzy1999.github.io</a>: how far visits get. No names, emails or IPs are stored.</p>
 <div class="tabs" role="group" aria-label="Period"><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="3650">All time</button></div>
 <div class="grid" id="kpis"></div>
@@ -25,6 +32,7 @@ section { background: var(--card); border: 1px solid var(--line); border-radius:
 <section><h2>Device and view</h2><div id="devices"></div></section>
 <p class="note" id="status">Loading…</p>
 </main>
+<script src="stars.js"></script>
 <script>
 const DB = { url: "https://pwxyrfukbmuznjmbasqy.supabase.co", key: "sb_publishable_wIE3wOyqDChC-8dNdfW38g_qRJGBU2Q" };
 const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));

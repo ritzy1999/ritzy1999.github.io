@@ -96,3 +96,14 @@ The preview uses `og.jpg` and the title and description in the `<head>` of `inde
 
 ## Optional: a custom domain
 If you buy a domain (for example `ritiksinha.dev`), add it in **Settings → Pages → Custom domain**, then follow GitHub's instructions to add the DNS records at your domain provider. Tick **Enforce HTTPS** once it's verified. After switching, update the `https://ritzy1999.github.io` addresses in the `<head>` of `index.html` and in `404.html`.
+
+## Using your own domain (optional)
+1. Buy a domain (e.g. from Namecheap, Cloudflare or Google Domains' successor, about $10–15 a year).
+2. At the domain provider, add DNS records:
+   - for the bare domain (`ritiksinha.dev`): four **A** records to `185.199.108.153`, `185.199.109.153`, `185.199.110.153`, `185.199.111.153`
+   - for `www`: a **CNAME** record to `ritzy1999.github.io`
+3. Rebuild with the domain as the base URL, then commit and push:
+   `python3 build.py https://ritiksinha.dev /path/to/ritzy1999.github.io`
+   This rewrites every link, the postcard/card URL and the QR code to the new domain and adds a `CNAME` file.
+4. On GitHub: **Settings → Pages → Custom domain** → enter the domain → Save, and tick **Enforce HTTPS** once it's offered (can take up to a day).
+The old ritzy1999.github.io address keeps working and redirects to the new one.

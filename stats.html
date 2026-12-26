@@ -1,0 +1,49 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="robots" content="noindex, nofollow">
+<title>Portfolio stats</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link href="https://fonts.googleapis.com/css2?family=Atkinson+Hyperlegible:wght@400;700&family=Tilt+Neon&display=swap" rel="stylesheet">
+<style>
+:root { --bg: #07081a; --card: #120d2c; --line: #2a2558; --ink: #ece9ff; --muted: #a3a2d9; --pink: #ff3ea5; --cyan: #22e6ff; --yellow: #ffe14d; }
+* { box-sizing: border-box; } body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Atkinson Hyperlegible", system-ui, sans-serif; }
+main { max-width: 860px; margin: 0 auto; padding: 28px 16px 60px; }
+h1 { font: 400 30px "Tilt Neon", sans-serif; margin: 0 0 4px; text-shadow: 0 0 14px rgba(255,62,165,0.6); } p.sub { color: var(--muted); margin: 0 0 18px; }
+.tabs { display: flex; gap: 6px; margin-bottom: 16px; flex-wrap: wrap; } .tabs button { font: inherit; font-weight: 700; color: var(--cyan); background: transparent; border: 1px solid rgba(34,230,255,0.5); border-radius: 8px; padding: 6px 12px; cursor: pointer; }
+.tabs button[aria-pressed="true"] { background: var(--cyan); color: #07081a; }
+.grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(150px, 1fr)); gap: 10px; margin-bottom: 18px; }
+.kpi { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; } .kpi b { display: block; font-size: 28px; font-variant-numeric: tabular-nums; } .kpi span { color: var(--muted); font-size: 13px; }
+section { background: var(--card); border: 1px solid var(--line); border-radius: 12px; padding: 14px 16px; margin-bottom: 14px; } h2 { margin: 0 0 10px; font-size: 16px; color: var(--cyan); }
+.row { display: grid; grid-template-columns: minmax(120px, 190px) 1fr 70px; gap: 10px; align-items: center; margin: 6px 0; } .row .bar { height: 14px; border-radius: 7px; background: rgba(255,255,255,0.06); overflow: hidden; }
+.row .bar i { display: block; height: 100%; background: linear-gradient(90deg, var(--pink), var(--cyan)); border-radius: 7px; } .row .n { text-align: right; font-variant-numeric: tabular-nums; } .row .lbl { color: var(--ink); font-size: 14px; }
+.note { color: var(--muted); font-size: 13px; } .err { color: #ff9fb0; } a { color: var(--cyan); }
+@media (max-width: 520px) { .row { grid-template-columns: 1fr 56px; } .row .bar { grid-column: 1 / -1; order: 3; } }
+</style></head><body><main>
+<h1>Portfolio stats</h1><p class="sub">Anonymous totals from <a href="./">ritzy1999.github.io</a>: how far visits get. No names, emails or IPs are stored.</p>
+<div class="tabs" role="group" aria-label="Period"><button data-d="7">7 days</button><button data-d="30" aria-pressed="true">30 days</button><button data-d="3650">All time</button></div>
+<div class="grid" id="kpis"></div>
+<section><h2>The tour, step by step</h2><div id="funnel"></div><p class="note">Each bar is the number of visits that reached that step, compared with visits that opened the site.</p></section>
+<section><h2>What visitors do</h2><div id="actions"></div></section>
+<section><h2>Device and view</h2><div id="devices"></div></section>
+<p class="note" id="status">Loading…</p>
+</main>
+<script>
+const DB = { url: "https://pwxyrfukbmuznjmbasqy.supabase.co", key: "sb_publishable_wIE3wOyqDChC-8dNdfW38g_qRJGBU2Q" };
+const $ = id => document.getElementById(id), esc = s => String(s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+const STEPS = [["landing", "Opened the site"], ["start", "Started the game"], ["room:about", "Reached About me"], ["room:hall", "Reached the Career hallway"], ["room:skills", "Reached Skills"], ["room:arcade", "Reached the Arcade"], ["tour_done", "Finished the tour"], ["all_secrets", "Found every secret"]];
+const ACTS = [["cassette", "Played a cassette"], ["player_card", "Opened the player card"], ["photo", "Took a postcard photo"], ["making_of", "Read the making-of"]];
+const DEV = [["device:desktop", "Desktop"], ["device:phone", "Phone or tablet"], ["view:3d", "Played in 3D"], ["view:2d", "Played in 2D"]];
+const rows = (list, m, base) => list.map(([k, l]) => { const n = m[k] || 0, pct = base ? Math.round(n / base * 100) : 0;
+  return `<div class="row"><span class="lbl">${esc(l)}</span><span class="bar"><i style="width:${base ? Math.max(n ? 2 : 0, n / base * 100) : 0}%"></i></span><span class="n">${n.toLocaleString()}${base && k !== "landing" ? ` · ${pct}%` : ""}</span></div>`; }).join("");
+async function load(days) {
+  $("status").textContent = "Loading…";
+  try {
+    const r = await fetch(`${DB.url}/rest/v1/rpc/funnel`, { method: "POST", headers: { apikey: DB.key, "Content-Type": "application/json" }, body: JSON.stringify({ days }) });
+    if (!r.ok) throw new Error(r.status === 404 ? "The stats table isn't set up yet: run supabase/analytics.sql in Supabase." : "HTTP " + r.status);
+    const m = {}; (await r.json()).forEach(x => m[x.event] = +x.visits); const base = m.landing || 0;
+    $("kpis").innerHTML = [["Visits", base], ["Played", m.start || 0], ["Finished", m.tour_done || 0], ["Finish rate", base ? Math.round((m.tour_done || 0) / Math.max(1, m.start || 0) * 100) + "%" : "–"]].map(([l, v]) => `<div class="kpi"><b>${typeof v === "number" ? v.toLocaleString() : v}</b><span>${l}</span></div>`).join("");
+    $("funnel").innerHTML = rows(STEPS, m, base); $("actions").innerHTML = rows(ACTS, m, m.start || 0); $("devices").innerHTML = rows(DEV, m, base);
+    $("status").textContent = base ? "Updated " + new Date().toLocaleString() : "No visits recorded in this period yet.";
+  } catch (e) { $("status").innerHTML = `<span class="err">Couldn't load the stats: ${esc(e.message)}</span>`; }
+}
+document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => { document.querySelectorAll(".tabs button").forEach(x => x.setAttribute("aria-pressed", String(x === b))); load(+b.dataset.d); });
+load(30);
+</script></body></html>

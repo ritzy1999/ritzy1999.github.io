@@ -5256,11 +5256,12 @@ function rtStart() {
   ws.onclose = () => { rt.ws = null; rt.joined = false; clearInterval(rt.hb); if (rt.tries++ < 6) setTimeout(rtStart, 4000 * rt.tries); };
   ws.onerror = () => { try { ws.close(); } catch {} };
 }
-function rtCount() { rt.count = Math.max(1, rt.keys ? rt.keys.size : 1); renderSocial(); }
+function rtCount() { const now = performance.now(); const n = 1 + [...rt.others.values()].filter(o => now - o.seen < 12000).length; if (n !== rt.count) { rt.count = n; renderSocial(); } } // people actually in the studio: they send their position every few seconds
 function rtUpdate(dt) {
   if (!rt.joined || !state.started) return;
   const now = performance.now(), pos = [state.room, Math.round(state.px), Math.round(state.py), state.face, state.moving ? 1 : 0].join(",");
   if ((pos !== rt.last && now - rt.sentAt > 220) || now - rt.sentAt > 2500) { rt.last = pos; rt.sentAt = now; rtSend("broadcast", { type: "broadcast", event: "pos", payload: { id: SESSION, r: state.room, x: Math.round(state.px), y: Math.round(state.py), f: state.face, m: state.moving ? 1 : 0 } }); }
+  if ((rt.cTick = (rt.cTick || 0) + dt) > 1) { rt.cTick = 0; rtCount(); }
   for (const [k, o] of rt.others) { if (now - o.seen > 10000) { rt.others.delete(k); continue; } const a = Math.min(1, dt * 8); o.x += (o.tx - o.x) * a; o.y += (o.ty - o.y) * a; if (o.mv) o.walk += dt * 10; }
 }
 const rtOthersHere = () => [...rt.others.values()].filter(o => o.r === state.room).slice(0, 8);
@@ -5358,7 +5359,7 @@ async function v3LoadFx() {
 function renderFx(t) {
   const fx = v3.fx;
   if (!fx || !fxWanted()) { v3.r.render(v3.scene, v3.cam); return; }
-  fx.rp.scene = v3.scene; fx.rp.camera = v3.cam; fx.grade.uniforms.uTime.value = reduceMotion ? 0 : (t * 24) % 1000; fx.grade.uniforms.uGrain.value = reduceMotion ? 0.02 : 0.035;
+  fx.rp.scene = v3.scene; fx.rp.camera = v3.cam; fx.grade.uniforms.uTime.value = reduceMotion ? 0 : (t * 24) % 1000; fx.grade.uniforms.uGrain.value = TOUCH.matches ? 0 : reduceMotion ? 0.02 : 0.035;
   fx.comp.render();
 }
 function setFx(on) { LS.set(FX_KEY, on ? "1" : "0"); renderFxBtn(); }
@@ -5557,8 +5558,10 @@ function v3Build(room) {
   if (!reduceMotion && !v3.low) { const n = 70, pos = new Float32Array(n * 3); for (let i = 0; i < n; i++) { pos[i * 3] = (Math.random() - 0.5) * FW; pos[i * 3 + 1] = Math.random() * 3.2; pos[i * 3 + 2] = (Math.random() - 0.5) * FD; }
     const geo = new T.BufferGeometry(); geo.setAttribute("position", new T.BufferAttribute(pos, 3)); const dust = new T.Points(geo, new T.PointsMaterial({ color: 0xffe9c8, size: 0.05, transparent: true, opacity: 0.55, depthWrite: false })); S.add(dust); v3.dyn.dust = dust; }
   if (R.id === "skills") { v3.dyn.goon = v3Person("goon"); S.add(v3.dyn.goon); v3.dyn.dogM = v3Dog(); S.add(v3.dyn.dogM); const vac = new T.Mesh(new T.CylinderGeometry(0.26, 0.26, 0.1, 18), v3Mat(0x2f2566)); vac.castShadow = true; S.add(vac); v3.dyn.vac = vac; }
-  if (run.ghost) { const gh = v3Person("ritik"); gh.traverse(o => { if (o.isMesh) { o.material = o.material.clone(); o.material.transparent = true; o.material.opacity = 0.35; } }); S.add(gh); v3.dyn.ghost = gh; }
+  if (run.ghost) { const gh = v3Holo(v3Person("ritik"), 0x7ff0ff); S.add(gh); v3.dyn.ghost = gh; }
 }
+// a hologram: one glowing, see-through colour instead of a murky half-transparent copy (ghost runs, live visitors)
+function v3Holo(g, color) { const m = new v3.T.MeshBasicMaterial({ color, transparent: true, opacity: 0.42, depthWrite: false }); g.traverse(o => { if (o.isMesh) { o.material = m; o.castShadow = false; } }); return g; }
 function v3Dog() { const g = new v3.T.Group(), f = 0xe8a85a; v3Box(0.5, 0.24, 0.24, v3Mat(f), 0, 0.36, 0, g); g.userData.head = v3Box(0.22, 0.22, 0.22, v3Mat(f), 0.3, 0.5, 0, g); v3Box(0.12, 0.08, 0.12, v3Mat(f), 0.44, 0.46, 0, g); v3Box(0.06, 0.16, 0.06, v3Mat(0xa8692a), 0.26, 0.56, -0.12, g); v3Box(0.02, 0.06, 0.24, v3Glow(0xff3ea5, 2), 0.22, 0.42, 0, g);
   g.userData.legs = [[-0.18, -0.08], [-0.18, 0.08], [0.16, -0.08], [0.16, 0.08]].map(([x, z]) => v3Box(0.07, 0.24, 0.07, v3Mat(0xa8692a), x, 0.12, z, g)); g.userData.tail = v3Box(0.18, 0.05, 0.05, v3Mat(f), -0.32, 0.48, 0, g); return g; }
 function snapRoom3d(vw, vh, k) { // a 3D photo: the same isometric angle, framed close on the player
@@ -5573,12 +5576,12 @@ function snapRoom3d(vw, vh, k) { // a 3D photo: the same isometric angle, framed
 function v3Resize() {
   const cv = $("game3d"), r = cv.getBoundingClientRect(), dpr = Math.min(window.devicePixelRatio || 1, COMPACT.matches ? 1.5 : 2);
   v3.r.setPixelRatio(v3.low ? 1 : dpr); v3.r.setSize(r.width, r.height, false);
-  if (v3.fx) { v3.fx.comp.setPixelRatio(v3.low ? 1 : dpr); v3.fx.comp.setSize(r.width, r.height); v3.fx.grade.uniforms.uRes.value.set(r.width * (v3.low ? 1 : dpr), r.height * (v3.low ? 1 : dpr)); }
-  const asp = r.width / Math.max(1, r.height), small = (r.width < 520 && r.height > r.width) || r.height < 500; // phones zoom in and follow
+  if (v3.fx) { v3.fx.comp.setPixelRatio(v3.low ? 1 : Math.min(dpr, TOUCH.matches ? 1.25 : 2)); v3.fx.comp.setSize(r.width, r.height); v3.fx.grade.uniforms.uRes.value.set(r.width * (v3.low ? 1 : dpr), r.height * (v3.low ? 1 : dpr)); }
+  const asp = r.width / Math.max(1, r.height), small = r.width < 520 && r.height > r.width; // only narrow portrait zooms in and follows; landscape phones see the whole room
   const c = v3.cam; c.position.set(10.6, 11, 13.2); c.lookAt(0.6, 0.8, 0.2); c.updateMatrixWorld();
   let x0 = 1e9, x1 = -1e9, y0 = 1e9, y1 = -1e9; const v = new v3.T.Vector3();
-  for (const X of [-7.6, 7.6]) for (const Y of [-0.2, 3.7]) for (const Z of [-4.2, 4.1]) { v.set(X, Y, Z).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
-  const top = r.height < 500 ? 0.1 : 0.06; // room for the top bar
+  for (const X of [-7.6, 7.6]) for (const Y of [-0.2, r.height < 500 ? 2.5 : 3.7]) for (const Z of [-4.2, 4.1]) { v.set(X, Y, Z).applyMatrix4(c.matrixWorldInverse); x0 = Math.min(x0, v.x); x1 = Math.max(x1, v.x); y0 = Math.min(y0, v.y); y1 = Math.max(y1, v.y); }
+  const top = r.height < 500 ? 0.16 : 0.06; // room for the top bar (more on short landscape screens)
   if (small) { const h = r.height < 500 ? 3.3 : 4.2; c.left = -h * asp; c.right = h * asp; c.top = h; c.bottom = -h; }
   else { const h = Math.max((y1 - y0) / 2 * (1 + top + 0.03), (x1 - x0) / 2 * 1.03 / asp), cx = (x0 + x1) / 2, cy = (y0 + y1) / 2 + h * top * 0.9;
     c.left = cx - h * asp; c.right = cx + h * asp; c.top = cy + h; c.bottom = cy - h; }
@@ -5659,7 +5662,7 @@ function render3d(t) {
   if (D.vac) D.vac.position.set(X3(vac.x), 0.06, Z3(vac.y));
   { const here = rtOthersHere(), ids = new Set(here.map(o => o.id)); D.otherPool = D.otherPool || new Map(); // other visitors, live
     for (const [id, m] of D.otherPool) if (!ids.has(id) || lights.on) { v3.scene.remove(m); D.otherPool.delete(id); }
-    if (!lights.on) for (const o of here) { let m = D.otherPool.get(o.id); if (!m) { m = v3Person("ritik"); m.traverse(x => { if (x.isMesh) { x.material = x.material.clone(); x.material.transparent = true; x.material.opacity = 0.5; x.material.color.offsetHSL(0.42, 0, 0); if (x.material.emissive) x.material.emissive.offsetHSL(0.42, 0, 0); } }); v3.scene.add(m); D.otherPool.set(o.id, m); }
+    if (!lights.on) for (const o of here) { let m = D.otherPool.get(o.id); if (!m) { m = v3Holo(v3Person("ritik"), 0xc9a8ff); v3.scene.add(m); D.otherPool.set(o.id, m); }
       v3PlaceChar(m, o.x, o.y, o.f, o.walk, o.mv); } }
   if (D.ghost) { const g = ghostPos(); D.ghost.visible = !!g && g.room === state.room; if (g) v3PlaceChar(D.ghost, g.x, g.y, g.face, t * 10, g.moving); }
   // living props
@@ -5704,6 +5707,9 @@ function v3Labels(t) {
   for (const n of NODES) if (n.room === state.room) { const p = v3Project(n.x, n.y, 0.9); g.fillStyle = heard.has(n.id) ? "rgba(122,111,176,0.8)" : "#ff3ea5"; g.font = "16px sans-serif"; g.textAlign = "center"; g.fillText("🎧", p.x, p.y); }
   if (state.room === 0) { for (const sp of ftue.sparks) if (!sp.got) { const p = v3Project(sp.x, sp.y, 0.5 + Math.sin(t * 3) * 0.1); g.fillStyle = "#ffe14d"; g.shadowColor = "#ffe14d"; g.shadowBlur = 14; g.beginPath(); g.arc(p.x, p.y, 7, 0, 7); g.fill(); g.shadowBlur = 0; }
     if (ftue.pass) { const p = v3Project(ftue.pass.x, ftue.pass.y, 0.4); g.fillStyle = "#ffe14d"; g.fillRect(p.x - 10, p.y - 7, 20, 14); pillAt("Tour pass", p.x, p.y - 12, "#ffe14d"); } }
+  const tagAt = (x, y, txt, col) => { const p = v3Project(x, y, 1.75); g.font = "700 10px 'Atkinson Hyperlegible', sans-serif"; g.textAlign = "center"; g.textBaseline = "alphabetic"; g.fillStyle = col; g.fillText(txt, p.x, p.y); };
+  { const gp = ghostPos(); if (gp && gp.room === state.room && !lights.on) tagAt(gp.x, gp.y, "GHOST", "#9ff4ff"); }
+  if (!lights.on) for (const o of rtOthersHere()) tagAt(o.x, o.y, "VISITOR", "#c9b8ff");
   if (state.carry) { const p = v3Project(state.px, state.py, 1.85); g.fillStyle = state.carry.color; g.fillRect(p.x - 11, p.y - 8, 22, 14); }
   if (state.target) { const p = v3Project(state.target.x, state.target.y, 0.02); g.strokeStyle = "#ff3ea5"; g.lineWidth = 2; g.beginPath(); g.ellipse(p.x, p.y, 12, 6, 0, 0, 7); g.stroke(); }
   if (crowned) { const p = v3Project(state.px, state.py, 1.7); g.font = "18px sans-serif"; g.textAlign = "center"; g.fillText("👑", p.x, p.y); }

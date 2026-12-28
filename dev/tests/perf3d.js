@@ -3,7 +3,7 @@ const PORT = process.argv[2] || 8886; const ok = (n, v, x = '') => console.log((
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = [];
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-  await p.addInitScript(() => { window.__perfTest = true; try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+  await p.addInitScript(() => { window.__allow3d = true; window.__perfTest = true; try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
   await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400); const ev = (f, a) => p.evaluate(f, a);
   await ev(() => { start(); ftueSkip(false); }); await p.waitForTimeout(2600); await ev(() => { $('boot').hidden = true; say(''); });
   // the software renderer here runs 3D at a few fps: a stand-in for a weak laptop

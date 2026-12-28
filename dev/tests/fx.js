@@ -3,7 +3,7 @@ const PORT = process.argv[2] || 8895; const ok = (n, v, x = '') => console.log((
 (async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = [];
   const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); p.on('pageerror', e => errs.push(e.message)); p.on('console', m => { if (m.type() === 'error' || (m.type() === 'warning' && !/GL Driver|GPU stall/.test(m.text()))) errs.push('console: ' + m.text()); });
   await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-  await p.addInitScript(() => { try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+  await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
   await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400); const ev = (f, a) => p.evaluate(f, a);
   await ev(() => { start(); ftueSkip(false); }); await p.waitForTimeout(2600); await ev(() => { $('boot').hidden = true; say(''); achQueue.length = 0; $('achToast').hidden = true; });
   await p.click('#v3Btn'); for (let i = 0; i < 40 && !(await ev(() => !!v3.fx)); i++) await p.waitForTimeout(250);

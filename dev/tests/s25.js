@@ -4,7 +4,7 @@ const PORT = process.argv[2] || 8898; const ok = (n, v, x = '') => console.log((
   const c = await b.newContext({ viewport: { width: 960, height: 432 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-  await p.addInitScript(() => { try { localStorage.setItem('rks-ftue-v1', 'done'); localStorage.setItem('rks-run-v1', JSON.stringify({ best: 90000, path: Array.from({ length: 400 }, (_, i) => [300 + (i % 80) * 3, 420, 0, 1]) })); } catch {} });
+  await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-ftue-v1', 'done'); localStorage.setItem('rks-run-v1', JSON.stringify({ best: 90000, path: Array.from({ length: 400 }, (_, i) => [300 + (i % 80) * 3, 420, 0, 1]) })); } catch {} });
   await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(500); const ev = (f, a) => p.evaluate(f, a);
   await ev(() => { start(); ftueSkip(false); }); if (await p.$('#rotatePlay:visible')) await p.click('#rotatePlay'); await p.waitForTimeout(2600);
   await ev(() => { $('boot').hidden = true; say(''); achQueue.length = 0; $('achToast').hidden = true; }); await ev(() => $('v3Btn').click());

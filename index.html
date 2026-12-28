@@ -1235,11 +1235,15 @@ const ALL_LM = [
   { id: "trophies", room: "about", kind: "trophyshelf", prop: true, label: "Trophy shelf", x: 640, y: 520, w: 200, h: 46, open: () => openTrophyShelf() },
   { id: "lamp", room: "about", kind: "lamp", prop: true, reach: 46, label: "Floor lamp", x: 218, y: 506, w: 24, h: 54, open: () => toggleLamp() },
   { id: "cat", room: "about", kind: "cat", prop: true, noLabel: true, reach: 84, label: "Byte the cat", x: 120, y: 504, w: 44, h: 24, open: () => petCat() },
+  { id: "tree", room: "lobby", kind: "tree", prop: true, reach: 70, label: "Blossom tree", x: 46, y: 528, w: 44, h: 36, open: () => shakeTree() },
+  { id: "pumpkin", room: "about", kind: "pumpkin", prop: true, reach: 56, label: "Pumpkin", x: 860, y: 470, w: 30, h: 24, open: () => togglePumpkin() },
+  { id: "umbrella", room: "hall", kind: "umbrella", prop: true, reach: 56, label: "Umbrella stand", x: 590, y: 300, w: 22, h: 26, open: () => toggleUmbrella() },
+  { id: "snowman", room: "skills", kind: "snowman", prop: true, reach: 64, label: "Snowman", x: 150, y: 494, w: 40, h: 48, open: () => dressSnowman() },
   ...["lobby", "about", "hall", "skills", "arcade"].map(r => ({ id: "panel-" + r, room: r, kind: "crack", prop: true, reach: 70, label: "Loose wall panel", x: 74, y: 112, w: 30, h: 14, open: () => openBackroom() })), // the hidden back room: walk up and press E / Enter, or tap it
   { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, noLabel: true, reach: 84, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
-const VERBS = { ...Object.fromEntries(["lobby", "about", "hall", "skills", "arcade"].map(r => ["panel-" + r, "Open"])), lamp: () => (lamp.on ? "Switch off" : "Switch on"), guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
+const VERBS = { tree: "Shake", pumpkin: () => (sea.pumpkin ? "Blow out" : "Light"), umbrella: () => (sea.umbrella ? "Put back" : "Take"), snowman: () => ["Add a hat to", "Add a scarf to", "Give a nose to", "Finish", "Wave at"][sea.snowman], ...Object.fromEntries(["lobby", "about", "hall", "skills", "arcade"].map(r => ["panel-" + r, "Open"])), lamp: () => (lamp.on ? "Switch off" : "Switch on"), guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
 
 const OBJECTIVES = [
   { id: "about", label: "Meet the developer", room: RI("about"), lm: ["desk"] },
@@ -1513,7 +1517,7 @@ function update(dt) {
   if (pad.on) updatePadBar();
   s.particles = s.particles.filter(p => (p.life -= dt) > 0);
   s.confetti = s.confetti.filter(c => { c.x += c.vx * dt; c.y += c.vy * dt; c.vy += 260 * dt; c.r += c.vr * dt; return (c.life -= dt) > 0; });
-  zoomUpdate(dt); feelUpdate(dt); leadUpdate(dt); rtUpdate(dt); ambUpdate(dt); applyZoom2d();
+  zoomUpdate(dt); feelUpdate(dt); leadUpdate(dt); rtUpdate(dt); ambUpdate(dt); seasonUpdate(dt); applyZoom2d();
   updateCamera();
   updatePrompt();
 }
@@ -1879,7 +1883,7 @@ function render(t) {
   drawRoom(t);
   if (state.room === ARCADE) drawFarm(t);
   if (lights.on) drawLightsWorld(t);
-  const items = [...landmarks.map(l => ({ y: l.y + l.h, d: () => drawLandmark(l, t) })), { y: s.py, d: drawPlayer }, { y: s.py - 1, d: () => drawOrbi(t) }, { y: goon.y, d: drawGoonEntity }, { y: (ghostPos() || { y: -1 }).y, d: () => drawGhost(t) }, ...sw.npcs.map(n => ({ y: n.y, d: () => drawNPC(n) })), ...rtOthersHere().map(o => ({ y: o.y, d: () => drawOther(o, t) }))];
+  const items = [...landmarks.map(l => ({ y: l.y + l.h, d: () => drawLandmark(l, t) })), { y: s.py, d: drawPlayer }, { y: s.py - 1, d: () => drawOrbi(t) }, { y: goon.y, d: drawGoonEntity }, { y: (ghostPos() || { y: -1 }).y, d: () => drawGhost(t) }, ...sw.npcs.map(n => ({ y: n.y, d: () => drawNPC(n) })), ...rtOthersHere().map(o => ({ y: o.y, d: () => drawOther(o, t) })), { y: sea.ball.pool > 0 ? POOL.y : sea.ball.y, d: drawBall }];
   drawBackroomHint(t);
   if (sw.on) drawSwitchWorld();
   for (const p of s.particles) { ctx.globalAlpha = Math.min(1, p.life * 1.6);
@@ -1887,7 +1891,7 @@ function render(t) {
     else glow("#22e6ff", 6, () => rect(p.x - 1.5, p.y - 2 - (0.5 - p.life) * 14, 3, 3, "#9ff4ff")); } ctx.globalAlpha = 1;
   if (ROOMS[state.room].id === "skills") items.push({ y: vac.y, d: () => drawVacuum(t) });
   if (!lights.on && !sw.on) drawLighting(t); // light the floor first, so objects and characters keep their own colours
-  drawContactShadows(); if (!lights.on && !sw.on) drawReach(t); drawDust();
+  drawSeasonFloor(t); drawContactShadows(); if (!lights.on && !sw.on) drawReach(t); drawDust();
   items.sort((a, b) => a.y - b.y).forEach(i => i.d());
   drawAmbient(t); drawNodes(t);
   if (s.target && s.path.length) {
@@ -1946,7 +1950,8 @@ let lastPrompt = "";
 const goonFirst = () => goonNear() && (!state.near || goonDist() < distToRect(state.near, state.px, state.py));
 let lastNearSaid = null;
 function updatePrompt() {
-  if (state.started && !state.paused && state.near !== lastNearSaid) { lastNearSaid = state.near; if (state.near) { const v = typeof VERBS[state.near.id] === "function" ? VERBS[state.near.id]() : VERBS[state.near.id]; announce(`${L(state.near)}. Press E to ${(v || "open").toLowerCase()}.`); } }
+  const tabbing = kb.target && state.target && performance.now() < kb.until && state.near !== kb.target; // on the way to a Tab target: don't talk over it with things you pass
+  if (state.started && !state.paused && state.near !== lastNearSaid && !tabbing) { lastNearSaid = state.near; if (state.near) { const v = typeof VERBS[state.near.id] === "function" ? VERBS[state.near.id]() : VERBS[state.near.id]; announce(`${L(state.near)}. Press E to ${(v || "open").toLowerCase()}.`); } }
   const gf = state.started && !state.paused && goonFirst();
   const show = state.started && !state.paused && (state.near || gf);
   const key = gf ? "goon" + state.swapped + pad.on : show ? state.near.id + pad.on + (state.near.id === "lamp" ? lamp.on : "") : "";
@@ -2186,6 +2191,7 @@ function canvasTap(clientX, clientY) {
   if (overSign(wx, wy)) { // the </> sign toggles the dev build
     toggleDev(); return;
   }
+  if (kickBallAt(wx, wy)) return;
   if (tapAmbient(wx, wy)) return;
   if (!goonHidden() && Math.hypot(wx - goon.x, wy - (goon.y - 14)) < 22) { if (goonNear()) swapBodies(); else setDestination({ x: goon.x, y: goon.y + 4 }, null); return; }
   const l = landmarks.find(l => { const pad = l.reach ? 26 : 12; return wx > l.x - pad && wx < l.x + l.w + pad && wy > l.y - (l.reach ? 40 : 60) && wy < l.y + l.h + pad; });
@@ -2870,6 +2876,7 @@ const ACH = [
   ["in_sync", "Back in sync", "Fix the bad-network board in the Sorry! World demo."],
   ["hitch", "Hitch hunter", "Catch a hitch that only the adaptive threshold sees."],
   ["secret_hunter", "Secret hunter", "Find all 6 secrets."],
+  ["seasons", "Four seasons and a monsoon", "Play with the toys in five season rooms."],
   ["photo", "Say cheese", "Take a postcard in photo mode."]
 ];
 const TROPHY = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>';
@@ -3462,6 +3469,114 @@ function sfx(name) {
   const c = audio.ctx; if (!c || audio.muted || c.state !== "running") return;
   try { SFX[name](c.currentTime + 0.005); } catch {}
 }
+/* ---------- Seasons: every room is a season with one toy you play with by walking into it or tapping it ----------
+   Lobby spring (blossom tree), About autumn (leaf piles, pumpkin), Hallway monsoon (puddles, drips, umbrella),
+   Skills winter (snow, footprints, snowman), Arcade summer (paddling pool, beach ball). 2D only; hidden during demos. */
+const SEASON = { lobby: "spring", about: "autumn", hall: "monsoon", skills: "winter", arcade: "summer" };
+const SEASON_LABEL = { spring: "🌸 Spring", autumn: "🍂 Autumn", monsoon: "🌧️ Monsoon", winter: "❄️ Winter", summer: "☀️ Summer" };
+const SEASON_FUN = { about: "It's autumn in here: kick through the leaf piles, and tap the pumpkin.", hall: "Monsoon season: splash through the puddles, and grab the umbrella by the stand.", skills: "Brr, winter! Tap the snowman to dress him up.", arcade: "Summer! Walk into the beach ball to kick it. Bonus points for the pool." };
+const POOL = { x: 690, y: 300, w: 130, h: 80 };
+const sea = { air: [], fx: [], prints: [], piles: [{ x: 330, y: 575, n: 1, t: 0 }, { x: 590, y: 470, n: 1, t: 0 }], puddles: [{ x: 230, y: 380 }, { x: 470, y: 400 }, { x: 700, y: 360 }], drips: [],
+  umbrella: false, pumpkin: false, snowman: 0, ball: { x: 560, y: 430, vx: 0, vy: 0, rot: 0, pool: 0 }, breathT: 0, dogStep: 0, lastDog: null, played: new Set(), room: -1, poolT: 0 };
+const seasonOf = () => SEASON[ROOMS[state.room].id];
+const seasonQuiet = () => lights.on || farm.on || sw.on || !state.started;
+const TOY_ROOM = { tree: "lobby", leaves: "about", pumpkin: "about", puddle: "hall", umbrella: "hall", snowman: "skills", ball: "arcade", pool: "arcade" };
+function seasonPlayed(id) { sea.played.add(TOY_ROOM[id] || id); if (sea.played.size >= 5) unlock("seasons"); } // a toy in each of the five season rooms
+function seasonUpdate(dt) {
+  const sz = seasonOf(); if (!sz) return;
+  if (sea.room !== state.room) { sea.room = state.room; sea.air = []; sea.fx = []; sea.prints = []; sea.drips = []; }
+  if (seasonQuiet()) return;
+  const busy = !reduceMotion, cap = COMPACT.matches ? 40 : 70;
+  // falling things: petals, leaves, snow
+  if (busy && (sz === "spring" || sz === "autumn" || sz === "winter") && sea.air.length < cap && Math.random() < dt * (sz === "winter" ? 40 : 14)) {
+    const c = sz === "spring" ? ["#ffb7d5", "#ff9fd2", "#ffe0ee"] : sz === "autumn" ? ["#ff8a3d", "#e0552a", "#ffc14d", "#c0392b"] : ["#ffffff", "#e8f4ff"];
+    sea.air.push({ x: Math.random() * W, y: WALL - 10, vx: (Math.random() - 0.5) * 20, vy: sz === "winter" ? 22 + Math.random() * 24 : 26 + Math.random() * 20, r: sz === "winter" ? 1 + Math.random() * 1.8 : 3, rot: Math.random() * 6, vr: (Math.random() - 0.5) * 4, c: c[(Math.random() * c.length) | 0], ph: Math.random() * 6, land: WALL + 40 + Math.random() * (H - WALL - 70) });
+  }
+  for (const a of sea.air) { a.ph += dt; a.x += (a.vx + Math.sin(a.ph * 1.7) * 14) * dt; a.y += a.vy * dt; a.rot += a.vr * dt; if (a.y > a.land) { a.vy = 0; a.vx = 0; a.vr = 0; a.life = (a.life ?? 2.5) - dt; } }
+  sea.air = sea.air.filter(a => (a.life ?? 1) > 0 && a.x > -20 && a.x < W + 20);
+  for (const f of sea.fx) { f.x += f.vx * dt; f.y += f.vy * dt; f.vy += (f.g ?? 60) * dt; f.vx *= 0.97; f.rot = (f.rot || 0) + (f.vr || 0) * dt; f.life -= dt; } sea.fx = sea.fx.filter(f => f.life > 0);
+  for (const p of sea.prints) p.life -= dt; sea.prints = sea.prints.filter(p => p.life > 0);
+  const px = state.px, py = state.py, mv = state.moving;
+  if (sz === "spring" && mv && busy && Math.random() < dt * 8) sea.fx.push({ x: px + (Math.random() - 0.5) * 30, y: py - 20 - Math.random() * 20, vx: (Math.random() - 0.5) * 50, vy: -30, g: 30, life: 1.2, c: "#ffb7d5", leaf: 1, vr: 6 }); // petals swirl around you as you walk
+  if (sz === "autumn") for (const pl of sea.piles) { pl.t = Math.max(0, pl.t - dt); if (pl.t <= 0) pl.n = Math.min(1, pl.n + dt * 0.25);
+    if (Math.hypot(px - pl.x, py - pl.y) < 30 && pl.n > 0.6 && mv) { pl.n = 0; pl.t = 4; seasonPlayed("leaves"); sfxAt("seed", pl.x); for (let i = 0; i < 22; i++) sea.fx.push({ x: pl.x + (Math.random() - 0.5) * 30, y: pl.y - 4, vx: (Math.random() - 0.5) * 220, vy: -120 - Math.random() * 120, g: 260, life: 1.4, c: ["#ff8a3d", "#e0552a", "#ffc14d"][i % 3], leaf: 1, vr: (Math.random() - 0.5) * 12 }); } }
+  if (sz === "monsoon") {
+    if (busy && Math.random() < dt * 2.2) { const pd = sea.puddles[(Math.random() * sea.puddles.length) | 0]; sea.drips.push({ x: pd.x + (Math.random() - 0.5) * 20, y: 290, ty: pd.y, v: 0 }); } // the roof leaks into the puddles
+    for (const d of sea.drips) { d.v += 900 * dt; d.y += d.v * dt; if (sea.umbrella && Math.abs(d.x - px) < 20 && d.y > py - 62 && d.y < py - 40) { d.done = true; for (let i = 0; i < 4; i++) sea.fx.push({ x: d.x, y: py - 58, vx: (i - 1.5) * 40, vy: -40, g: 300, life: 0.4, c: "#9ff4ff" }); }
+      else if (d.y >= d.ty) { d.done = true; sea.fx.push({ x: d.x, y: d.ty, ring: 1, life: 0.6, vx: 0, vy: 0, g: 0 }); } }
+    sea.drips = sea.drips.filter(d => !d.done);
+    for (const pd of sea.puddles) if (mv && Math.hypot(px - pd.x, (py - pd.y) * 1.8) < 26 && (pd.cool = (pd.cool || 0) - dt) <= 0) { pd.cool = 0.32; seasonPlayed("puddle"); sfxAt("water", pd.x); sea.fx.push({ x: px, y: py, ring: 1, life: 0.6, vx: 0, vy: 0, g: 0 }); for (let i = 0; i < 6; i++) sea.fx.push({ x: px, y: py - 2, vx: (Math.random() - 0.5) * 90, vy: -60 - Math.random() * 50, g: 320, life: 0.45, c: "#9ff4ff" }); }
+  }
+  if (sz === "winter") {
+    if ((sea.breathT -= dt) <= 0 && busy) { sea.breathT = 1.6; const dx = state.face === 2 ? 8 : state.face === 3 ? -8 : 0; for (let i = 0; i < 3; i++) sea.fx.push({ x: px + dx, y: py - 34, vx: dx * 2 + (Math.random() - 0.5) * 10, vy: -8, g: -6, life: 1, c: "rgba(255,255,255,0.5)", puff: 1 }); } // breath in the cold
+    if (mv && (sea.step = (sea.step || 0) + dt) > 0.3) { sea.step = 0; sea.prints.push({ x: px + (sea.foot = -(sea.foot || 3)), y: py + 1, life: 5, dog: 0 }); }
+    if (sea.lastDog) { sea.dogStep += Math.hypot(dog.x - sea.lastDog.x, dog.y - sea.lastDog.y); if (sea.dogStep > 14) { sea.dogStep = 0; sea.prints.push({ x: dog.x, y: dog.y + 2, life: 5, dog: 1 }); } } sea.lastDog = { x: dog.x, y: dog.y };
+  }
+  if (sz === "summer") {
+    const b = sea.ball, d = Math.hypot(b.x - px, b.y - py);
+    if (b.pool > 0) { b.pool -= dt; b.vx = b.vy = 0; if (b.pool <= 0) { b.y = POOL.y + POOL.h + 14; b.vy = 80; } }
+    else {
+      if (d < 20 && d > 0.1) { const k = state.moving ? 280 : 120; b.vx = (b.x - px) / d * k; b.vy = (b.y - py) / d * k; b.x = px + (b.x - px) / d * 21; b.y = py + (b.y - py) / d * 21; seasonPlayed("ball"); sfxAt("blip", b.x); } // kicked
+      const f = Math.exp(-dt * 1.1); b.vx *= f; b.vy *= f; b.x += b.vx * dt; b.y += b.vy * dt; b.rot += Math.hypot(b.vx, b.vy) * dt / 9 * Math.sign(b.vx || 1);
+      if (b.x < 26 || b.x > W - 26) { b.vx *= -0.8; b.x = Math.max(26, Math.min(W - 26, b.x)); } if (b.y < WALL + 14 || b.y > H - 24) { b.vy *= -0.8; b.y = Math.max(WALL + 14, Math.min(H - 24, b.y)); }
+      for (const r of solids) if (b.x > r.x - 9 && b.x < r.x + r.w + 9 && b.y > r.y - 9 && b.y < r.y + r.h + 9) { const ox = Math.min(b.x - (r.x - 9), r.x + r.w + 9 - b.x), oy = Math.min(b.y - (r.y - 9), r.y + r.h + 9 - b.y); if (ox < oy) { b.vx *= -0.8; b.x += b.x < r.x + r.w / 2 ? -ox : ox; } else { b.vy *= -0.8; b.y += b.y < r.y + r.h / 2 ? -oy : oy; } }
+      if (b.x > POOL.x + 10 && b.x < POOL.x + POOL.w - 10 && b.y > POOL.y + 8 && b.y < POOL.y + POOL.h - 6 && Math.hypot(b.vx, b.vy) > 20) { b.pool = 2.2; seasonPlayed("pool"); sfxAt("water", b.x); for (let i = 0; i < 14; i++) sea.fx.push({ x: b.x, y: b.y, vx: (Math.random() - 0.5) * 160, vy: -90 - Math.random() * 90, g: 320, life: 0.7, c: "#9ff4ff" }); sea.fx.push({ x: b.x, y: b.y, ring: 1, life: 0.8, vx: 0, vy: 0, g: 0 }); } // splash!
+    }
+    const inPool = px > POOL.x && px < POOL.x + POOL.w && py > POOL.y && py < POOL.y + POOL.h; if (inPool && mv && (sea.poolT -= dt) <= 0) { sea.poolT = 0.35; sfxAt("water", px); sea.fx.push({ x: px, y: py, ring: 1, life: 0.6, vx: 0, vy: 0, g: 0 }); for (let i = 0; i < 4; i++) sea.fx.push({ x: px, y: py - 4, vx: (Math.random() - 0.5) * 70, vy: -60, g: 300, life: 0.4, c: "#9ff4ff" }); } // wading
+  }
+}
+function kickBallAt(wx, wy) { const b = sea.ball; if (seasonOf() !== "summer" || seasonQuiet() || b.pool > 0 || Math.hypot(wx - b.x, wy - b.y) > 22) return false; const d = Math.max(1, Math.hypot(b.x - state.px, b.y - state.py)); b.vx = (b.x - state.px) / d * 300; b.vy = (b.y - state.py) / d * 300; seasonPlayed("ball"); sfxAt("blip", b.x); return true; }
+function drawSeasonFloor(t) { // drawn on the floor, under people and furniture
+  const sz = seasonOf(); if (!sz || seasonQuiet()) return;
+  if (sz === "monsoon") for (const pd of sea.puddles) { ctx.fillStyle = "rgba(120,180,255,0.22)"; ctx.beginPath(); ctx.ellipse(pd.x, pd.y, 30, 11, 0, 0, 7); ctx.fill(); ctx.strokeStyle = "rgba(191,247,255,0.35)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.ellipse(pd.x - 6, pd.y - 2, 12, 3, 0, 0, 7); ctx.stroke(); }
+  if (sz === "autumn") for (const pl of sea.piles) { const n = pl.n; if (n < 0.05) continue; for (let i = 0; i < 18 * n; i++) { const a = i * 2.39, r = (i / 18) * 22; ctx.fillStyle = ["#ff8a3d", "#e0552a", "#ffc14d", "#c0392b"][i % 4]; ctx.beginPath(); ctx.ellipse(pl.x + Math.cos(a) * r, pl.y + Math.sin(a) * r * 0.45 - (1 - i / 18) * 6 * n, 5, 3, a, 0, 7); ctx.fill(); } }
+  if (sz === "winter") { [[60, 600, 70], [880, 590, 80], [300, 140, 60], [760, 150, 70]].forEach(([x, y, r]) => { // soft snow drifts
+      ctx.save(); ctx.translate(x, y); ctx.scale(1, 0.32); const g2 = ctx.createRadialGradient(0, 0, 0, 0, 0, r); g2.addColorStop(0, "rgba(255,255,255,0.95)"); g2.addColorStop(0.55, "rgba(235,245,255,0.75)"); g2.addColorStop(1, "rgba(235,245,255,0)"); ctx.fillStyle = g2; ctx.beginPath(); ctx.arc(0, 0, r, 0, 7); ctx.fill(); ctx.restore();
+      ctx.fillStyle = "rgba(255,255,255,0.9)"; for (let i = 0; i < 5; i++) { ctx.beginPath(); ctx.arc(x + (i - 2) * r * 0.22, y - r * 0.06 - (i % 2) * 2, r * 0.12, Math.PI, 0); ctx.fill(); } });
+    for (const p of sea.prints) { ctx.globalAlpha = Math.min(0.5, p.life / 5); ctx.fillStyle = "#cfe8ff"; if (p.dog) { [[-3, 0], [3, 0], [-2, -4], [2, -4]].forEach(([dx, dy]) => { ctx.beginPath(); ctx.arc(p.x + dx, p.y + dy, 1.3, 0, 7); ctx.fill(); }); } else { ctx.beginPath(); ctx.ellipse(p.x, p.y, 2.5, 4, 0, 0, 7); ctx.fill(); } } ctx.globalAlpha = 1; }
+  if (sz === "summer") { const { x, y, w, h } = POOL; ctx.fillStyle = "#ff6fa8"; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2 + 8, h / 2 + 8, 0, 0, 7); ctx.fill(); // inflatable ring
+    const gw = ctx.createLinearGradient(0, y, 0, y + h); gw.addColorStop(0, "#5fd8ff"); gw.addColorStop(1, "#2a8fd8"); ctx.fillStyle = gw; ctx.beginPath(); ctx.ellipse(x + w / 2, y + h / 2, w / 2, h / 2, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = "rgba(255,255,255,0.45)"; ctx.lineWidth = 1.2; for (let i = 0; i < 4; i++) { const k = reduceMotion ? 0 : (t * 0.6 + i * 0.25) % 1; ctx.beginPath(); ctx.ellipse(x + w / 2 + Math.sin(i * 2) * 20, y + h / 2 + Math.cos(i * 3) * 10, 8 + k * 20, (8 + k * 20) * 0.4, 0, 0, 7); ctx.globalAlpha = 1 - k; ctx.stroke(); } ctx.globalAlpha = 1;
+    ctx.fillStyle = "rgba(255,255,255,0.18)"; ctx.beginPath(); ctx.ellipse(x + w * 0.35, y + h * 0.35, 18, 6, -0.3, 0, 7); ctx.fill(); }
+}
+function drawBall() { if (seasonOf() !== "summer" || seasonQuiet()) return; const b = sea.ball, bob = b.pool > 0 ? Math.sin(performance.now() / 200) * 2 : 0, y = b.y - 8 + bob;
+  if (b.pool <= 0) { ctx.fillStyle = "rgba(0,0,0,0.3)"; ctx.beginPath(); ctx.ellipse(b.x, b.y + 1, 9, 3, 0, 0, 7); ctx.fill(); }
+  ctx.save(); ctx.translate(b.x, y); ctx.rotate(b.rot); ["#ff3ea5", "#ffffff", "#22e6ff", "#ffffff", "#ffe14d", "#ffffff"].forEach((c, i) => { ctx.fillStyle = c; ctx.beginPath(); ctx.moveTo(0, 0); ctx.arc(0, 0, 9, i * Math.PI / 3, (i + 1) * Math.PI / 3); ctx.closePath(); ctx.fill(); });
+  ctx.restore(); ctx.fillStyle = "rgba(255,255,255,0.6)"; ctx.beginPath(); ctx.arc(b.x - 3, y - 3, 2.2, 0, 7); ctx.fill(); }
+function drawSeasonAir(t) { // falling things, splashes, rain at the windows, the umbrella
+  const sz = seasonOf(); if (!sz || seasonQuiet()) return;
+  for (const a of sea.air) { ctx.globalAlpha = Math.min(1, (a.life ?? 2.5) / 1.2) * 0.9; ctx.fillStyle = a.c; if (sz === "winter") { ctx.beginPath(); ctx.arc(a.x, a.y, a.r, 0, 7); ctx.fill(); } else { ctx.save(); ctx.translate(a.x, a.y); ctx.rotate(a.rot); ctx.beginPath(); ctx.ellipse(0, 0, sz === "autumn" ? 4.5 : 3.2, sz === "autumn" ? 2.4 : 2, 0, 0, 7); ctx.fill(); ctx.restore(); } }
+  for (const f of sea.fx) { const k = Math.max(0, f.life); ctx.globalAlpha = Math.min(1, k * 2);
+    if (f.ring) { if (f.m === undefined) f.m = f.life; const r = 3 + (1 - k / f.m) * 28; /* grows from the splash point */ ctx.strokeStyle = "rgba(191,247,255,0.7)"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.ellipse(f.x, f.y, r, r * 0.35, 0, 0, 7); ctx.stroke(); }
+    else if (f.puff) { ctx.fillStyle = f.c; ctx.beginPath(); ctx.arc(f.x, f.y, 3 + (1 - k) * 5, 0, 7); ctx.fill(); }
+    else if (f.leaf) { ctx.save(); ctx.translate(f.x, f.y); ctx.rotate(f.rot || 0); ctx.fillStyle = f.c; ctx.beginPath(); ctx.ellipse(0, 0, 4, 2.2, 0, 0, 7); ctx.fill(); ctx.restore(); }
+    else { ctx.fillStyle = f.c; ctx.fillRect(f.x - 1, f.y - 1, 2.2, 2.2); } }
+  ctx.globalAlpha = 1;
+  if (sz === "monsoon") { ctx.strokeStyle = "rgba(191,247,255,0.8)"; ctx.lineWidth = 1.5; for (const d of sea.drips) { ctx.beginPath(); ctx.moveTo(d.x, d.y - 6); ctx.lineTo(d.x, d.y); ctx.stroke(); } }
+  if (sea.umbrella && sz === "monsoon") { const x = state.px, y = state.py - 50; rect(x - 1, y, 2, 24, "#2a1f5c"); glow("#ff3ea5", 8, () => { ctx.fillStyle = "#ff3ea5"; ctx.beginPath(); ctx.moveTo(x - 20, y + 4); ctx.quadraticCurveTo(x, y - 18, x + 20, y + 4); ctx.closePath(); ctx.fill(); }); ctx.fillStyle = "#ffe14d"; for (let i = -2; i <= 2; i++) { ctx.beginPath(); ctx.arc(x + i * 8, y + 4, 3, 0, Math.PI); ctx.fill(); } }
+}
+// the toys (landmarks you tap or walk up to)
+function shakeTree() { seasonPlayed("tree"); sfxAt("seed", 70); for (let i = 0; i < 40; i++) sea.fx.push({ x: 66 + (Math.random() - 0.5) * 70, y: 450 + Math.random() * 40, vx: (Math.random() - 0.2) * 120, vy: -40 - Math.random() * 60, g: 50, life: 2.4, c: ["#ffb7d5", "#ff9fd2", "#ffe0ee"][i % 3], leaf: 1, vr: (Math.random() - 0.5) * 8 }); }
+function togglePumpkin() { sea.pumpkin = !sea.pumpkin; seasonPlayed("pumpkin"); sfxAt(sea.pumpkin ? "powerup" : "blip", 875); }
+function toggleUmbrella() { sea.umbrella = !sea.umbrella; seasonPlayed("umbrella"); sfxAt("blip", 601); }
+function dressSnowman() { sea.snowman = (sea.snowman + 1) % 5; seasonPlayed("snowman"); sfxAt(sea.snowman === 4 ? "objective" : "blip", 170); if (!reduceMotion) for (let i = 0; i < 10; i++) sea.fx.push({ x: 170 + (Math.random() - 0.5) * 30, y: 480, vx: (Math.random() - 0.5) * 80, vy: -60, g: 120, life: 0.8, c: "#ffffff" }); }
+function drawSeasonProp(l, t) {
+  const { x, y, w, h } = l, cx = x + w / 2;
+  if (l.kind === "tree") { rect(cx - 5, y - 30, 10, h + 30, "#6b3f2a"); rect(cx - 5, y - 30, 3, h + 30, "#8a5a3c");
+    const sway = reduceMotion ? 0 : Math.sin(t * 1.2) * 2; [[0, -62, 34], [-20, -50, 24], [20, -48, 26], [-6, -80, 22], [14, -72, 20]].forEach(([dx, dy, r], i) => { ctx.fillStyle = ["#ff9fd2", "#ffb7d5", "#ff7ec0", "#ffd0e4", "#ffa8cf"][i]; ctx.beginPath(); ctx.arc(cx + dx + sway, y + dy, r, 0, 7); ctx.fill(); });
+    for (let i = 0; i < 12; i++) { ctx.fillStyle = "#ffffff"; ctx.globalAlpha = 0.6; ctx.beginPath(); ctx.arc(cx + Math.cos(i * 2.3) * 30 + sway, y - 60 + Math.sin(i * 1.7) * 22, 1.8, 0, 7); ctx.fill(); } ctx.globalAlpha = 1; }
+  else if (l.kind === "pumpkin") { const lit = sea.pumpkin; if (lit) underglow(cx, y + h, 40, "rgba(255,170,60,ALPHA)", 0.5);
+    ctx.fillStyle = "#ff7a1a"; [-9, 0, 9].forEach(dx => { ctx.beginPath(); ctx.ellipse(cx + dx, y + h / 2 + 2, 9, 11, 0, 0, 7); ctx.fill(); }); ctx.strokeStyle = "#c0520f"; ctx.lineWidth = 1; [-5, 5].forEach(dx => { ctx.beginPath(); ctx.moveTo(cx + dx, y + 4); ctx.lineTo(cx + dx, y + h); ctx.stroke(); });
+    rect(cx - 2, y - 4, 4, 7, "#3f7a2a"); if (lit) glow("#ffd27a", 10, () => { ctx.fillStyle = "#ffe14d"; ctx.beginPath(); ctx.moveTo(cx - 9, y + 9); ctx.lineTo(cx - 4, y + 5); ctx.lineTo(cx - 3, y + 11); ctx.closePath(); ctx.moveTo(cx + 9, y + 9); ctx.lineTo(cx + 4, y + 5); ctx.lineTo(cx + 3, y + 11); ctx.closePath(); ctx.fill(); ctx.beginPath(); ctx.moveTo(cx - 8, y + 15); ctx.quadraticCurveTo(cx, y + 22, cx + 8, y + 15); ctx.quadraticCurveTo(cx, y + 18, cx - 8, y + 15); ctx.fill(); }); }
+  else if (l.kind === "umbrella") { rect(x + 2, y + 10, w - 4, h - 10, "#2a2558"); rect(x + 2, y + 10, w - 4, 3, "#4a3f8a"); if (!sea.umbrella) { rect(cx - 1, y - 14, 2, 26, "#ff3ea5"); ctx.strokeStyle = "#ff3ea5"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(cx + 3, y - 14, 3, Math.PI, 0); ctx.stroke(); } }
+  else if (l.kind === "snowman") { const s = sea.snowman, wave = s === 4 && !reduceMotion ? Math.sin(t * 6) * 0.5 : 0;
+    ctx.fillStyle = "#ffffff"; ctx.beginPath(); ctx.arc(cx, y + h - 12, 16, 0, 7); ctx.fill(); ctx.beginPath(); ctx.arc(cx, y + h - 36, 11, 0, 7); ctx.fill(); ctx.strokeStyle = "#cfe0f0"; ctx.lineWidth = 1; ctx.beginPath(); ctx.arc(cx, y + h - 12, 16, 0, 7); ctx.stroke();
+    rect(cx - 4, y + h - 39, 2.5, 2.5, "#1a1230"); rect(cx + 2, y + h - 39, 2.5, 2.5, "#1a1230"); [0, 6, 12].forEach(dy => rect(cx - 1, y + h - 22 + dy * 0.6, 2, 2, "#1a1230"));
+    ctx.strokeStyle = "#6b3f2a"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(cx - 14, y + h - 22); ctx.lineTo(cx - 26, y + h - 30 - wave * 10); ctx.moveTo(cx + 14, y + h - 22); ctx.lineTo(cx + 26, y + h - 30 + wave * 10); ctx.stroke(); // stick arms (they wave when he's all dressed)
+    if (s >= 1) { rect(cx - 10, y + h - 49, 20, 3, "#1a1230"); rect(cx - 7, y + h - 61, 14, 12, "#1a1230"); rect(cx - 7, y + h - 52, 14, 2, "#ff3ea5"); } // hat
+    if (s >= 2) { rect(cx - 11, y + h - 27, 22, 4, "#22e6ff"); rect(cx + 4, y + h - 27, 4, 12, "#22e6ff"); } // scarf
+    if (s >= 3) { ctx.fillStyle = "#ff8a3d"; ctx.beginPath(); ctx.moveTo(cx, y + h - 36); ctx.lineTo(cx + 9, y + h - 34); ctx.lineTo(cx, y + h - 33); ctx.closePath(); ctx.fill(); } } // carrot nose
+}
 /* ---------- Spatial sound: effects pan left/right with where they happen on screen; each room has a quiet ambience ---------- */
 const panX = x => Math.max(-0.8, Math.min(0.8, (x - (state.cam.x + state.vw / 2)) / Math.max(1, state.vw / 2) * 0.8));
 function sfxAt(name, x) {
@@ -4010,6 +4125,7 @@ function enterRoom(i, side, quiet) {
     state.seenRooms.add(i);
     const line = ROOM_LINES[ROOMS[i].id];
     if (line && !(ROOMS[i].key && state.visited.has(ROOMS[i].key))) say(line);
+    const fun = SEASON_FUN[ROOMS[i].id]; if (fun) setTimeout(() => { if (state.room === i && $("panelWrap").hidden) say(fun, 7000); }, line ? 7500 : 1200); // what's fun to try here
   }
 }
 function travel(i, side, cb) {
@@ -4039,7 +4155,7 @@ function doorCheck() {
 }
 function roomCard(i) {
   const el = $("roomCard");
-  el.innerHTML = `<small>Room ${i + 1} of ${ROOMS.length}</small><b style="--c:${ROOMS[i].color}">${esc(ROOMS[i].name)}</b>`;
+  el.innerHTML = `<small>Room ${i + 1} of ${ROOMS.length} · ${SEASON_LABEL[SEASON[ROOMS[i].id]] || ""}</small><b style="--c:${ROOMS[i].color}">${esc(ROOMS[i].name)}</b>`;
   el.classList.remove("show"); void el.offsetWidth; el.classList.add("show");
 }
 // labels drawn in the room grow when the room is drawn small (landscape phones), so they stay readable
@@ -4053,7 +4169,7 @@ function cycleObject(dir) { // Tab walks to the next thing in the room (in readi
   const list = landmarks.filter(l => !l.noLabel).slice().sort((a, b) => (a.y - b.y) || (a.x - b.x));
   if (kb.room !== state.room) { kb.room = state.room; kb.i = dir > 0 ? -1 : list.length; }
   kb.i += dir; if (kb.i < 0 || kb.i >= list.length) { kb.i = dir > 0 ? -1 : list.length; return false; }
-  const l = list[kb.i]; setDestination(standPoint(l), null); hoverLm = l;
+  const l = list[kb.i]; setDestination(standPoint(l), null); hoverLm = l; kb.target = l; kb.until = performance.now() + 2500;
   announce(`${L(l)}, ${kb.i + 1} of ${list.length}. Walking there. Press E to ${(typeof VERBS[l.id] === "function" ? VERBS[l.id]() : VERBS[l.id] || "open").toLowerCase()} it.`);
   return true;
 }
@@ -4501,6 +4617,7 @@ const RAIN = Math.random() < 0.35;
 // dust drifting through the light
 function drawAmbient(t) {
   if (lights.on) return;
+  drawSeasonAir(t);
   if (!sw.on && ROOMS[state.room].id !== "hall") { const ph = skyPhase(), c = ph === "day" ? "255,236,200" : ph === "dusk" ? "255,176,138" : "160,175,255", a = ph === "day" ? 0.07 : 0.045;
     ctx.save(); ctx.globalCompositeOperation = "lighter";
     for (const wx of [270, 700]) { const g = ctx.createLinearGradient(0, 84, 0, 300); g.addColorStop(0, `rgba(${c},${a})`); g.addColorStop(1, `rgba(${c},0)`); ctx.fillStyle = g;
@@ -4694,6 +4811,7 @@ function drawProp(l, t) {
       else { rect(cx - 4, cy, 8, 6, "#2a2558"); rect(cx - 1, cy + 6, 2, 3, "#2a2558"); rect(cx - 3, cy + 9, 6, 2, "#2a2558"); } });
     neonLine(x + 3, y + 24, x + w - 3, y + 24, "#a46bff", 1, 6);
     neonRect(x + 1, y + 1, w - 2, h - 2, "#ffe14d", 1.2, 8);
+  } else if (l.kind === "tree" || l.kind === "pumpkin" || l.kind === "umbrella" || l.kind === "snowman") { drawSeasonProp(l, t);
   } else if (l.kind === "crack") { // a glowing crack in the wall behind the plant: the way into the back room
     const near = state.near === l, a = near ? 1 : 0.45 + (reduceMotion ? 0 : 0.25 * Math.sin(t * 2.4));
     glow("#ffe14d", near ? 16 : 8, () => { ctx.strokeStyle = `rgba(255,225,77,${a})`; ctx.lineWidth = near ? 2 : 1.5; ctx.beginPath(); ctx.moveTo(89, 112); ctx.lineTo(84, 102); ctx.lineTo(91, 94); ctx.lineTo(86, 84); ctx.lineTo(90, 78); ctx.moveTo(84, 102); ctx.lineTo(79, 99); ctx.stroke(); });

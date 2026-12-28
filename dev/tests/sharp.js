@@ -4,7 +4,7 @@ const PORT = process.argv[2] || 8900; const ok = (n, v, x = '') => console.log((
   const c = await b.newContext({ viewport: { width: 960, height: 432 }, deviceScaleFactor: 3.5, isMobile: true, hasTouch: true });
   const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
   await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-  await p.addInitScript(() => { try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+  await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
   await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(500); const ev = (f, a) => p.evaluate(f, a);
   await ev(() => { start(); ftueSkip(false); }); if (await p.$('#rotatePlay:visible')) await p.click('#rotatePlay'); await p.waitForTimeout(2600);
   await ev(() => { $('boot').hidden = true; say(''); $('v3Btn').click(); }); for (let i = 0; i < 40 && !(await ev(() => v3Active() && !!v3.fx)); i++) await p.waitForTimeout(250);

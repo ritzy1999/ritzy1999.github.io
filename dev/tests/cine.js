@@ -5,7 +5,7 @@ const PORT = process.argv[2] || 8851; const ok = (n, v, x = '') => console.log((
   for (const view of ['2d', '3d']) {
     const c = await b.newContext({ viewport: { width: 1280, height: 800 } }); const p = await c.newPage(); p.on('pageerror', e => errs.push(view + ': ' + e.message));
     await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-    await p.addInitScript(() => { try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+    await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
     await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400);
     const ev = (f, a) => p.evaluate(f, a); const T = n => view + ' ' + n;
     await ev(() => { start(); ftueSkip(false); }); await p.waitForTimeout(800);
@@ -50,7 +50,7 @@ const PORT = process.argv[2] || 8851; const ok = (n, v, x = '') => console.log((
   }
   // reduced motion: nothing moves
   const c = await b.newContext({ viewport: { width: 1280, height: 800 }, reducedMotion: 'reduce' }); const p = await c.newPage();
-  await p.addInitScript(() => { try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+  await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
   await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(300); await p.evaluate(() => { start(); enterRoom(RI('about'), 'left'); });
   ok('reduced motion: no camera moves', await p.evaluate(() => !cine.on && zoomNow() === 1));
   console.log('errors', JSON.stringify(errs)); await b.close();

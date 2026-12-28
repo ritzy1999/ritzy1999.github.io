@@ -4,7 +4,7 @@ const PORT = process.argv[2] || 8878; const ok = (n, v, x = '') => console.log((
   for (const [tag, opt] of [['desktop', { viewport: { width: 1280, height: 800 }, acceptDownloads: true }], ['phone', { ...devices['iPhone 13 landscape'], acceptDownloads: true }]]) {
     const c = await b.newContext(opt); const p = await c.newPage(); p.on('pageerror', e => errs.push(tag + ': ' + e.message));
     await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-    await p.addInitScript(() => { try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+    await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
     await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400); const ev = (f, a) => p.evaluate(f, a); const T = n => tag + ' ' + n;
     await ev(() => { start(); ftueSkip(false); }); if (await p.$('#rotatePlay:visible')) await p.click('#rotatePlay'); await p.waitForTimeout(2600); await ev(() => { $('boot').hidden = true; say(''); });
     await ev(() => openPlayerCard()); await p.waitForTimeout(150);
@@ -34,7 +34,7 @@ const PORT = process.argv[2] || 8878; const ok = (n, v, x = '') => console.log((
   // 3D cat is visible on the couch
   { const c = await b.newContext({ viewport: { width: 1280, height: 800 } }); const p = await c.newPage();
     await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
-    await p.addInitScript(() => { try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+    await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
     await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400); await p.evaluate(() => { start(); ftueSkip(false); }); await p.waitForTimeout(2600);
     await p.evaluate(() => { $('boot').hidden = true; say(''); }); await p.click('#v3Btn'); for (let i = 0; i < 60 && !(await p.evaluate(() => v3Active() && v3.dyn && !!v3.dyn.cat)); i++) { await p.evaluate(() => { if (state.room !== RI('about')) enterRoom(RI('about'), null, true); state.px = 480; state.py = 450; }); await p.waitForTimeout(250); } await p.waitForTimeout(800);
     const vis = await p.evaluate(() => { const g = v3.dyn.cat; const T3 = v3.T, box = new T3.Box3().setFromObject(g), ctr = box.getCenter(new T3.Vector3()); const dir = ctr.clone().sub(v3.cam.position).normalize();

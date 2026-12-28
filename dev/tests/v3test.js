@@ -7,7 +7,7 @@ const ok = (n, v) => console.log((v ? 'PASS ' : 'FAIL ') + n);
   for (const [tag, opt] of [['desktop', { viewport: { width: 1280, height: 800 } }], ['phone', { ...devices['iPhone 13 landscape'] }]]) {
     const c = await b.newContext(opt); const p = await c.newPage();
     p.on('pageerror', e => errs.push(tag + ': ' + e.message)); p.on('console', m => { if ((m.type() === 'error' || m.type() === 'warning') && !/GL Driver|GPU stall/.test(m.text())) errs.push(tag + ' console: ' + m.text()); });
-    await p.addInitScript(() => { try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+    await p.addInitScript(() => { window.__allow3d = true; try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
     await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(500);
     const ev = (f, a) => p.evaluate(f, a);
     await ev(() => { start(); });

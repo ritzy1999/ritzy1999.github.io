@@ -1,0 +1,22 @@
+const { chromium } = require('playwright');
+const PORT = process.argv[2] || 8880; const ok = (n, v, x = '') => console.log((v ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : ''));
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = [];
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await p.addInitScript(() => { try { localStorage.setItem('rks-fx-v1', '0'); localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+  await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400); const ev = (f, a) => p.evaluate(f, a);
+  await ev(() => { start(); ftueSkip(false); }); await p.waitForTimeout(2600); await ev(() => { $('boot').hidden = true; say(''); });
+  await p.click('#v3Btn'); await p.waitForTimeout(2500); await ev(() => { enterRoom(RI('about'), null, true); state.px = 330; state.py = 470; }); await p.waitForTimeout(1500);
+  const before = await ev(() => [$('game3d').width, $('game3d').height]);
+  // a 3D shot differs from the 2D one: the 2D floor is drawn on the 2D canvas, the 3D one comes from WebGL; check the photo isn't blank and isn't the 2D drawing
+  const r = await ev(() => { const s3 = snapRoom(600, 403, 2), d3 = s3.getContext('2d').getImageData(0, 0, s3.width, s3.height).data; let lit = 0; for (let i = 0; i < d3.length; i += 40) if (d3[i] + d3[i + 1] + d3[i + 2] > 60) lit++;
+    const was = v3.on; v3.on = false; const s2 = snapRoom(600, 403, 2); v3.on = was; const d2 = s2.getContext('2d').getImageData(0, 0, s2.width, s2.height).data; let diff = 0; for (let i = 0; i < d3.length; i += 40) diff += Math.abs(d3[i] - d2[i]);
+    return { w: s3.width, h: s3.height, lit: lit / (d3.length / 40), diff: diff / (d3.length / 40) }; });
+  ok('3D photo is a real 3D render (not blank, not the 2D view)', r.w === 1200 && r.lit > 0.3 && r.diff > 20, JSON.stringify(r));
+  await p.keyboard.press('p'); await p.waitForTimeout(1200);
+  ok('photo mode in 3D builds the postcard', await ev(() => $('postcardImg').naturalWidth === 1200));
+  await p.screenshot({ path: 'photo3d-panel.png' });
+  const after = await ev(() => [$('game3d').width, $('game3d').height]);
+  ok('the 3D view is restored after the photo', JSON.stringify(before) === JSON.stringify(after), JSON.stringify([before, after]));
+  await ev(() => closePanel()); await p.waitForTimeout(600); await p.screenshot({ path: 'photo3d-after.png' });
+  console.log('errors', JSON.stringify(errs)); await b.close(); })();

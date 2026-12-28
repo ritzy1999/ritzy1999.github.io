@@ -1,0 +1,22 @@
+const { chromium, devices } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const c = await b.newContext(devices['iPhone 13']); const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.goto('http://localhost:8881/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
+  await p.click('#backToGame'); await p.waitForTimeout(300); if (await p.evaluate(() => !$('rotateWrap').hidden)) await p.click('#rotatePlay');
+  await p.evaluate(() => { window.asked = 0; DeviceOrientationEvent.requestPermission = () => { window.asked++; return Promise.resolve('granted'); }; ftueSkip(false); say(''); });
+  const fire = () => p.evaluate(() => { const f = (b, g) => dispatchEvent(new DeviceOrientationEvent('deviceorientation', { alpha: 0, beta: b, gamma: g })); f(40, 0); f(50, 12); });
+  const st = () => p.evaluate(() => ({ asked: window.asked, msg: $("pcTiltMsg")?.textContent, btn: $("pcTiltToggle")?.textContent, tf: $("pcFlip").style.getPropertyValue("--ry"), pref: localStorage.getItem('rks-tilt-v1') }));
+  await p.tap('#namecard'); await p.waitForTimeout(200); await fire(); await p.waitForTimeout(100);
+  console.log('1 opened (asks, tilts):', JSON.stringify(await st()));
+  await p.tap('#pcTiltToggle'); await p.waitForTimeout(100); await fire(); await p.waitForTimeout(100);
+  console.log('2 turned off (no tilt):', JSON.stringify(await st()));
+  await p.evaluate(() => closePanel()); await p.tap('#namecard'); await p.waitForTimeout(200); await fire(); await p.waitForTimeout(100);
+  console.log('3 reopened while off (no ask):', JSON.stringify(await st()));
+  await p.tap('#pcTiltHelp'); await p.waitForTimeout(100);
+  console.log('4 help shown:', await p.evaluate(() => !$("pcTiltHelpText").hidden && $("pcTiltHelpText").textContent.slice(0, 60)));
+  await p.tap('#pcTiltToggle'); await p.waitForTimeout(200); await fire(); await p.waitForTimeout(100);
+  console.log('5 turned on again (asks, tilts):', JSON.stringify(await st()));
+  await p.screenshot({ path: 'tilttoggle.png' }); await c.close();
+  console.log('errors', JSON.stringify(errs)); await b.close();
+})();

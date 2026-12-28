@@ -1,0 +1,24 @@
+const { chromium } = require('playwright');
+(async () => {
+  const b = await chromium.launch(); const errs = [];
+  const p = await (await b.newContext({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  const ok = (n, v, x = '') => console.log((v ? 'PASS ' : 'FAIL ') + n + (x ? ' · ' + x : '')); const ev = f => p.evaluate(f);
+  await p.goto('http://localhost:8820/'); await p.waitForTimeout(500); await p.click('#backToGame'); await p.waitForTimeout(400);
+  await ev(() => { ftueSkip(false); say(''); achQueue.length = 0; $('achToast').hidden = true; enterRoom(RI('about'), 'left'); state.px = 480; state.py = 440; }); await p.waitForTimeout(400);
+  const crop = async (name, wx, wy, ww, wh) => { const r = await ev(`(() => { const c = canvas.getBoundingClientRect(); return { x: c.left + (${wx} - state.cam.x) * state.scale, y: c.top + (${wy} - state.cam.y) * state.scale, w: ${ww} * state.scale, h: ${wh} * state.scale }; })()`); await p.screenshot({ path: name, clip: { x: r.x, y: r.y, width: r.w, height: r.h } }); };
+  await crop('pet-cat-sleep.png', 50, 440, 220, 140);
+  await ev(() => { state.px = 150; state.py = 590; }); await p.waitForTimeout(400); await crop('pet-cat-awake.png', 50, 440, 220, 170);
+  ok('prompt says Pet, not Open', await ev(() => !$("prompt").hidden && $("prompt").textContent.includes('Pet · Byte the cat')), await ev(() => $("prompt").textContent));
+  await ev(() => { enterRoom(RI('skills'), 'left'); say(''); state.px = 100; state.py = 560; }); const d0 = await ev(() => [dog.x, dog.y]);
+  await p.waitForTimeout(1500); const d1 = await ev(() => [dog.x, dog.y, Math.hypot(dog.x - vac.x, dog.y - vac.y)]);
+  ok('dog moves (chasing the vacuum)', Math.hypot(d1[0] - d0[0], d1[1] - d0[1]) > 10, `dist to vacuum ${Math.round(d1[2])}`);
+  await ev(() => { state.px = dog.x + 90; state.py = dog.y; }); await p.waitForTimeout(1200);
+  ok('dog comes to you', await ev(() => Math.hypot(state.px - dog.x, state.py - dog.y) < 45));
+  ok('dog is the nearby prop', await ev(() => state.near?.id === 'dog'), await ev(() => state.near?.id));
+  await p.keyboard.press('e'); await p.waitForTimeout(200);
+  ok('petting the dog: sits, hearts, toast', await ev(() => dog.sit > 0 && state.particles.some(q => q.heart) && $("toast").textContent.includes('Pixel')));
+  await p.waitForTimeout(300);
+  const dc = await ev(() => [dog.x, dog.y]); await crop('pet-dog.png', dc[0] - 90, dc[1] - 70, 180, 100);
+  ok('dog is not solid (no blocking)', await ev(() => !solids.some(s => s.id === 'dog')));
+  console.log('errors', JSON.stringify(errs)); await b.close();
+})();

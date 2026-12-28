@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const PORT = process.argv[2] || 8898; const ok = (n, v, x = '') => console.log((v ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : ''));
+(async () => { const b = await chromium.launch({ args: ['--use-gl=angle', '--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist'] }); const errs = [];
+  const c = await b.newContext({ viewport: { width: 960, height: 432 }, deviceScaleFactor: 3, isMobile: true, hasTouch: true, userAgent: 'Mozilla/5.0 (Linux; Android 15; SM-S938B) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0 Mobile Safari/537.36' });
+  const p = await c.newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await p.addInitScript(() => { try { localStorage.setItem('rks-ftue-v1', 'done'); localStorage.setItem('rks-run-v1', JSON.stringify({ best: 90000, path: Array.from({ length: 400 }, (_, i) => [300 + (i % 80) * 3, 420, 0, 1]) })); } catch {} });
+  await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(500); const ev = (f, a) => p.evaluate(f, a);
+  await ev(() => { start(); ftueSkip(false); }); if (await p.$('#rotatePlay:visible')) await p.click('#rotatePlay'); await p.waitForTimeout(2600);
+  await ev(() => { $('boot').hidden = true; say(''); achQueue.length = 0; $('achToast').hidden = true; }); await ev(() => $('v3Btn').click());
+  for (let i = 0; i < 40 && !(await ev(() => v3Active() && !!v3.fx)); i++) await p.waitForTimeout(250);
+  await ev(() => { enterRoom(RI('about'), null, true); cineStop(); state.px = 300; state.py = 470; }); await p.waitForTimeout(2500);
+  // is the whole room inside the screen, below the top bar?
+  const fit = await ev(() => { const r = $('game3d').getBoundingClientRect(), pts = [[0, 112], [960, 112], [0, 640], [960, 640]].map(([x, y]) => v3Project(x, y, 0)), top = Math.max(...[...document.querySelectorAll('#topright, #namecard')].map(e => e.getBoundingClientRect().bottom)) - r.top;
+    return { minX: Math.min(...pts.map(q => q.x)), maxX: Math.max(...pts.map(q => q.x)), minY: Math.min(...pts.map(q => q.y)), maxY: Math.max(...pts.map(q => q.y)), w: r.width, h: r.height, top }; });
+  ok('the whole floor fits on screen', fit.minX >= -2 && fit.maxX <= fit.w + 2 && fit.maxY <= fit.h + 2, JSON.stringify(fit));
+  ok('no grain on phones', await ev(() => v3.fx && v3.fx.grade.uniforms.uGrain.value === 0));
+  await p.screenshot({ path: 's25-about.png' });
+  await ev(() => { enterRoom(RI('arcade'), null, true); state.px = 300; state.py = 470; }); await p.waitForTimeout(2000); await p.screenshot({ path: 's25-arcade.png' });
+  console.log('errors', JSON.stringify(errs)); await b.close(); })();

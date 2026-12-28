@@ -1,0 +1,20 @@
+const { chromium } = require('playwright');
+const PORT = process.argv[2] || 8857; const ok = (n, v, x = '') => console.log((v ? 'PASS ' : 'FAIL ') + n + (x ? ' ' + x : ''));
+(async () => { const b = await chromium.launch(); const errs = []; const p = await (await b.newContext({ viewport: { width: 1280, height: 800 } })).newPage(); p.on('pageerror', e => errs.push(e.message));
+  await p.route(/supabase\.co/, r => r.fulfill({ status: 200, contentType: 'application/json', body: '[]' }));
+  await p.addInitScript(() => { try { localStorage.setItem('rks-ftue-v1', 'done'); } catch {} });
+  await p.goto(`http://localhost:${PORT}/`); await p.waitForTimeout(400); const ev = (f, a) => p.evaluate(f, a);
+  await ev(() => { start(); ftueSkip(false); }); await p.waitForTimeout(2600); await ev(() => { $('boot').hidden = true; say(''); });
+  const lum = () => ev(() => { const c = roomCache.c.getContext('2d'), r = roomCache.res, d = c.getImageData(Math.round((230 + CM) * r), Math.round((530 + CM) * r), 4, 4).data; let s = 0; for (let i = 0; i < d.length; i += 4) s += d[i] + d[i + 1] + d[i + 2]; return s / 16; });
+  await ev(() => { enterRoom(RI('about'), null, true); lamp.on = true; }); await p.waitForTimeout(300); const on = await lum();
+  await ev(() => toggleLamp()); await p.waitForTimeout(300); const off = await lum();
+  ok('the lamp lights the floor, and switching it off darkens it', on > off * 1.2, JSON.stringify([on, off]));
+  await ev(() => toggleLamp()); await p.waitForTimeout(200);
+  const keys = []; for (let r = 0; r < 5; r++) { await ev(r => enterRoom(r, null, true), r); await p.waitForTimeout(250); keys.push(await ev(() => roomCache.key.split('|')[0])); }
+  ok('each room gets its own floor image', keys.join(',') === 'lobby,about,hall,skills,arcade', keys.join(','));
+  const k1 = await ev(() => roomCache.key); await p.waitForTimeout(500); ok('the floor image is reused between frames', await ev(k => roomCache.key === k, k1));
+  await ev(() => { enterRoom(RI('about'), null, true); state.visited.delete('desk'); }); await p.waitForTimeout(200); const kd = await ev(() => roomCache.key); await ev(() => { state.visited.add('desk'); }); await p.waitForTimeout(200);
+  ok('opening the door re-lights the room', await ev(k => roomCache.key !== k, kd));
+  const fps = await ev(() => new Promise(res => { let n = 0; const t0 = performance.now(); (function f() { n++; if (performance.now() - t0 < 2000) requestAnimationFrame(f); else res(n / 2); })(); }));
+  ok('2D runs smoothly', fps > 45, String(fps));
+  console.log('errors', JSON.stringify(errs)); await b.close(); })();

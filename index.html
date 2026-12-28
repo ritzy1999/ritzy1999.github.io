@@ -842,7 +842,7 @@ body.autopilot #guide, body.autopilot #prompt { display: none !important; }
       <button class="btn" id="langBtn" hidden></button>
       <button class="btn icon-btn fs-btn" id="fsBtn" aria-label="Full screen" title="Full screen" hidden>⛶</button>
       <button class="btn icon-btn dev-btn" id="devBtn" aria-pressed="false" aria-label="Dev build" title="Dev build on/off" hidden>&lt;/&gt;</button>
-      <button class="btn icon-btn v3-btn" id="v3Btn" aria-label="Switch to the 3D view (beta)" aria-pressed="false" title="3D view (beta)">3D</button>
+      <button class="btn icon-btn v3-btn" id="v3Btn" hidden aria-label="Switch to the 3D view (beta)" aria-pressed="false" title="3D view (beta)">3D</button>
       <button class="btn icon-btn" id="photoBtn" aria-label="Photo mode (P)" title="Photo mode (P)" hidden><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 8h3l2-3h6l2 3h3v11H4z"/><circle cx="12" cy="13" r="3.5"/></svg></button>
       <button class="btn icon-btn" id="muteBtn" aria-pressed="false" aria-label="Mute sound (M)"></button>
       <button class="btn" id="objToggle" aria-controls="objectives" aria-label="Objectives"><span aria-hidden="true">☰</span> <span id="objCountSmall"></span></button>
@@ -2106,7 +2106,8 @@ function start() {
   $("introWrap").hidden = true; $("classic").hidden = true; state.started = true; state.paused = false; canvas.focus?.(); save();
   enterRoom(0, null); ftueStart(); checkRotate(); renderCommentLine(); renderDevBtn(); renderFs(); bootIntro(); $("photoBtn").hidden = false; socialStart();
   audioInit(); unlock("first_steps"); runStart(); renderSecretsLine(); checkAllSecrets(); renderFinaleBtn(); renderZoomUi();
-  if ((LS.get(V3_KEY) === "1" || (LS.get(V3_KEY) !== "0" && !navigator.webdriver && v3DesktopDefault())) && !v3.on) setView3d(true, false, true); // 3D by default on desktop, 2D on phones; a visitor's own choice wins; automated test browsers start in 2D
+  $("v3Btn").hidden = !v3Allowed();
+  if (v3Allowed() && (LS.get(V3_KEY) === "1" || (LS.get(V3_KEY) !== "0" && !navigator.webdriver && v3DesktopDefault())) && !v3.on) setView3d(true, false, true); // 3D by default on desktop, 2D on phones; a visitor's own choice wins; automated test browsers start in 2D
   if (farm.tiles.size) setTimeout(() => toast("Field loaded from save data", `${farm.tiles.size} farm tiles restored from your last visit.`, 4500), 600);
 }
 $("startBtn").addEventListener("click", start);
@@ -5193,9 +5194,9 @@ function clipHTML(p) {
 }
 // "How this portfolio works": the making-of, from the classic page and the back room
 const MAKING = [
-  ["One world, two renderers", "The studio is one HTML file with no framework. A 2D canvas view and a Three.js isometric view draw the same world: rooms, movement (A* pathfinding on a 16 px grid), doors, objects and secrets all live in one game state. The 3D view maps the 2D coordinates and picks objects with raycasts, so both views always behave the same."],
-  ["Smooth on phones", "Each room's floor, walls and fixed lights are painted once and reused every frame; light pools are rendered at quarter resolution and scaled up. Only moving things are redrawn, which keeps the 2D view around 60 fps. If 3D runs slowly, it drops its own detail, then switches to 2D and says so."],
-  ["Game feel", "Camera moves are keyframed and eased, and held still behind panels so nothing stutters. Doors sweep in with a neon wipe (slanted to the room's angle in 3D), and the character squashes, blinks and kicks up dust. Zoom works with the wheel, pinch, keys and buttons."],
+  ["One file, one world", "The studio is one HTML file with no framework, drawn on a 2D canvas: rooms, movement (A* pathfinding on a 16 px grid), doors, objects and secrets all live in one small game state, so every part reacts to the same world."],
+  ["Smooth on phones", "Each room's floor, walls and fixed lights are painted once and reused every frame; light pools are rendered at quarter resolution and scaled up. Only moving things are redrawn, which keeps it around 60 fps even on modest phones."],
+  ["Game feel", "Camera moves are keyframed and eased, and held still behind panels so nothing stutters. Doors sweep in with a neon wipe, and the character squashes, blinks and kicks up dust. Zoom works with the wheel, pinch, keys and buttons."],
   ["Sound without files", "All music and sound effects are synthesised live with the Web Audio API: four tracks and every effect, zero audio files. The music goes silent on the classic page."],
   ["Online, but safe", "Likes, the visitor counter, the guestbook and the leaderboard run on Supabase with row-level security: guestbook notes appear only after approval, private notes can be sent but never read back, counters change only through one function, and every table is rate-limited."],
   ["Tested like a game", "About 40 automated browser test suites (Playwright) play through it on desktop and several phone sizes, portrait and landscape, with reduced motion and in both views, before every release. Every bug a visitor reports becomes a test."]
@@ -5745,7 +5746,11 @@ function v3Pick(clientX, clientY) {
   return { x: p.x * U3 + 480, y: p.z * U3 + 368 };
 }
 // the switch
+// The 3D view is parked for now (the portfolio is 2D only): its code stays, but it never loads unless re-enabled.
+// Turn it back on by setting V3_PARKED to false. Tests can still reach it with window.__allow3d.
+const V3_PARKED = true, v3Allowed = () => !V3_PARKED || !!window.__allow3d;
 async function setView3d(on, save = true, quiet = false) {
+  if (on && !v3Allowed()) on = false;
   if (on && !(await v3Load())) { if (!quiet) toast("3D view isn't available here", "This browser couldn't start WebGL, so the 2D view stays on.", 4000); on = false; }
   v3.on = on; document.body.classList.toggle("view3d", on); $("game3d").hidden = !on; $("game3dLbl").hidden = !on;
   $("v3Btn").textContent = on ? "2D" : "3D"; $("v3Btn").setAttribute("aria-label", on ? "Switch to the 2D view" : "Switch to the 3D view (beta)"); $("v3Btn").setAttribute("aria-pressed", String(on));

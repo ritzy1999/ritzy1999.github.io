@@ -3,7 +3,7 @@ const { chromium, devices } = require('playwright');
   const b = await chromium.launch(); const errs = [];
   const c = await b.newContext({ viewport: { width: 1280, height: 800 } }); const p = await c.newPage();
   p.on('pageerror', e => errs.push(e.message)); p.on('console', m => m.type() === 'error' && errs.push(m.text()));
-  await p.goto('http://localhost:8850/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
+  await p.goto('http://localhost:8902/'); await p.evaluate(() => localStorage.clear()); await p.reload(); await p.waitForTimeout(500);
   await p.click('#backToGame'); await p.waitForTimeout(400);
   await p.evaluate(() => { ftueSkip(false); say(''); achQueue.length = 0; $('achToast').hidden = true; });
   const ok = (n, v, x = '') => console.log((v ? 'PASS ' : 'FAIL ') + n + (x ? ' · ' + x : ''));
@@ -18,8 +18,8 @@ const { chromium, devices } = require('playwright');
   await p.keyboard.press('e'); await p.waitForTimeout(200); ok('fish tank toast', await ev(() => !$("toast").hidden && $("toast").textContent.includes('fish')));
   // commentary node by walking onto it
   await ev(() => setDestination({ x: 600, y: 380 }, null)); for (let i = 0; i < 60 && await ev(() => !!state.target); i++) await p.waitForTimeout(100); await p.waitForTimeout(200);
-  ok('commentary plays on walk', await ev(() => !$("guide").hidden && $("guide").classList.contains('dev') && $("guideWho").textContent.includes('Developer commentary')), await ev(() => $("guideWho").textContent));
-  ok('commentary counter', await ev(() => $("commentLine").textContent.includes('1/9')));
+  ok('no developer commentary pops up', await ev(() => !$("guideWho").textContent.includes('Developer commentary')), await ev(() => $("guideWho").textContent));
+  ok('no commentary counter', await ev(() => $("commentLine").hidden));
   // about room props
   await ev(() => enterRoom(RI('about'), 'left')); await p.waitForTimeout(400);
   await ev(() => { state.px = 150; state.py = 584; }); await p.waitForTimeout(300);

@@ -1235,10 +1235,11 @@ const ALL_LM = [
   { id: "trophies", room: "about", kind: "trophyshelf", prop: true, label: "Trophy shelf", x: 640, y: 520, w: 200, h: 46, open: () => openTrophyShelf() },
   { id: "lamp", room: "about", kind: "lamp", prop: true, reach: 46, label: "Floor lamp", x: 218, y: 506, w: 24, h: 54, open: () => toggleLamp() },
   { id: "cat", room: "about", kind: "cat", prop: true, noLabel: true, reach: 84, label: "Byte the cat", x: 120, y: 504, w: 44, h: 24, open: () => petCat() },
+  ...["lobby", "about", "hall", "skills", "arcade"].map(r => ({ id: "panel-" + r, room: r, kind: "crack", prop: true, reach: 70, label: "Loose wall panel", x: 74, y: 112, w: 30, h: 14, open: () => openBackroom() })), // the hidden back room: walk up and press E / Enter, or tap it
   { id: "dog", room: "skills", kind: "dog", prop: true, moving: true, noLabel: true, reach: 84, label: "Pixel the dog", x: 600, y: 470, w: 34, h: 22, open: () => petDog() }
 ];
 const landmarks = []; // the current room's landmarks
-const VERBS = { lamp: () => (lamp.on ? "Switch off" : "Switch on"), guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
+const VERBS = { ...Object.fromEntries(["lobby", "about", "hall", "skills", "arcade"].map(r => ["panel-" + r, "Open"])), lamp: () => (lamp.on ? "Switch off" : "Switch on"), guestbook: "Read & sign", cat: "Pet", dog: "Pet", fishtank: "Tap the glass", whiteboard: "Read", welcome: "Read", figs: "Look at", trophies: "Look at", jukebox: "Change track", machine: "Use", reader: "Use", rack: "Browse" };
 
 const OBJECTIVES = [
   { id: "about", label: "Meet the developer", room: RI("about"), lm: ["desk"] },
@@ -3874,7 +3875,7 @@ const HINTS = {
   dev: ["Developers leave things in their builds. An old-school cheat code is pinned in the About room.", "Type ↑ ↑ ↓ ↓ ← → ← → B A, or click the </> sign on the About room's wall."],
   swap: ["Not everyone wandering the Skills room is a friend. Have you met the goon?", "Walk up to the purple goon in the Skills room and press E (or tap it) to swap bodies, like in Brovenger."],
   awesome: ["The name of one of my puzzle games is also a word you can type.", "Type \"awesome\" anywhere, or play the Awesome cassette in the arcade."],
-  backroom: ["Plants make good hiding spots. Check the corners of any room.", "Push up against the wall behind the left-hand plant, top-left corner, for a moment."],
+  backroom: ["Something glows in the wall behind the left-hand plant, in every room.", "Walk to the cracked wall panel behind the left-hand plant and press E or Enter (or tap it)."],
   switch: ["Some cassettes let you try more than they tell. Look for a button.", "Play the Pizza Tycoon cassette and press \"Try the Switch build\", or type \"switch\"."],
   ghost: ["Speedrunners always come back for another run.", "Finish the tour to set a time, then come back to the site: your ghost will race you."]
 };
@@ -3904,7 +3905,7 @@ const SECRET_INFO = {
   dev: { name: "Dev build", how: "The Konami code, the </> sign, or the About panel.", what: "The hitboxes, pathfinding grid and live debug stats this room really runs on.", again: "Open the dev build" },
   swap: { name: "Body swap", how: "Press E next to the wandering goon, or tap it.", what: "Brovenger's soul exchange: swap bodies with an enemy.", again: null },
   awesome: { name: "Awesome", how: "Type \"awesome\" anywhere in the room.", what: "My GMTK Game Jam 2019 word puzzle.", again: "Type it again" },
-  backroom: { name: "The back room", how: "Push the wall behind the left-hand plant.", what: "Behind the scenes: a wall of real bugs and their fixes, unreleased prototypes, and how this portfolio runs.", again: "Go back in" },
+  backroom: { name: "The back room", how: "Open the cracked wall panel behind the left-hand plant.", what: "Behind the scenes: a wall of real bugs and their fixes, unreleased prototypes, and how this portfolio runs.", again: "Go back in" },
   switch: { name: "Switch build", how: "Pizza Tycoon's cabinet, or type \"switch\".", what: "The Nintendo Switch frame-rate problem I fixed in Pizza Tycoon.", again: "Load the Switch build" },
   ghost: { name: "Ghost run", how: "Finish every objective, then come back.", what: "Your best run, replayed as a ghost for you to race.", again: null }
 };
@@ -4589,16 +4590,7 @@ function nextTrack() {
 const juke = { flash: 0 };
 const fish = { excite: 0 };
 // developer commentary nodes
-const NODES = [
-  { id: "classic", room: "lobby", x: 600, y: 380, title: "Why it opens on the classic page", text: "Not every visitor wants to play, so the site opens as a normal page and the game is opt-in. Respecting a recruiter's time is part of the design." },
-  { id: "tutorial", room: "lobby", x: 300, y: 270, title: "The tutorial is a rehearsal", text: "Sparks teach moving, the sign teaches interacting, and the tour pass teaches the carry-and-insert you'll use for cassettes in the arcade." },
-  { id: "astar", room: "about", x: 300, y: 430, title: "Click-to-walk uses A*", text: "The character plans a route with A* on a 16 px grid, then string-pulls it into straight lines so it doesn't zig-zag. The dev build (find the cheat code) draws the grid." },
-  { id: "arrive", room: "about", x: 720, y: 420, title: "Panels wait for you", text: "A panel only opens once you've arrived, never mid-walk. Opening early felt like the game was skipping your input." },
-  { id: "orbi", room: "skills", x: 300, y: 300, title: "Orbi comes from Vision", text: "Orbi is one of the orby kids from Vision, my BYOG 2022 jam game. Reusing my own characters keeps the world personal and consistent." },
-  { id: "swap", room: "skills", x: 690, y: 330, title: "Body swap and the ghost", text: "The goon references Brovenger's body swap. The ghost run even records which body you were in, so the replay swaps at the same moments." },
-  { id: "cassettes", room: "arcade", x: 250, y: 420, title: "Why cassettes", text: "One machine, many cassettes: a physical metaphor that makes picking a project a game action instead of a menu, and it grows as I ship more games." },
-  { id: "honest", room: "arcade", x: 760, y: 410, title: "Honest numbers", text: "The Switch build demo caps the frame rate to mirror the real numbers, about 10 to 25–27 FPS. A portfolio demo shouldn't oversell." },
-  { id: "vision", room: "arcade", x: 330, y: 175, title: "Vision in a few hundred lines", text: "The lights-out level rebuilds Vision's core loop in canvas code: your light radius is the resource, and the kids power the platforms." }
+const NODES = [ // developer commentary was removed: visitors want to explore, not read
 ];
 NODES.forEach(n => (n.room = RI(n.room))); // rooms are named above; positions in the row are worked out here
 const COMMENT_KEY = "rks-commentary-v1";
@@ -4616,7 +4608,7 @@ function playNode(n) {
 }
 function renderCommentLine() {
   const el = $("commentLine"); if (!el) return;
-  el.hidden = !state.started; el.textContent = `🎧 Developer commentary ${heard.size}/${NODES.length}`;
+  el.hidden = true; if (!NODES.length) return; el.textContent = `🎧 Developer commentary ${heard.size}/${NODES.length}`;
 }
 function drawNodes(t) {
   if (lights.on) return;
@@ -4701,6 +4693,11 @@ function drawProp(l, t) {
       else { rect(cx - 4, cy, 8, 6, "#2a2558"); rect(cx - 1, cy + 6, 2, 3, "#2a2558"); rect(cx - 3, cy + 9, 6, 2, "#2a2558"); } });
     neonLine(x + 3, y + 24, x + w - 3, y + 24, "#a46bff", 1, 6);
     neonRect(x + 1, y + 1, w - 2, h - 2, "#ffe14d", 1.2, 8);
+  } else if (l.kind === "crack") { // a glowing crack in the wall behind the plant: the way into the back room
+    const near = state.near === l, a = near ? 1 : 0.45 + (reduceMotion ? 0 : 0.25 * Math.sin(t * 2.4));
+    glow("#ffe14d", near ? 16 : 8, () => { ctx.strokeStyle = `rgba(255,225,77,${a})`; ctx.lineWidth = near ? 2 : 1.5; ctx.beginPath(); ctx.moveTo(89, 112); ctx.lineTo(84, 102); ctx.lineTo(91, 94); ctx.lineTo(86, 84); ctx.lineTo(90, 78); ctx.moveTo(84, 102); ctx.lineTo(79, 99); ctx.stroke(); });
+    ctx.strokeStyle = `rgba(255,225,77,${a * 0.5})`; ctx.lineWidth = 1; ctx.strokeRect(76.5, 76.5, 26, 34); // the panel's outline
+    if (!reduceMotion) { const k = (t * 0.8) % 1; ctx.globalAlpha = (1 - k) * a; rect(88 + Math.sin(t * 3) * 6, 92 - k * 20, 2, 2, "#ffe14d"); ctx.globalAlpha = 1; } // a spark drifting from it
   } else if (l.kind === "lamp") { // drawn with the room; this only marks where to stand
   } else if (l.kind === "dog") { drawDog(t);
   } else if (l.kind === "guestbook") { drawGuestbook(l, t);
@@ -5492,6 +5489,9 @@ function v3Model(l) {
     const sh = new T.Mesh(new T.CylinderGeometry(0.14, 0.24, 0.3, 12, 1, true), v3Glow(0xffe9b0, 1.6)); sh.material.side = T.DoubleSide; sh.position.y = 1.68; g.add(sh); g.userData.shade = sh;
     const pl = new T.PointLight(0xffd9a0, 8, 6, 2); pl.position.set(0, 1.6, 0); g.add(pl); g.userData.light = pl;
   } else if (K === "dog") { /* dynamic, built separately */ }
+  else if (K === "crack") { g.position.set(X3(89), 0, -4 + 0.07); const m = v3Glow(0xffe14d, 1.6), seg = [[0, 0, 0.08, 0.16], [0.08, 0.16, -0.03, 0.29], [-0.03, 0.29, 0.06, 0.45], [0.06, 0.45, -0.01, 0.55]];
+    seg.forEach(([x0, y0, x1, y1]) => { const len = Math.hypot(x1 - x0, y1 - y0), b = v3Box(0.025, len, 0.01, m, (x0 + x1) / 2, 1.0 + (y0 + y1) / 2, 0, g); b.rotation.z = Math.atan2(x0 - x1, y1 - y0); b.castShadow = false; });
+    const fr = v3Box(0.44, 0.56, 0.01, new T.MeshStandardMaterial({ color: 0xffe14d, transparent: true, opacity: 0.12, emissive: 0xffe14d, emissiveIntensity: 0.4 }), 0.02, 1.28, -0.005, g); fr.castShadow = false; g.userData.crack = m; }
   else v3Box(wid, 0.8, dep, v3Mat(0x4a3f8a), 0, 0.4, 0, g);
   v3.pick.push(g); return g;
 }
